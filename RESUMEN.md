@@ -212,6 +212,12 @@ algún cliente quiere adelantar».
   de prueba se quitó y todo volvió a su estado exacto (saldo $1,520,
   recaudado $0, mora de Luis $35,680 = 11.90% y la de Jennifer $1,785 =
   1.41%, sin cambios).
+- **Publicado el mismo 2026-12-03** (commit `3382b6c`, 48 archivos) y
+  verificado EN VIVO con la cuenta maestra: Ventas de Luis muestra sus
+  68 clientes (23 con «Hoy», en orden, los 68 con su marca de días) y la
+  de Rafaela sus 63 (10 con «Hoy»); Jennifer sigue en mora 1.4% y
+  Arturo entra como coordinador y ve la lista completa en modo
+  consulta, sin regresiones.
 
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
