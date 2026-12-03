@@ -481,6 +481,10 @@ a.drow-link:active { background: #f6f9fc; }
 /* ---------- Semáforo de clientes (faltas de los últimos 30 días) ---------- */
 .cc-badge.critico { background: #fde8e8; color: #a02c22; }
 .cc-badge.atrasado { background: #fdf3d8; color: #8a6d1a; }
+/* Insignias de día de pago en Ventas (2026-12-03): «Hoy» para los de la
+   ruta del día y la de su(s) día(s) de pago para todos los activos. */
+.cc-badge.hoy { background: #14663a; color: #fff; }
+.cc-badge.dias { background: #eef2f7; color: var(--navy); }
 .fchip.crit.active { background: #a02c22; border-color: #a02c22; }
 
 /* ---------- Tarjeta limpia y hoja de opciones al tocar el cliente ---------- */

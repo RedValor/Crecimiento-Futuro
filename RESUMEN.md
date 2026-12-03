@@ -84,10 +84,13 @@ centavos:
   redesembolso, y se muestran en la tarjeta, la información de la venta, el
   estado de cuenta (página, texto y PDF) y los PDF.
 - **Cobranza por cliente, no por cartera**: lo que manda es el día de pago de
-  cada cliente según su tipo (`tocaPagar` en `src/util.js`). La lista de
-  Ventas, lo esperado, la conciliación, la lista imprimible y el recordatorio
-  push solo incluyen a quienes les toca pagar el día de la caja. El capital
-  por recaudar se reparte con el factor del tipo de **cada** cliente.
+  cada cliente según su tipo (`tocaPagar` en `src/util.js`). Lo esperado, la
+  conciliación, la lista imprimible y el recordatorio push solo incluyen a
+  quienes les toca pagar el día de la caja. La LISTA de Ventas es la
+  excepción desde 2026-12-03: muestra a TODOS los activos con su día
+  marcado (ver la sección «Ventas muestra a todos los clientes» abajo). El
+  capital por recaudar se reparte con el factor del tipo de **cada**
+  cliente.
 - **Festivos sin cobro**: sábados, domingos y festivos no le toca pagar a
   nadie. Festivos cargados: **16-sep-2026** y **16-nov-2026** (verificados:
   son los únicos días hábiles sin columna en las hojas de los asesores),
@@ -154,6 +157,61 @@ Dulce Lilia Ortigosa Garcia (atraso 1.8485, su cuota es $330 — crédito
 de $6,000) muestra **$610.00 de atraso**. (Ojo: $165 sería la cuota de
 un crédito de $3,000; los de ellas son mayores y por eso el atraso en
 pesos no es 0.27 × 165.)
+
+## Ventas muestra a TODOS los clientes, marcados con su día (2026-12-03)
+
+Instrucción de Víctor (2026-12-03 por la tarde): en Luis y Rafaela «aparecen
+pocos clientes» — la lista de Ventas solo traía a los que les toca pagar el
+día de la caja (un jueves: Luis 23 de 68, Rafaela 10 de 63) — y pidió:
+«quiero que aparezcan todos, pero marcados los días que les toca, por si
+algún cliente quiere adelantar».
+
+- **La lista principal de Ventas ahora trae a TODOS los clientes activos**
+  de la cartera (`vistaCartera` en `src/app.js`), con los condonados de hoy
+  al final, como antes. Se mantiene la lógica de registro del día: el chip
+  «Todos» sigue mostrando solo a los SIN registro hoy (al registrar pago,
+  «No dio pago», adelanto o condonación, el cliente sale de «Todos» y queda
+  en su apartado), y los conteos de los chips se calculan sobre la lista
+  completa con el mismo predicado que usa el navegador al recontar.
+- **Cada tarjeta trae marcado su día o días de pago** (`marcaDiasPago` en
+  `src/util.js`, insignia `.cc-badge.dias`): Semanal → «Paga los jueves»
+  (su día); 2x15 → «Paga Lun y Vie» (sus dos días, en corto); Diario →
+  «Diario · Lun a Vie». **Los que les toca HOY van primero** (en su orden
+  de siempre) y con la insignia verde «● Hoy» (`.cc-badge.hoy`); los demás
+  van ordenados por su próximo día de pago. La ruta del día se sigue
+  viendo de un vistazo y el encabezado «Clientes (N)» ahora cuenta a
+  todos los activos.
+- **Pago anticipado (adelanto de cuota con dinero, no la marca
+  «Adelanto»)**: la hoja de un cliente que hoy NO le toca trae «Registrar
+  pago» como siempre (el endpoint de pago nunca validó el día de pago) y
+  una nota que lo explica; ese pago entra como **pago normal del día de
+  la caja**: baja saldo y cuotas al momento, suma a lo recaudado y al
+  saldo de caja, y en el atraso acumulado cuenta como pago hecho, así
+  que cubre su próximo día programado (el mismo modelo con que un pago
+  doble cubre días siguientes). **Lo esperado del día NO cambia**: sigue
+  siendo solo la suma de las cuotas de los que les toca hoy
+  (`statsCartera` no se tocó), así que la conciliación cierra como
+  siempre — el anticipado es dinero recibido fuera de lo esperado, igual
+  que ya pasaba con la segunda cuota de un «pago doble» en «Adelantar
+  cuotas», y queda listado con su nombre en los «Pagos recibidos» del
+  Corte. Para proteger las cifras del día, la hoja de quien hoy no le
+  toca NO trae «No dio pago» ni la marca «Adelanto» (hoy no debe pago:
+  una marca de no pago suya metería su cuota a la mora del día); si ya
+  trae una marca de hoy, «Quitar marca» sigue visible.
+- **Sin cambios** en el cálculo de mora, el semáforo, la lista
+  imprimible, el recordatorio push ni ninguna cifra: todo eso sigue
+  trabajando solo con los que les toca pagar el día de la caja.
+- **Verificado en local** (base fresca, «hoy» jueves 2026-12-03): la
+  lista de Luis muestra sus **68 clientes (23 con «Hoy»)** y la de
+  Rafaela **63 (10 con «Hoy»)**; el asesor Luis y el coordinador Arturo
+  ven la misma lista completa. Pago de prueba de una cuota ($760) a
+  Gilberta Vidal Bautista (Semanal de viernes) en jueves: su saldo bajó
+  de $1,520 a $760 y sus pagos por cobrar de 2 a 1, lo recaudado del día
+  subió a $760 y **lo esperado de Luis quedó intacto en $18,510**; su
+  tarjeta quedó en «Pagaron» con su marca «Paga los viernes». El pago
+  de prueba se quitó y todo volvió a su estado exacto (saldo $1,520,
+  recaudado $0, mora de Luis $35,680 = 11.90% y la de Jennifer $1,785 =
+  1.41%, sin cambios).
 
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 

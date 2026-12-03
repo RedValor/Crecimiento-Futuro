@@ -10,7 +10,7 @@ const push = require('./push');
 const {
   fmtMoney, parsePesosToCents, fmtCuotas, todayKey,
   fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, normalizarTexto,
-  TIPOS_CREDITO, tipoCredito, tipoDe, totalPagosDe, diaPagoNombre, diasPagoLabel, etiquetaCredito, tocaPagar,
+  TIPOS_CREDITO, tipoCredito, tipoDe, totalPagosDe, diaPagoNombre, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar,
   atrasoPagos, nivelAtraso, fmtAtrasoPesos,
 } = require('./util');
 
@@ -401,6 +401,12 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // caja abierta) la hoja del cliente no ofrece registrar pago, marcas ni
   // condonar: solo consulta (estado de cuenta, recibos, información).
   const day = s.dayKey;
+  // ¿Hoy le toca pagar a este cliente? La lista de Ventas muestra a
+  // TODOS los activos (2026-12-03): los de hoy llevan la insignia
+  // «Hoy» y todos llevan la de su(s) día(s) de pago (marcaDiasPago),
+  // para distinguir la ruta del día de los que solo están por si
+  // quieren adelantar.
+  const tocaHoy = tocaPagar(c, day);
   const pagosHoy = s.pagos.filter(p => p.client_id === c.id);
   const totalPagadoHoy = pagosHoy.reduce((a, p) => a + p.amount_cents, 0);
   const marca = s.marcas.find(m => m.client_id === c.id);
@@ -490,13 +496,14 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // de hoy (un redesembolso es de un cliente ya registrado: su created_at no
   // es de hoy, pero su desembolso sí, y ahí se consulta ahora que la tarjeta
   // de «Desembolsos de hoy» salió de la página).
-  return `<div class="card client-card cc" data-client-id="${c.id}" data-name="${esc(c.name.toLowerCase())}" data-status="${status}" data-faltas="${nivelSem}" data-nuevo="${c.created_at === day || desembolsoHoy ? '1' : '0'}" data-cond="${condonadoHoyCents > 0 ? '1' : '0'}" data-adelanto="${pagadoConAdelanto ? '1' : '0'}" data-resumen="Cuota ${fmtMoney(c.cuota_cents)} · Saldo ${fmtMoney(c.saldo_cents)}">
+  return `<div class="card client-card cc" data-client-id="${c.id}" data-name="${esc(c.name.toLowerCase())}" data-status="${status}" data-faltas="${nivelSem}" data-nuevo="${c.created_at === day || desembolsoHoy ? '1' : '0'}" data-cond="${condonadoHoyCents > 0 ? '1' : '0'}" data-adelanto="${pagadoConAdelanto ? '1' : '0'}" data-hoy="${tocaHoy ? '1' : '0'}" data-resumen="Cuota ${fmtMoney(c.cuota_cents)} · Saldo ${fmtMoney(c.saldo_cents)}">
       <div class="cc-head">
         <div class="cc-main">
           <div class="cc-name">${esc(c.name)}</div>
           <div class="cc-addr">${PIN_SVG}<span>${c.direccion ? esc(c.direccion) : 'Sin registrar'}</span></div>
           <div class="cc-fecha">Desembolso: ${fmtFechaCorta(c.fecha_desembolso)}${c.phone ? ` · Tel: ${esc(c.phone)}` : ''}</div>
           <div class="cc-fecha">Crédito: ${esc(etiquetaCredito(c))}</div>
+          ${tocaHoy ? '<span class="cc-badge hoy">● Hoy</span>' : ''} <span class="cc-badge dias">${esc(marcaDiasPago(c))}</span>
           ${marca && marca.reason === 'nuevo_desembolso' ? '<span class="cc-badge">Desembolsó de nuevo</span>' : ''}
           ${semaforo}
         </div>
@@ -576,7 +583,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
             <div class="campo-main">
               <div class="campo-label">Fecha del pago</div>
               <div class="campo-valor">${fmtFechaLarga(day)}</div>
-              <div class="campo-ayuda">El pago se registra en el día de la caja abierta.</div>
+              <div class="campo-ayuda">El pago se registra en el día de la caja abierta.${tocaHoy ? '' : ' Hoy no le toca pagar: queda como pago normal de hoy y cubre su próximo pago.'}</div>
             </div>
           </div>
           <div class="campo-card">
@@ -633,9 +640,10 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         <div class="sheet-view sheet-view-opciones">
         ${soloLectura ? (req.user.role === 'coordinador' ? `<p class="muted">👁️ Estás en modo consulta: el coordinador puede ver todo, pero no registrar pagos ni marcas.</p>` : `<p class="muted">🔒 Caja cerrada: esta cartera está en modo de consulta. Víctor debe abrir la caja para registrar pagos o marcas.</p>`)
         : condonadaHoy ? `<p class="muted">💙 Venta condonada hoy por ${fmtMoney(condonadoHoyCents)}. Después del corte del día ya no aparecerá en la lista.</p>` : `<button type="button" class="btn primary big abrir-pago">💵 Registrar pago</button>
-        <button type="button" class="btn adelanto big abrir-adelanto">🟠 Adelanto</button>
+        ${tocaHoy ? '<button type="button" class="btn adelanto big abrir-adelanto">🟠 Adelanto</button>' : ''}
         ${marca ? `<form method="post" action="/cliente/${c.id}/quitar-nopago">${csrfField(req)}<button class="btn big danger" type="submit">Quitar marca</button></form>`
-          : `<form method="post" action="/cliente/${c.id}/nopago">${csrfField(req)}<input type="hidden" name="reason" value="sin_pago"><button class="btn big nopago" type="submit">No dio pago</button></form>`}`}
+          : tocaHoy ? `<form method="post" action="/cliente/${c.id}/nopago">${csrfField(req)}<input type="hidden" name="reason" value="sin_pago"><button class="btn big nopago" type="submit">No dio pago</button></form>` : ''}
+        ${!tocaHoy && !marca ? `<p class="muted">Hoy no le toca pagar (${esc(marcaDiasPago(c))}). Si paga hoy, se registra como pago normal en la caja de hoy y cubre su próximo pago; por eso aquí no van «No dio pago» ni «Adelanto»: hoy no debe pago.</p>` : ''}`}
         ${reciboLinks ? `<div class="sheet-group"><span class="sheet-group-title">Pago de hoy:</span> ${condonadaHoy || soloLectura ? reciboLinksVista : reciboLinks}</div>` : ''}
         ${adelantoSheetHtml}
         ${condSheetHtml}
@@ -958,23 +966,56 @@ function vistaCartera(portfolio) {
   // terminado; su estado de cuenta sigue accesible desde ahí.
   const condonadosHoy = s.cerrado ? [] : s.terminadosHoy.filter(c => c.termino_motivo === 'condonacion');
   const idsCondonadosHoy = new Set(condonadosHoy.map(c => c.id));
-  // Crecimiento Futuro: la lista de Ventas es la de «por visitar hoy»:
-  // solo los clientes a los que hoy les toca pagar según su tipo y
-  // su(s) día(s), más los que hoy ya tuvieron algún registro (pago,
-  // marca, desembolso, adelanto o condonación), para que su tarjeta
-  // siga visible con su estado del día.
+  // Crecimiento Futuro: la lista de Ventas muestra a TODOS los clientes
+  // activos de la cartera (instrucción de Víctor, 2026-12-03 por la
+  // tarde: «quiero que aparezcan todos, pero marcados los días que les
+  // toca, por si algún cliente quiere adelantar»). Antes la lista era
+  // solo la de «por visitar hoy» (los que les toca pagar hoy, más los
+  // ya atendidos hoy) y en las carteras Semanal/2x15 se veían pocos
+  // clientes (Luis mostraba 23 de 68 un jueves; Rafaela, 10 de 63).
+  // Ahora cada tarjeta trae marcado su día o días de pago (ver
+  // marcaDiasPago y la insignia «Hoy» en clienteCardHtml) y el orden
+  // pone primero a los que les toca HOY — la ruta del día se sigue
+  // viendo de un vistazo — y después a los demás por su próximo día
+  // de pago y el orden de siempre (cuotas restantes, nombre).
+  // Registrar un pago a un cliente que hoy NO le toca es un pago
+  // normal del día (ver la nota en la hoja del cliente): entra a lo
+  // recaudado y a la caja y baja su saldo/cuotas al momento, y en el
+  // atraso acumulado cuenta como pago hecho que cubre su próximo día
+  // programado; lo ESPERADO del día NO cambia (sigue siendo solo la
+  // suma de los que les toca hoy, statsCartera no se tocó).
   const idsAtendidosHoy = new Set([
     ...s.pagos.map(x => x.client_id), ...s.marcas.map(x => x.client_id),
     ...s.desembolsos.map(x => x.client_id), ...s.adelantos.map(x => x.client_id),
     ...s.condonaciones.map(x => x.client_id),
   ]);
   const porVisitarHoy = activos.filter(c => tocaPagar(c, day) || idsAtendidosHoy.has(c.id));
-  const listaClientes = porVisitarHoy.concat(condonadosHoy);
+  const diasHastaProximoPago = (c) => {
+    for (let i = 1; i <= 7; i++) if (tocaPagar(c, addDaysKey(day, i))) return i;
+    return 8;
+  };
+  const listaClientes = activos.slice().sort((a, b) => {
+    const ga = tocaPagar(a, day) ? 0 : 1;
+    const gb = tocaPagar(b, day) ? 0 : 1;
+    if (ga !== gb) return ga - gb;
+    if (ga === 1) return diasHastaProximoPago(a) - diasHastaProximoPago(b);
+    return 0;
+  }).concat(condonadosHoy);
   const idsPagaron = new Set(s.pagos.map(p => p.client_id));
   const idsPagaronAdelanto = new Set(s.pagadosConAdelanto || []);
   const nPagaron = activos.filter(c => idsPagaron.has(c.id) || idsPagaronAdelanto.has(c.id)).length;
   const nNoPagaron = s.sinPago.length;
-  const nSinRegistrar = s.sinRegistrar.length;
+  // Conteo del chip «Sin registrar» de la lista: las tarjetas cuyo
+  // estado de hoy es «sin-registrar» (sin pago, sin marca, sin
+  // adelanto y sin condonación total de hoy), el MISMO predicado con
+  // que el navegador reconteo los chips desde los data-* de las
+  // tarjetas, para que el conteo del servidor y el del navegador
+  // coincidan. Con la lista completa incluye también a los clientes
+  // que hoy no les toca pagar y aún no se registran. (El «Sin
+  // registrar» del Resumen del día y del menú lateral es otro: el de
+  // la ruta de hoy, s.sinRegistrar, solo los que les toca pagar hoy.)
+  const idsMarcasHoy = new Set(s.marcas.map(m => m.client_id));
+  const nSinRegistrar = listaClientes.filter(c => !idsPagaron.has(c.id) && !idsPagaronAdelanto.has(c.id) && !idsMarcasHoy.has(c.id) && !idsCondonadosHoy.has(c.id)).length;
   const nCriticos = activos.filter(c => (s.atrasoPorCliente[c.id] || 0) >= 2).length;
   // «Nuevos» cuenta igual que el data-nuevo de las tarjetas: altas de hoy y
   // clientes con desembolso de hoy (incluye redesembolsos).
@@ -995,8 +1036,9 @@ function vistaCartera(portfolio) {
   // sin pago, sin marca, sin adelanto y sin condonación de hoy. Mismo
   // criterio que el predicado del navegador sobre los data-* de las
   // tarjetas (data-status «sin-registrar», data-cond y data-adelanto en
-  // 0), para que el conteo del servidor y el reconteo coincidan.
-  const idsMarcasHoy = new Set(s.marcas.map(m => m.client_id));
+  // 0), para que el conteo del servidor y el reconteo coincidan. Con la
+  // lista completa de activos (2026-12-03), «Todos» muestra a todos los
+  // pendientes de registrar, les toque pagar hoy o no.
   const nPendientes = listaClientes.filter(c => !idsPagaron.has(c.id) && !idsPagaronAdelanto.has(c.id) && !idsMarcasHoy.has(c.id) && !idsCondonacionesHoy.has(c.id) && !idsCondonadosHoy.has(c.id)).length;
   return {
     caja, day, s, soloLectura, activos, porVisitarHoy, condonadosHoy, idsCondonadosHoy, listaClientes,

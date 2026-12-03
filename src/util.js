@@ -172,6 +172,24 @@ function diasPagoLabel(c) {
   const dias = diasPagoDe(c).map(diaPagoNombre).filter(Boolean);
   return dias.length ? dias.join(' y ') : 'Sin día asignado';
 }
+const DIAS_PAGO_CORTO = [null, 'Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
+function diaPagoCorto(n) {
+  return DIAS_PAGO_CORTO[Number(n)] || '';
+}
+// Marca visible de la tarjeta en Ventas: el día o los días en que le
+// toca pagar a este cliente, en corto («Paga los jueves», «Paga Lun y
+// Vie», «Diario · Lun a Vie»). Desde 2026-12-03 la lista de Ventas
+// muestra a TODOS los clientes activos (instrucción de Víctor), así
+// que la marca es la que dice de un vistazo cuándo le toca a cada uno,
+// por si alguno quiere adelantar su pago en un día que no es el suyo.
+function marcaDiasPago(c) {
+  const t = tipoDe(c);
+  if (t.key === 'diario') return 'Diario · Lun a Vie';
+  const dias = diasPagoDe(c);
+  if (!dias.length) return 'Sin día asignado';
+  if (t.key === '2x15') return `Paga ${dias.map(diaPagoCorto).filter(Boolean).join(' y ')}`;
+  return `Paga los ${diaPagoNombre(dias[0]).toLowerCase()}`;
+}
 // Etiqueta completa del crédito para tarjetas, estado de cuenta y PDF:
 // «Semanal · 8 pagos · Pago los Martes», «2x15 · 15 pagos · Lunes y Jueves».
 function etiquetaCredito(c) {
@@ -296,4 +314,4 @@ function metodoPagoLabel(m) {
   return m === 'transferencia' ? 'Transferencia' : 'Efectivo';
 }
 
-module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, normalizarTexto, TIPOS_CREDITO, tipoCredito, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diasPagoDe, diasPagoLabel, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };
+module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, normalizarTexto, TIPOS_CREDITO, tipoCredito, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diaPagoCorto, diasPagoDe, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };
