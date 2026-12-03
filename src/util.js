@@ -279,6 +279,16 @@ function nivelAtraso(atraso) {
 function fmtAtraso(a) {
   return String(Math.round((Number(a) || 0) * 100) / 100);
 }
+// Presentación del atraso EN PESOS (Víctor, 2026-12-03): en pantalla el
+// atraso de un cliente se muestra como dinero — atraso en pagos × la
+// cuota de SU crédito, con el formato de dinero de la app — y no como
+// fracción de pagos («0.27 pagos de atraso» se lee «$45.00 de atraso»).
+// Es SOLO presentación: el cálculo de la mora no cambia (sigue siendo
+// el atraso acumulado en pagos, con el corte a ayer, y el monto de mora
+// el saldo completo del cliente).
+function fmtAtrasoPesos(atraso, cuotaCents) {
+  return fmtMoney(Math.round((Number(atraso) || 0) * (Number(cuotaCents) || 0)));
+}
 
 // Forma de pago de un cobro: «efectivo» o «transferencia». Los pagos
 // registrados antes de que existiera el dato (NULL) se tratan como efectivo.
@@ -286,4 +296,4 @@ function metodoPagoLabel(m) {
   return m === 'transferencia' ? 'Transferencia' : 'Efectivo';
 }
 
-module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, normalizarTexto, TIPOS_CREDITO, tipoCredito, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diasPagoDe, diasPagoLabel, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso };
+module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, normalizarTexto, TIPOS_CREDITO, tipoCredito, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diasPagoDe, diasPagoLabel, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };

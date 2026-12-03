@@ -11,7 +11,7 @@ const {
   fmtMoney, parsePesosToCents, fmtCuotas, todayKey,
   fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, normalizarTexto,
   TIPOS_CREDITO, tipoCredito, tipoDe, totalPagosDe, diaPagoNombre, diasPagoLabel, etiquetaCredito, tocaPagar,
-  atrasoPagos, nivelAtraso, fmtAtraso,
+  atrasoPagos, nivelAtraso, fmtAtrasoPesos,
 } = require('./util');
 
 const app = express();
@@ -443,9 +443,12 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // siga funcionando igual.
   const atraso = s.atrasoPorCliente ? (s.atrasoPorCliente[c.id] || 0) : 0;
   const nivelSem = nivelAtraso(atraso);
+  // El atraso se PRESENTA en pesos (atraso × cuota del cliente), no en
+  // pagos fraccionarios (Víctor, 2026-12-03); el nivel sale del atraso
+  // en pagos, como siempre.
   const semaforo = nivelSem === 2
-    ? `<span class="cc-badge critico">Crítico · ${fmtAtraso(atraso)} pagos de atraso</span>`
-    : nivelSem === 1 ? `<span class="cc-badge atrasado">Atrasado · ${fmtAtraso(atraso)} ${fmtAtraso(atraso) === '1' ? 'pago' : 'pagos'} de atraso</span>` : '';
+    ? `<span class="cc-badge critico">Crítico · ${fmtAtrasoPesos(atraso, c.cuota_cents)} de atraso</span>`
+    : nivelSem === 1 ? `<span class="cc-badge atrasado">Atrasado · ${fmtAtrasoPesos(atraso, c.cuota_cents)} de atraso</span>` : '';
   const reciboLinks = pagosHoy.map(p =>
     `<a class="btn small" href="/pago/${p.id}/recibo">Recibo</a>${(p.saldo_antes_cents != null || !p.applied) && !s.cerrado ? ` <form method="post" action="/pago/${p.id}/eliminar" class="inline" onsubmit="return confirm('¿Quitar este pago? El saldo del cliente se regresa a como estaba.')">${csrfField(req)}<button class="btn small danger" type="submit">Quitar pago</button></form>` : ''}`
   ).join(' ');
@@ -3140,8 +3143,8 @@ app.get('/cartera/:id/mora', auth.requireLogin, (req, res) => {
   req.drawerData = { portfolio, s };
   const filas = s.enMora.map(c => {
     const chip = c.atraso >= 2
-      ? `<span class="cc-badge critico">Crítico · ${fmtAtraso(c.atraso)} pagos de atraso</span>`
-      : `<span class="cc-badge atrasado">Atrasado · ${fmtAtraso(c.atraso)} ${fmtAtraso(c.atraso) === '1' ? 'pago' : 'pagos'} de atraso</span>`;
+      ? `<span class="cc-badge critico">Crítico · ${fmtAtrasoPesos(c.atraso, c.cuota_cents)} de atraso</span>`
+      : `<span class="cc-badge atrasado">Atrasado · ${fmtAtrasoPesos(c.atraso, c.cuota_cents)} de atraso</span>`;
     const avatar = c.foto
       ? `<a class="cli-ava foto" href="/cliente/${c.id}/estado"><img src="/cliente/${c.id}/foto" alt="Foto de ${esc(c.name)}" loading="lazy"></a>`
       : `<a class="cli-ava" style="background:${colorAvatar(c)}" href="/cliente/${c.id}/estado">${esc(inicialesNombre(c.name))}</a>`;
@@ -3253,8 +3256,8 @@ app.get('/cliente/:id/estado', auth.requireLogin, (req, res) => {
   const sem = nivelAtraso(atrasoActual) === 0
     ? { cls: 'bueno', label: 'Buen cliente', detalle: 'al corriente en sus pagos' }
     : nivelAtraso(atrasoActual) === 1
-      ? { cls: 'obs', label: 'En observación', detalle: `${fmtAtraso(atrasoActual)} ${fmtAtraso(atrasoActual) === '1' ? 'pago' : 'pagos'} de atraso acumulado` }
-      : { cls: 'atencion', label: 'Requiere atención', detalle: `${fmtAtraso(atrasoActual)} pagos de atraso acumulado` };
+      ? { cls: 'obs', label: 'En observación', detalle: `${fmtAtrasoPesos(atrasoActual, c.cuota_cents)} de atraso acumulado` }
+      : { cls: 'atencion', label: 'Requiere atención', detalle: `${fmtAtrasoPesos(atrasoActual, c.cuota_cents)} de atraso acumulado` };
   const conUbicacion = pagos.filter(p => p.lat && p.lng).length;
   // Otros créditos de la misma persona (renovaciones enlazadas): se
   // muestran para que se vea el historial completo de la persona.

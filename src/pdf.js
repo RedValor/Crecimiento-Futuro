@@ -1,7 +1,7 @@
 'use strict';
 const path = require('path');
 const PDFDocument = require('pdfkit');
-const { fmtMoney, fmtCuotas, fmtFechaCorta, fmtFechaLarga, fmtFechaHora, tipoDe, totalPagosDe, etiquetaCredito, fmtAtraso, nivelAtraso } = require('./util');
+const { fmtMoney, fmtCuotas, fmtFechaCorta, fmtFechaLarga, fmtFechaHora, tipoDe, totalPagosDe, etiquetaCredito, fmtAtrasoPesos, nivelAtraso } = require('./util');
 
 // Logo oficial de Crecimiento Futuro (sin fondo, azul marino y vino):
 // en el encabezado va sobre una pastilla blanca, porque su azul marino
@@ -274,11 +274,13 @@ function resumenPDF({ portfolioName, dayKey, stats }) {
 // «Buen cliente», «En observación» y «Requiere atención» (nunca «malo»),
 // según el ATRASO ACUMULADO del cliente (regla de Crecimiento Futuro),
 // igual que el semáforo de las tarjetas en la aplicación.
-function semaforoEstado(atraso) {
+function semaforoEstado(atraso, cuotaCents) {
   const nivel = nivelAtraso(atraso || 0);
   if (nivel === 0) return { color: '#2e7d32', label: 'Buen cliente', detalle: 'Al corriente en sus pagos.' };
-  if (nivel === 1) return { color: '#e6a700', label: 'En observación', detalle: `${fmtAtraso(atraso)} ${fmtAtraso(atraso) === '1' ? 'pago' : 'pagos'} de atraso acumulado.` };
-  return { color: '#c62828', label: 'Requiere atención', detalle: `${fmtAtraso(atraso)} pagos de atraso acumulado.` };
+  // El atraso se presenta en pesos (atraso × cuota), no en pagos
+  // fraccionarios (Víctor, 2026-12-03), igual que en la aplicación.
+  if (nivel === 1) return { color: '#e6a700', label: 'En observación', detalle: `${fmtAtrasoPesos(atraso, cuotaCents)} de atraso acumulado.` };
+  return { color: '#c62828', label: 'Requiere atención', detalle: `${fmtAtrasoPesos(atraso, cuotaCents)} de atraso acumulado.` };
 }
 function estadoPDF({ c, portfolio, pagos, marcas, desembolsos, condonaciones = [], adelantos = [], totalPagado, totalCondonado = 0, atrasoActual, fechaEmision }) {
   const doc = makeDoc();
@@ -291,7 +293,7 @@ function estadoPDF({ c, portfolio, pagos, marcas, desembolsos, condonaciones = [
   doc.fillColor('#111');
 
   // Semáforo del cliente
-  const sem = semaforoEstado(atrasoActual || 0);
+  const sem = semaforoEstado(atrasoActual || 0, c.cuota_cents);
   const ySem = doc.y + 10;
   doc.save();
   doc.roundedRect(48, ySem, ancho, 46).fill('#f2f6fb');

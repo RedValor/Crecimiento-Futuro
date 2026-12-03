@@ -137,6 +137,24 @@ creó un rol nuevo, **«coordinador» = supervisión de SOLO CONSULTA**:
   asesora (Jennifer) sigue viendo solo su cartera, sin panel ni bitácora
   (403) y sin saldos totales.
 
+## El atraso se presenta en pesos, no en pagos (2026-12-03)
+
+Instrucción de Víctor del mismo día: donde la app mostraba el atraso de
+un cliente como fracción de pagos («0.27 pagos de atraso»), ahora se
+muestra **la cantidad en pesos: atraso en pagos × la cuota de ese
+crédito**, con el formato de dinero de la app (`fmtAtrasoPesos` en
+`src/util.js`). Aplica en el sello del semáforo de la tarjeta del
+cliente, en la vista «Clientes en mora», y en el semáforo del estado de
+cuenta (página y PDF). **El cálculo de la mora NO cambia**: sigue
+siendo el atraso acumulado en pagos con corte a ayer, y el monto de
+mora sigue siendo el saldo completo del cliente. Control verificado con
+Jennifer al 02-dic: Denisse Bernal Luis (atraso 0.2727 pagos, su cuota
+es $275 — su crédito es de $5,000) muestra **$75.00 de atraso**, y
+Dulce Lilia Ortigosa Garcia (atraso 1.8485, su cuota es $330 — crédito
+de $6,000) muestra **$610.00 de atraso**. (Ojo: $165 sería la cuota de
+un crédito de $3,000; los de ellas son mayores y por eso el atraso en
+pesos no es 0.27 × 165.)
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es
