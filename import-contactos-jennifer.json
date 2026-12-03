@@ -1,0 +1,198 @@
+{
+ "cartera": "Jennifer Fonseca",
+ "generadoDe": "Clientes_Cartera_1-Mina_-_Diario_2026-12-03.xlsx (hoja «Clientes»)",
+ "esperado": {
+  "conDatos": 36,
+  "sinDatos": 5,
+  "saldoCartera": 126450
+ },
+ "contactos": [
+  {
+   "nombre": "Dulce Lilia Ortigosa Garcia",
+   "phone": "9221628181",
+   "direccion": "Quintana Roo 43, Emiliano Zapata, Minatitlan"
+  },
+  {
+   "nombre": "Juan Pablo Perez Martinez",
+   "phone": "9221249298",
+   "direccion": "Benito Juarez 1, Cerro Alto, Minatitlan"
+  },
+  {
+   "nombre": "Maribel Ramirez Cruz",
+   "phone": "9221081203",
+   "direccion": "Juarez 32, Buena Vista Sur, Minatitlán"
+  },
+  {
+   "nombre": "Arturo Marquez Cazarin",
+   "phone": "9221927164",
+   "direccion": "San Luis Potosi 5, Emiliano Zapata, Minatitlan"
+  },
+  {
+   "nombre": "Denisse Bernal Luis",
+   "phone": "9221778088",
+   "direccion": "Fragatas 16, Villas de Sol, Minatitlan"
+  },
+  {
+   "nombre": "Julio Alejandro Perez Hernandez",
+   "phone": "2207592025",
+   "direccion": "Nicolas Bravo 5, Ejido Tacoteno, Minatitlan"
+  },
+  {
+   "nombre": "Juan Ortiz Leon",
+   "phone": "9221096154",
+   "direccion": "Minatitlan"
+  },
+  {
+   "nombre": "Delta Yared Cruz Ramirez",
+   "phone": "9221274399",
+   "direccion": "Mariano Abasolo 29, Tlalcualoya, Minatitlan"
+  },
+  {
+   "nombre": "Almareli de la Rosa Molina",
+   "phone": "9221033810",
+   "direccion": "Francisco Villa 13, Salinas de Gortari, Minatitlan"
+  },
+  {
+   "nombre": "Rubicelia Cortes Aguirre",
+   "phone": "9222056809",
+   "direccion": "Miguel Hidalgo 13, s/n, Cerro Alto, Cosoleacaque"
+  },
+  {
+   "nombre": "Gilberto Ortiz Valencia",
+   "phone": "9222833905",
+   "direccion": "Adalberto Tejeda 14, La bomba, Minatitlan"
+  },
+  {
+   "nombre": "Celedonia Lara Cortez",
+   "phone": "9221143823",
+   "direccion": "21 de Marzo 27, 10 de mayo, Minatitlan"
+  },
+  {
+   "nombre": "Maria Elena Hipolito Hernandez",
+   "phone": "9221201480",
+   "direccion": "Puebla 34, Emiliano Zapata, Minatitlan"
+  },
+  {
+   "nombre": "Isidoro Torres Hernandez",
+   "phone": "9221355008",
+   "direccion": "Alfredo Novel 7, Oaxaqueña, Minatitlan"
+  },
+  {
+   "nombre": "Martina Bernabe Torres",
+   "phone": "9221599643",
+   "direccion": "5 de Febrero, Mapachapa, Minatitlan"
+  },
+  {
+   "nombre": "Rosa Hermelinda Olmos Vera",
+   "phone": "7732279945",
+   "direccion": "J Sierra 66, Mapachapa, Minatitlan"
+  },
+  {
+   "nombre": "Liliana Guadalupe Bustamante Solano",
+   "phone": "9221251269",
+   "direccion": "Av. 18 de Marzo 65, Obrera, Minatitlan"
+  },
+  {
+   "nombre": "Nicolas Jimenez Torres",
+   "phone": "9224081575",
+   "direccion": "Abel R Perez 44, Diaz Ordaz, Minatitlan"
+  },
+  {
+   "nombre": "Raul Ramirez Cruz",
+   "phone": "9221289239",
+   "direccion": "Lechuzas 21, Villas del Sol, Minatitlan"
+  },
+  {
+   "nombre": "Jose Arturo Jaico Escalona",
+   "phone": "9222204796",
+   "direccion": "Lázaro Cardenas s/n, Diaz Ordaz, Minatitlan"
+  },
+  {
+   "nombre": "Guadalupe Montejo Romero",
+   "phone": "9221859710",
+   "direccion": "Niños Heroes 108, Agustin Melgar 2da sección, Cosoleacaque"
+  },
+  {
+   "nombre": "Marcelina Gomez Cruz",
+   "phone": "9211444426",
+   "direccion": "Morelos 30, Diaz Ordaz, Minatitlan"
+  },
+  {
+   "nombre": "Ana Karina Antonio Dominguez",
+   "phone": "9223774779",
+   "direccion": "Tierra y Libertad 4, Azteca, Minatitlan"
+  },
+  {
+   "nombre": "Martina Mijangos Santos",
+   "phone": "9222435627",
+   "direccion": "Revolucion 2, Cerro Alto, Minatitlan"
+  },
+  {
+   "nombre": "Aurora Montalvo Guzman",
+   "phone": "9221847600",
+   "direccion": "1 Callejon reforma 15, Gravera, Minatitlan"
+  },
+  {
+   "nombre": "Fabiola Ivette Gutierrez Lopez",
+   "phone": "9221916447",
+   "direccion": "Union 15, Liberacion, Minatitlan"
+  },
+  {
+   "nombre": "Emmanuel Rodriguez Dominguez",
+   "phone": "9223763440",
+   "direccion": "Chimalpopoca 72, Cuahutemoc, Minatitlan"
+  },
+  {
+   "nombre": "Isabel Gutierrez Lopez",
+   "phone": "9221055663",
+   "direccion": "Union 15, Liberacion, Minatitlan"
+  },
+  {
+   "nombre": "Victor Manuel Ortiz Valencia",
+   "phone": "9222833905",
+   "direccion": "Cjon San Luis Potosi 13, México, Minatitlan"
+  },
+  {
+   "nombre": "Margarita Lopez Dominguez",
+   "phone": "9221020859",
+   "direccion": "Chimalpopoca 39, Cuahutemoc, Minatitlan"
+  },
+  {
+   "nombre": "Martina Dominguez Vazquez",
+   "phone": "9222101846",
+   "direccion": "Chimalpopoca 30, Cuahutemoc, Minatitlan"
+  },
+  {
+   "nombre": "Emmanuel Marcelino Prieto",
+   "phone": "9221748281",
+   "direccion": "Cuarto Callejon 2, Gravera, Minatitlan"
+  },
+  {
+   "nombre": "Martha Enriquez Rodriguez",
+   "phone": "9221865499",
+   "direccion": "26 de Abril Lt 1, Mza 10, Mapachapa, Minatitlan"
+  },
+  {
+   "nombre": "Karina Ines Mijangos Aguirre",
+   "phone": "9221868209",
+   "direccion": "Miguel Hidalgo 36B, Buenavista, Minatitlan"
+  },
+  {
+   "nombre": "Tomas Hipolito Hernandez",
+   "phone": "9222227621",
+   "direccion": "Puebla 34, Emiliano Zapata, Mintitlan"
+  },
+  {
+   "nombre": "Jose Antonio Lozano Toledo",
+   "phone": "9222867963",
+   "direccion": "Reforma 14, Gravera, Minatitlan"
+  }
+ ],
+ "sinDatos": [
+  "Susana Sarmiento Symes",
+  "Nereida dela Rosa Lopez",
+  "Santiago Wood Rodriguez",
+  "Omar de Jesus Antonio Rodriguez",
+  "Rosalba Nieto Linarez"
+ ]
+}

@@ -1,9 +1,9 @@
 # Crecimiento Futuro — Resumen del proyecto
 
 Estado al 2026-12-03: **las 8 carteras están importadas y conciliadas
-(391 clientes, $1,369,806 de saldo) y la copia de despliegue quedó
-auditada y lista para subir**. La publicación quedó a un paso: falta que
-Víctor cree el repositorio en GitHub (ver «Publicación» al final).
+(391 clientes, $1,369,806 de saldo) y el código ya está subido a
+GitHub** (ver «Publicación» al final). Solo falta crear el servicio en
+Render desde el Blueprint del repositorio.
 
 ## Auditoría de identidad propia (2026-12-03, instrucción de Víctor)
 
@@ -208,6 +208,44 @@ Reglas del extractor aprendidas de las hojas:
   desde su primer día de pago). Su atraso sale del saldo, así que
   su mora es exacta de todos modos.
 
+### Contactos de Jennifer (directorio de clientes, 2026-12-03)
+
+Víctor pasó un directorio general de clientes
+(`Clientes_Cartera_1-Mina_-_Diario_2026-12-03.xlsx`, hoja «Clientes»,
+139 registros de varias carteras: Cedula, Nombre, Apellido, Apodo,
+Celular, Ciudad, Barrio, Direccion) y pidió enriquecer SOLO a los
+clientes activos de Jennifer Fonseca. Lo hace
+`importacion/extraer_contactos_jennifer.py` →
+`import-contactos-jennifer.json` → `import-once-contactos-jennifer.js`
+(enganchado al arranque después de los 8 importadores de carteras):
+
+- Cruce por nombre completo normalizado (el criterio de la app)
+  contra los 41 de Jennifer: **36 con datos y 5 sin datos**. 35
+  cruzan exactos; **Almareli de la Rosa Molina** viene en el
+  directorio como «Almareli de la Rosa Molin» (apellido recortado,
+  nombre único en ambas listas) y se incluyó con ese alias
+  documentado en el extractor. Los 5 que NO aparecen y quedan como
+  están: Susana Sarmiento Symes, Nereida dela Rosa Lopez, Santiago
+  Wood Rodriguez, Omar de Jesus Antonio Rodriguez y Rosalba Nieto
+  Linarez. El extractor se detiene con error si el cruce no
+  reproduce exactamente ese resultado.
+- Qué se guarda: Celular → `clients.phone` (solo dígitos, 10; es el
+  campo que alimenta el botón de WhatsApp) y Direccion + Ciudad →
+  `clients.direccion` compuesta con el criterio de la app (la
+  columna Direccion ya trae calle y colonia; la Ciudad va al final
+  como municipio, salvo que la dirección ya la trajera). La columna
+  Barrio viene vacía o con «.» en todo el directorio: no aporta
+  nada. Juan Ortiz Leon no trae Direccion: su dirección queda solo
+  con el municipio. La persona enlazada de cada cliente se rellena
+  con los mismos datos.
+- El script NO crea clientes ni toca saldos, pagos, cuotas ni
+  fechas: solo rellena phone/direccion **vacíos** de clientes
+  existentes y activos de esa cartera (si en producción ya tuvieran
+  un dato, se respeta), y no toca ninguna otra cartera. Idempotente.
+- Verificado en local con base fresca: 36 actualizados, segunda
+  corrida sin cambios, Jennifer intacta (41 clientes, $126,450) y
+  total de la app sin cambio ($1,369,806).
+
 ### Conciliación y mora verificadas (contra las cifras de Víctor)
 
 | Cartera | Clientes | Desembolsado | Saldo | Mora verificada |
@@ -369,24 +407,29 @@ Casos especiales documentados:
 
 ## Publicación (autorizada por Víctor el 2026-12-03)
 
-Estado: **pendiente de un paso que solo Víctor puede hacer en GitHub**.
+Estado: **código SUBIDO a GitHub el 2026-12-03; falta solo crear el
+servicio en Render**.
 
-- El token de API guardado para GitHub es de grano fino y está limitado
-  al repositorio anterior: la API respondió 403 al intentar crear el
-  repositorio nuevo («Resource not accessible by personal access
-  token») y el token solo ve ese otro repositorio, así que tampoco
-  podría subir el código a uno nuevo.
-- **Paso para Víctor** (con su sesión de github.com): (1) crear el
-  repositorio vacío y público `Crecimiento-Futuro` en su cuenta
-  `RedValor`; (2) en Settings → Developer settings → Fine-grained
-  tokens, agregar ese repositorio al token existente (o crear uno
-  nuevo) con permiso de Contents: Read and write.
-- En cuanto el repositorio exista y el token lo cubra, la subida es por
-  API con el script ya preparado
+- El bloqueo inicial (el token de grano fino no cubría un repositorio
+  nuevo y la API respondió 403 al intentar crearlo) ya se resolvió:
+  Víctor creó el repositorio público y vacío `Crecimiento-Futuro` en su
+  cuenta de GitHub y agregó ese repositorio al token con Contents en
+  lectura y escritura.
+- Repositorio: **https://github.com/RedValor/Crecimiento-Futuro**
+- Subida hecha por API con el script preparado
   (`custom-connectors/custom.github/bin/gh_cf.py push RedValor
-  Crecimiento-Futuro ~/workspace/crecimiento-futuro-deploy`), igual que
-  se hizo antes pero con mensaje y contenido solo de Crecimiento
-  Futuro.
+  Crecimiento-Futuro ~/workspace/crecimiento-futuro-deploy`), con
+  mensaje de commit solo de Crecimiento Futuro.
+  **Commit: `fe20b2f6bd23eaeb01d6f8b0dd3e3fa4f5018f17`** («Aplicación
+  Crecimiento Futuro lista para Render», 45 archivos).
+- Verificación por API tras la subida: el árbol del repositorio
+  coincide archivo por archivo con la copia de despliegue (45 de 45,
+  sin faltantes ni sobrantes), `render.yaml` presente y los 8
+  importadores enganchados en `render.yaml`/`Dockerfile`. Barrido de
+  textos del repositorio: ninguna referencia a la otra empresa en la
+  aplicación (código, README, `render.yaml`, manifiestos); las únicas
+  coincidencias de la búsqueda están en este RESUMEN, donde se nombra
+  la cuenta de GitHub de Víctor en las instrucciones de subida.
 - Después, en Render (panel web): crear el servicio desde el Blueprint
   del repositorio nuevo. El `render.yaml` ya define el servicio
   `crecimiento-futuro` (plan Starter, ~$7.25 USD/mes), su disco
@@ -402,3 +445,10 @@ Estado: **pendiente de un paso que solo Víctor puede hacer en GitHub**.
   con 391 clientes y los saldos de la tabla de conciliación, que cada
   asesor solo ve su cartera, y que cada asesor cambie su contraseña
   temporal al entrar.
+- **Segunda subida (2026-12-03):** contactos de Jennifer desde el
+  directorio de clientes (ver «Contactos de Jennifer» arriba):
+  `import-once-contactos-jennifer.js` + `import-contactos-jennifer.json`
+  enganchados al arranque en `render.yaml` y `Dockerfile`, subidos con
+  el mismo `gh_cf.py push` para que Render redespliegue y la carga se
+  aplique sola al arrancar (rellena solo campos vacíos, así que es
+  segura sobre la base ya poblada).
