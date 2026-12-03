@@ -234,9 +234,9 @@ function statsCartera(portfolio, dayKey) {
 
   // Semáforo y mora de Crecimiento Futuro (regla confirmada por Víctor
   // el 2026-12-03): un cliente está EN MORA cuando va EN ATRASO, y el
-  // atraso es ACUMULADO al día de la caja: pagos que ya debían ir según
-  // su(s) día(s) de pago (tope: el nº total de pagos de su crédito)
-  // menos los pagos equivalentes ya hechos ((total − saldo) ÷ pago).
+  // atraso es ACUMULADO: pagos que ya debían ir según su(s) día(s) de
+  // pago (tope: el nº total de pagos de su crédito) menos los pagos
+  // equivalentes ya hechos ((total − saldo) ÷ pago).
   // NO se cuentan los días en 0: un pago doble o triple cubre los días
   // siguientes. El cliente entra en mora cuando al cierre del día su
   // acumulado queda por debajo de lo programado y sale al ponerse al
@@ -246,9 +246,22 @@ function statsCartera(portfolio, dayKey) {
   // de los clientes en atraso ÷ saldo total por recaudar. Es distinta
   // de moraCents (solo la cuota de los marcados hoy «No dio pago»), que
   // es la que usan el Resumen general y la conciliación del día.
+  //
+  // CORTE DE LA MORA: SIEMPRE AL CIERRE DE AYER (instrucción de Víctor,
+  // 2026-12-03: «la mora cuéntala a partir de mañana»). Los pagos
+  // programados se cuentan hasta el día ANTERIOR al día en pantalla
+  // (el último día ya cerrado), NUNCA incluyendo el día en curso: el
+  // pago de hoy vence para efectos de mora recién mañana, así que en
+  // la mañana, antes de cobrar, la mora que se ve es la del cierre de
+  // ayer y no se dispara con el pago programado de hoy aún sin cobrar.
+  // Si hoy no paga, mañana sí aparece en mora. Los «hechos» siguen
+  // saliendo del saldo actual: un pago registrado hoy sí baja el atraso
+  // hoy mismo (el cliente se puso al corriente). El «Resumen de ayer»
+  // (moraAlDia con el día del cierre) ya medía así y no cambia.
+  const corteMora = addDaysKey(dayKey, -1);
   const atrasoPorCliente = {};
-  for (const c of activosAhora) atrasoPorCliente[c.id] = atrasoPagos(c, dayKey);
-  const clientesEnMora = activosAhora.filter(c => enAtraso(c, dayKey));
+  for (const c of activosAhora) atrasoPorCliente[c.id] = atrasoPagos(c, corteMora);
+  const clientesEnMora = activosAhora.filter(c => enAtraso(c, corteMora));
   const moraSaldoCents = clientesEnMora.reduce((s, c) => s + c.saldo_cents, 0);
   const moraClientes = clientesEnMora.length;
   // La lista de esos clientes, para la vista «Clientes en mora» (la que

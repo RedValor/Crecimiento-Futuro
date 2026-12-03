@@ -415,10 +415,12 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   const cuotaBtn = c.saldo_cents < c.cuota_cents
     ? `<button class="btn small primary" type="submit" name="modo" value="cuota">Pagar todo el saldo (${fmtMoney(c.saldo_cents)})</button>`
     : `<button class="btn small primary" type="submit" name="modo" value="cuota">Cuota completa (${fmtMoney(c.cuota_cents)})</button>`;
-  // Semáforo de Crecimiento Futuro: por ATRASO ACUMULADO al día de la
-  // caja (no por faltas): atraso > 0 = Atrasado; 2 o más pagos de
-  // atraso = Crítico. data-faltas lleva el NIVEL (0/1/2) para que el
-  // filtro «Críticos» del navegador siga funcionando igual.
+  // Semáforo de Crecimiento Futuro: por ATRASO ACUMULADO medido al
+  // cierre del día anterior al de la caja (no por faltas; la mora se
+  // cuenta a partir del día siguiente, ver statsCartera): atraso > 0
+  // = Atrasado; 2 o más pagos de atraso = Crítico. data-faltas lleva
+  // el NIVEL (0/1/2) para que el filtro «Críticos» del navegador
+  // siga funcionando igual.
   const atraso = s.atrasoPorCliente ? (s.atrasoPorCliente[c.id] || 0) : 0;
   const nivelSem = nivelAtraso(atraso);
   const semaforo = nivelSem === 2
@@ -3131,7 +3133,7 @@ app.get('/cartera/:id/mora', auth.requireLogin, (req, res) => {
   res.send(layout(req, 'Clientes en mora', `
     <p><a href="/cartera/${portfolio.id}">← Volver a la cartera</a></p>
     <h1>Clientes en mora — ${esc(portfolio.name)}</h1>
-    <p class="muted">Los clientes que van en atraso: sus pagos acumulados quedaron por debajo de los que ya debían ir según su(s) día(s) de pago. La mora de la cartera se calcula con el saldo completo de estos clientes. Toca un cliente para ver su estado de cuenta.</p>
+    <p class="muted">Los clientes que van en atraso: sus pagos acumulados quedaron por debajo de los que ya debían ir según su(s) día(s) de pago, medido al cierre de ayer (el pago de hoy cuenta como vencido a partir de mañana). La mora de la cartera se calcula con el saldo completo de estos clientes. Toca un cliente para ver su estado de cuenta.</p>
     <div class="grid stats-grid">
       <div class="card stat${s.moraSaldoCents ? ' mora-on' : ''}"><span>Mora de la cartera</span><b>${s.moraSaldoCents ? s.pctMoraSaldo.toFixed(1) : '0'}%</b></div>
       <div class="card stat"><span>Monto en mora</span><b>${fmtMoney(s.moraSaldoCents)}</b><small>saldo completo de los clientes en mora</small></div>
@@ -3156,11 +3158,15 @@ function estadoDatos(clientId) {
   // compatibilidad; el semáforo del estado ya no se define por faltas).
   const faltas30 = db.prepare("SELECT COUNT(*) AS n FROM no_payments WHERE client_id = ? AND reason = 'sin_pago' AND day_key >= ?")
     .get(clientId, addDaysKey(todayKey(), -30)).n;
-  // Semáforo del estado de cuenta: el ATRASO ACUMULADO del cliente al
-  // día de trabajo de su cartera, la misma regla que el semáforo de
-  // las tarjetas y la mora de la cartera. Sin caja abierta se mide a
-  // hoy (diaDeTrabajo devuelve null cuando no hay caja).
-  const atrasoActual = c.termino_day_key ? 0 : atrasoPagos(c, stats.diaDeTrabajo(c.portfolio_id) || todayKey());
+  // Semáforo del estado de cuenta: el ATRASO ACUMULADO del cliente,
+  // la misma regla que el semáforo de las tarjetas y la mora de la
+  // cartera, medido al día de trabajo de su cartera (sin caja abierta,
+  // al día de hoy; diaDeTrabajo devuelve null cuando no hay caja) PERO
+  // con el corte de programados en el día ANTERIOR: la mora se cuenta
+  // a partir del día siguiente (Víctor, 2026-12-03), así el pago de
+  // hoy no cuenta como vencido hasta mañana. Ver statsCartera.
+  const diaTrabajo = stats.diaDeTrabajo(c.portfolio_id) || todayKey();
+  const atrasoActual = c.termino_day_key ? 0 : atrasoPagos(c, addDaysKey(diaTrabajo, -1));
   return { c, portfolio, pagos, marcas, desembolsos, condonaciones, adelantos, totalPagado, totalCondonado, faltas30, atrasoActual };
 }
 function estadoTexto(clientId) {

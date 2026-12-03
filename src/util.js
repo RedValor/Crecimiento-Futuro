@@ -213,6 +213,13 @@ function tocaPagar(c, dayKey) {
 // crédito) y los hechos son (total del crédito − saldo actual) ÷ pago.
 // Un cliente entra en mora cuando al cierre del día su acumulado queda
 // por debajo de lo programado, y sale cuando se pone al corriente.
+// CORTE (Víctor, 2026-12-03: «la mora cuéntala a partir de mañana»):
+// las pantallas SIEMPRE invocan estas funciones con el día ANTERIOR al
+// día en curso (el último día ya cerrado) como fecha de corte, nunca
+// con hoy: el pago programado de hoy vence para efectos de mora recién
+// mañana. Solo moraAlDia (cifras históricas de un cierre ya pasado,
+// «Resumen de ayer» y cortes semanales) recibe el propio día del
+// cierre, que es exactamente ese mismo corte visto al día siguiente.
 // Total del crédito con el que nació el crédito actual del cliente:
 // monto otorgado × factor del crédito (el suyo si trae tasa
 // preferencial guardada; si no, el de su tipo — el total exacto de la fórmula
