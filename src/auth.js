@@ -83,13 +83,27 @@ function requireAdmin(req, res, next) {
   if (req.user.role !== 'admin') return res.status(403).send(forbiddenPage());
   next();
 }
+// Supervisión: la cuenta maestra y el coordinador. El coordinador es el
+// rol de SOLO CONSULTA de Víctor (2026-12-03): ve todo lo que ve la
+// maestra (todas las carteras, panel de carteras con totales, bitácora)
+// pero no opera nada: las rutas de operación le responden 403 (ver la
+// guarda de POST en app.js y los requireAdmin de administración).
+function esSupervision(user) {
+  return !!user && (user.role === 'admin' || user.role === 'coordinador');
+}
+function requireSupervision(req, res, next) {
+  if (!req.user) return res.redirect('/login');
+  if (!esSupervision(req.user)) return res.status(403).send(forbiddenPage());
+  next();
+}
 function forbiddenPage() {
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sin acceso — Crecimiento Futuro</title><link rel="stylesheet" href="/style.css"></head><body><main class="container"><div class="card center"><h1>Sin acceso</h1><p>No tienes permiso para ver esta sección.</p><p><a class="btn" href="/">Volver al inicio</a></p></div></main></body></html>`;
 }
 
-// Carteras a las que un usuario tiene acceso
+// Carteras a las que un usuario tiene acceso. La maestra y el
+// coordinador (supervisión) ven todas; el asesor solo las asignadas.
 function accessiblePortfolios(user) {
-  if (user.role === 'admin') {
+  if (esSupervision(user)) {
     return db.prepare('SELECT * FROM portfolios ORDER BY id').all();
   }
   return db.prepare(
@@ -97,13 +111,13 @@ function accessiblePortfolios(user) {
   ).all(user.id);
 }
 function canAccessPortfolio(user, portfolioId) {
-  if (user.role === 'admin') return true;
+  if (esSupervision(user)) return true;
   const row = db.prepare('SELECT 1 AS ok FROM user_portfolios WHERE user_id = ? AND portfolio_id = ?').get(user.id, portfolioId);
   return !!row;
 }
 
 module.exports = {
   hashPassword, verifyPassword, createSession, destroySession,
-  attachUser, requireLogin, requireAdmin, forbiddenPage,
+  attachUser, requireLogin, requireAdmin, requireSupervision, esSupervision, forbiddenPage,
   accessiblePortfolios, canAccessPortfolio,
 };

@@ -36,6 +36,26 @@ app.use((req, res, next) => {
   next();
 });
 
+// ---------- Coordinador: solo consulta (Víctor, 2026-12-03) ----------
+// El rol «coordinador» supervisa: ve todas las carteras, el panel con
+// totales y la bitácora, pero NO opera. Cualquier POST que no sea de su
+// propia sesión (salir, su contraseña, sus notificaciones) se rechaza
+// con 403 aquí, en un solo lugar, para que ninguna ruta de operación
+// (pagos, marcas, adelantos, movimientos, cajas, altas, ediciones,
+// condonaciones, sincronización sin conexión…) quede abierta por
+// descuido. Las rutas de administración ya exigen rol admin además.
+app.use((req, res, next) => {
+  if (req.method === 'POST' && req.user && req.user.role === 'coordinador') {
+    const permitidas = ['/logout', '/cambiar-clave', '/push/suscribir', '/push/desuscribir'];
+    if (!permitidas.includes(req.path)) {
+      const esJson = req.path.startsWith('/api/') || String(req.headers['content-type'] || '').includes('json');
+      if (esJson) return res.status(403).json({ error: 'El coordinador es de solo consulta: no puede registrar operaciones.' });
+      return res.status(403).send(auth.forbiddenPage());
+    }
+  }
+  next();
+});
+
 // ---------- Layout ----------
 // Etiquetas para que la página se pueda instalar como app (PWA) en el
 // celular: manifiesto, color del tema e íconos para Android y iPhone.
@@ -131,7 +151,7 @@ function drawerHtml(req) {
   <aside class="drawer" id="drawer" aria-hidden="true">
     <div class="drawer-head">
       <img src="/logo.png" alt="CF" class="drawer-logo">
-      <div class="drawer-title"><b>CRECIMIENTO FUTURO</b><span>${esc(user.display_name)} · ${user.role === 'admin' ? 'Cuenta maestra' : 'Asesor'}</span></div>
+      <div class="drawer-title"><b>CRECIMIENTO FUTURO</b><span>${esc(user.display_name)} · ${user.role === 'admin' ? 'Cuenta maestra' : user.role === 'coordinador' ? 'Coordinador' : 'Asesor'}</span></div>
       <button type="button" class="drawer-close" id="drawer-close" aria-label="Cerrar menú">✕</button>
     </div>
     ${seccion}
@@ -147,7 +167,7 @@ function drawerHtml(req) {
       ${user.role !== 'admin' ? `<a href="/cartera/${d.portfolio.id}/resumen-ayer">📊 Tu resumen de ayer</a>` : ''}
       <a href="/cartera/${d.portfolio.id}/mapa">🗺️ Ruta en mapa</a>
       <a href="/cartera/${d.portfolio.id}/movimientos">💸 Movimientos</a>` : ''}
-      ${user.role === 'admin' ? '<a href="/resumen-carteras">🧾 Resumen de carteras</a><a href="/admin">Administración</a><a href="/bitacora">Bitácora</a>' : ''}
+      ${auth.esSupervision(user) ? '<a href="/resumen-carteras">🧾 Resumen de carteras</a>' : ''}${user.role === 'admin' ? '<a href="/admin">Administración</a>' : ''}${auth.esSupervision(user) ? '<a href="/bitacora">Bitácora</a>' : ''}
       <a href="/cambiar-clave">Mi contraseña</a>
       <form method="post" action="/logout">${csrfField(req)}<button class="drawer-linkbtn" type="submit">Salir</button></form>
       <button type="button" class="drawer-linkbtn instalar" id="btn-notificaciones" hidden>🔔 Activar notificaciones</button>
@@ -163,7 +183,7 @@ function layout(req, title, body, extra = '') {
       <button class="brand brand-btn" id="btn-menu" type="button" aria-label="Abrir menú"><img src="/logo.png" alt="CF" class="brand-logo"><span>Crecimiento Futuro</span></button>
       <nav class="topnav">
         <a class="nav-pill" href="/carteras">🗂️ Carteras</a>
-        ${user.role === 'admin' ? '<a class="nav-pill" href="/resumen-carteras">🧾 Resumen de carteras</a><a class="nav-pill" href="/admin">⚙️ Administración</a><a class="nav-pill" href="/bitacora">📋 Bitácora</a>' : ''}
+        ${auth.esSupervision(user) ? '<a class="nav-pill" href="/resumen-carteras">🧾 Resumen de carteras</a>' : ''}${user.role === 'admin' ? '<a class="nav-pill" href="/admin">⚙️ Administración</a>' : ''}${auth.esSupervision(user) ? '<a class="nav-pill" href="/bitacora">📋 Bitácora</a>' : ''}
         <a class="nav-pill" href="/cambiar-clave">🔑 Mi contraseña</a>
         <form method="post" action="/logout" class="inline">${csrfField(req)}<button class="nav-pill salir" type="submit">🚪 Salir (${esc(user.display_name)})</button></form>
       </nav>
@@ -608,7 +628,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         </form>
         </div>
         <div class="sheet-view sheet-view-opciones">
-        ${soloLectura ? `<p class="muted">🔒 Caja cerrada: esta cartera está en modo de consulta. Víctor debe abrir la caja para registrar pagos o marcas.</p>`
+        ${soloLectura ? (req.user.role === 'coordinador' ? `<p class="muted">👁️ Estás en modo consulta: el coordinador puede ver todo, pero no registrar pagos ni marcas.</p>` : `<p class="muted">🔒 Caja cerrada: esta cartera está en modo de consulta. Víctor debe abrir la caja para registrar pagos o marcas.</p>`)
         : condonadaHoy ? `<p class="muted">💙 Venta condonada hoy por ${fmtMoney(condonadoHoyCents)}. Después del corte del día ya no aparecerá en la lista.</p>` : `<button type="button" class="btn primary big abrir-pago">💵 Registrar pago</button>
         <button type="button" class="btn adelanto big abrir-adelanto">🟠 Adelanto</button>
         ${marca ? `<form method="post" action="/cliente/${c.id}/quitar-nopago">${csrfField(req)}<button class="btn big danger" type="submit">Quitar marca</button></form>`
@@ -617,7 +637,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         ${adelantoSheetHtml}
         ${condSheetHtml}
         <a class="sheet-opt" href="/cliente/${c.id}/estado">Estado de cuenta</a>
-        <a class="sheet-opt" href="/cliente/${c.id}/editar">Editar</a>
+        ${req.user.role !== 'coordinador' ? `<a class="sheet-opt" href="/cliente/${c.id}/editar">Editar</a>` : ''}
         ${c.phone ? `<a class="sheet-opt" target="_blank" rel="noopener" href="${waMensajePagoLink(c)}">Enviar mensaje por WhatsApp</a>` : ''}
         <button type="button" class="sheet-opt-btn abrir-mas">⋮ Más opciones</button>
         </div>
@@ -892,7 +912,7 @@ app.get('/carteras', auth.requireLogin, (req, res) => {
     return `<a class="card portfolio-card" href="/cartera/${p.id}">
       <h2>${esc(p.name)}</h2>
       <div class="big-num" data-count-cents="${s.recaudado}">${fmtMoney(s.recaudado)}</div>
-      <div class="muted">recaudado hoy · ${s.conteos.activos} clientes${req.user.role === 'admin' ? ` · saldo por recaudar ${fmtMoney(s.saldoPorRecaudar)}` : ''}</div>
+      <div class="muted">recaudado hoy · ${s.conteos.activos} clientes${auth.esSupervision(req.user) ? ` · saldo por recaudar ${fmtMoney(s.saldoPorRecaudar)}` : ''}</div>
       <div data-progress data-recaudado-cents="${s.recaudado}" data-esperado-cents="${s.esperado}" data-cerrado="${s.cerrado ? 1 : 0}">
         <div class="progress mini"><div class="fill" data-fill style="width:0%"></div></div>
         <div class="muted"><b data-pct>${pct.toFixed(0)}%</b> del esperado de hoy · <span data-motivador></span></div>
@@ -909,7 +929,7 @@ app.get('/carteras', auth.requireLogin, (req, res) => {
     <h1>Carteras</h1>
     <p class="muted">${esc(fmtFechaLarga(day))}</p>
     <div class="grid">${cards || '<p>No tienes carteras asignadas.</p>'}</div>
-    ${req.user.role === 'admin' ? '<p><a class="btn" href="/resumen-carteras">🧾 Ver Resumen de carteras</a></p>' : ''}
+    ${auth.esSupervision(req.user) ? '<p><a class="btn" href="/resumen-carteras">🧾 Ver Resumen de carteras</a></p>' : ''}
   `));
 });
 
@@ -1206,7 +1226,7 @@ ${agregarClienteHtml}
       </div>
     </div>
     <div id="lista-clientes" data-sello="${selloPagina}" data-day="${day}" data-cerrado="${s.cerrado ? 1 : 0}" data-caja="${caja ? 1 : 0}">
-    ${listaClientes.map(c => clienteCardHtml(req, c, s, soloLectura)).join('') || '<p class="muted">Sin clientes.</p>'}
+    ${listaClientes.map(c => clienteCardHtml(req, c, s, soloLectura || req.user.role === 'coordinador')).join('') || '<p class="muted">Sin clientes.</p>'}
     </div>
     <p class="muted" id="sin-resultados" hidden>Ningún cliente coincide con el filtro.</p>
     <div id="terminados-wrap">${terminadosHtml}</div>
@@ -1255,7 +1275,7 @@ app.get('/cartera/:id/estado', auth.requireLogin, (req, res) => {
     cerrado: s.cerrado,
     cajaAbierta: !!v.caja,
     totalClientes: v.listaClientes.length,
-    cardsHtml: v.listaClientes.map(c => clienteCardHtml(req, c, s, v.soloLectura)).join('') || '<p class="muted">Sin clientes.</p>',
+    cardsHtml: v.listaClientes.map(c => clienteCardHtml(req, c, s, v.soloLectura || req.user.role === 'coordinador')).join('') || '<p class="muted">Sin clientes.</p>',
     terminadosHtml: terminadosHtmlDe(s, v.idsCondonadosHoy),
     // Mismos totales que la respuesta en vivo del registro de pago: la
     // tira de efectivo/transferencia, las bandas «DINERO DEL DÍA» del
@@ -1265,8 +1285,9 @@ app.get('/cartera/:id/estado', auth.requireLogin, (req, res) => {
       recaudadoEfectivo: s.recaudadoEfectivo, recaudadoTransferencia: s.recaudadoTransferencia,
       saldoCaja: cuadre.saldo, ingMan: cuadre.ingMan, egrMan: cuadre.egrMan,
       movimientosHtml: movManualesListaHtml(cuadre),
-      // El saldo total por recaudar de la cartera solo viaja a la cuenta maestra.
-      ...(req.user.role === 'admin' ? { saldoPorRecaudar: s.saldoPorRecaudar } : {}),
+      // El saldo total por recaudar de la cartera solo viaja a la
+      // supervisión (cuenta maestra y coordinador), nunca al asesor.
+      ...(auth.esSupervision(req.user) ? { saldoPorRecaudar: s.saldoPorRecaudar } : {}),
       pctCobrado: s.pctCobrado, cerrado: s.cerrado,
       moraSaldoCents: s.moraSaldoCents, pctMoraSaldo: s.pctMoraSaldo, moraClientes: s.moraClientes,
     },
@@ -1483,6 +1504,8 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
 app.get('/cliente/:id/editar', auth.requireLogin, (req, res) => {
   const c = getClient(req, res, req.params.id);
   if (!c) return;
+  // El coordinador es solo consulta: ni siquiera abre el formulario.
+  if (req.user.role === 'coordinador') return res.status(403).send(auth.forbiddenPage());
   // Asesores: el formulario solo trae los datos de contacto del Directorio.
   // Los datos del crédito (nombre, saldo, cuota, pagos, fecha) no se muestran
   // como campos y el servidor tampoco acepta cambios a ellos de un asesor.
@@ -2354,7 +2377,8 @@ app.get('/cartera/:id/movimientos', auth.requireLogin, (req, res) => {
   req.drawerData = { portfolio, s };
   const cuadre = cuadreCaja(portfolio.id, day, s);
   // Se captura solo en el día de la caja abierta mientras siga abierta.
-  const editable = !!s.caja && day === s.caja.day_key && !s.cerrado;
+  // El coordinador solo consulta: para él la lista nunca es editable.
+  const editable = !!s.caja && day === s.caja.day_key && !s.cerrado && req.user.role !== 'coordinador';
   const items = [];
   for (const p of s.pagos) items.push({ ts: p.created_at || '', tipo: 'ingreso', desc: `Pago de ${p.client_name}`, detalle: metodoPagoLabel(p.metodo), monto: p.amount_cents });
   // Los adelantos no aparecen en Movimientos: son marcas de control sin
@@ -2678,7 +2702,7 @@ app.get('/cartera/:id/lista', auth.requireLogin, (req, res) => {
   // La lista imprimible es la ruta del día: solo los clientes a los
   // que ese día les toca pagar según su tipo y su(s) día(s).
   const clientes = stats.clientesActivosAlInicio(portfolio.id, day).filter(c => tocaPagar(c, day));
-  const esAdmin = req.user.role === 'admin';
+  const esAdmin = auth.esSupervision(req.user);
   const totalSaldo = clientes.reduce((t, c) => t + c.saldo_cents, 0);
   const totalCuota = clientes.reduce((t, c) => t + c.cuota_cents, 0);
   const filas = clientes.map((c, i) => `<tr>
@@ -2717,7 +2741,7 @@ app.get('/cartera/:id/lista.pdf', auth.requireLogin, async (req, res) => {
   const buf = await pdfs.listaPDF({
     portfolioName: portfolio.name, dayKey: day,
     diaCobranza: diaCobranzaNombre(portfolio),
-    clientes, esAdmin: req.user.role === 'admin',
+    clientes, esAdmin: auth.esSupervision(req.user),
   });
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="lista-cobranza-${portfolio.id}-${day}.pdf"`);
@@ -3017,8 +3041,8 @@ app.get('/cartera/:id/mapa', auth.requireLogin, (req, res) => {
   `, '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">'));
 });
 
-// ---------- Bitácora de actividad (solo la cuenta maestra) ----------
-app.get('/bitacora', auth.requireAdmin, (req, res) => {
+// ---------- Bitácora de actividad (supervisión: maestra y coordinador, solo lectura) ----------
+app.get('/bitacora', auth.requireSupervision, (req, res) => {
   const usuarios = db.prepare('SELECT username, display_name FROM users ORDER BY display_name').all();
   const carteras = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
   const fUser = String(req.query.user || '');
@@ -3032,7 +3056,7 @@ app.get('/bitacora', auth.requireAdmin, (req, res) => {
   if (fCartera) rows = rows.filter(r => r.portfolio_id === fCartera);
   const nombreCartera = id => { const p = carteras.find(x => x.id === id); return p ? p.name : ''; };
   res.send(layout(req, 'Bitácora de actividad', `
-    <p><a href="/admin">← Volver a administración</a></p>
+    ${req.user.role === 'admin' ? '<p><a href="/admin">← Volver a administración</a></p>' : '<p><a href="/resumen-carteras">← Volver al resumen de carteras</a></p>'}
     <h1>Bitácora de actividad</h1>
     <p class="muted">Todo lo que hace cada asesor queda registrado aquí: pagos con su hora y ubicación, marcas, cambios y cierres de día.</p>
     <form method="get" action="/bitacora" class="filtros-bitacora">
@@ -3077,7 +3101,7 @@ app.get('/cartera/:id/resumen', auth.requireLogin, (req, res) => {
       <p class="motivador" data-motivador></p>
     </div>
     <div class="grid stats-grid">
-      ${req.user.role === 'admin' ? `<div class="card stat"><span>Saldo por recaudar</span><b>${fmtMoney(s.saldoPorRecaudar)}</b><small>total de la cartera · solo cuenta maestra</small></div>` : ''}
+      ${auth.esSupervision(req.user) ? `<div class="card stat"><span>Saldo por recaudar</span><b>${fmtMoney(s.saldoPorRecaudar)}</b><small>total de la cartera · solo supervisión</small></div>` : ''}
       <div class="card stat${s.moraSaldoCents ? ' mora-on' : ''}"><span>Mora de la cartera</span><b>${s.moraSaldoCents ? s.pctMoraSaldo.toFixed(1) : '0'}%</b><small>${s.moraSaldoCents ? `${fmtMoney(s.moraSaldoCents)} en mora · ${s.moraClientes} cliente${s.moraClientes === 1 ? '' : 's'} (saldo completo de los clientes en atraso)` : 'Sin mora'} · <a href="/cartera/${portfolio.id}/mora?day=${day}">Ver clientes ›</a></small></div>
     </div>
     ${secCard('Ya pagaron', s.pagos.length, secLista(s.pagos, secPagoRow))}
@@ -3491,13 +3515,14 @@ app.get('/cartera/:id/resumen.pdf', auth.requireLogin, async (req, res) => {
 // referencia): lista todas las carteras con el estado de su caja y su
 // saldo de caja del momento, y el detalle de cada una con el resumen
 // completo de su caja. ABRIR Y CERRAR SOLO SE HACE DESDE AQUÍ (las rutas
-// /abrir-caja y /cerrar-dia siguen siendo solo-admin). Los asesores ni
-// ven el enlace (solo va en la navegación de la cuenta maestra) ni
-// pueden entrar: requireAdmin les devuelve 403.
+// /abrir-caja y /cerrar-dia siguen siendo solo-admin). La supervisión
+// (maestra y coordinador) entra con requireSupervision; el coordinador
+// solo consulta: no ve los botones de abrir/cerrar y sus POST dan 403.
+// Los asesores ni ven el enlace ni pueden entrar (403).
 function asesorDeCartera(portfolioId) {
   const rows = db.prepare(`SELECT u.display_name FROM user_portfolios up
     JOIN users u ON u.id = up.user_id
-    WHERE up.portfolio_id = ? AND u.role != 'admin' ORDER BY u.display_name`).all(portfolioId);
+    WHERE up.portfolio_id = ? AND u.role = 'asesor' ORDER BY u.display_name`).all(portfolioId);
   return rows.length ? rows.map(r => r.display_name).join(', ') : 'Sin asesor asignado';
 }
 // Día que resume el panel para una cartera: el de su caja abierta; si
@@ -3508,7 +3533,7 @@ function diaPanel(portfolio) {
   return { ult, day: stats.diaDeTrabajo(portfolio.id) || (ult ? ult.day_key : todayKey()) };
 }
 
-app.get('/resumen-carteras', auth.requireAdmin, (req, res) => {
+app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
   const portfolios = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
   const tarjetas = portfolios.map(p => {
     const { day } = diaPanel(p);
@@ -3526,7 +3551,7 @@ app.get('/resumen-carteras', auth.requireAdmin, (req, res) => {
       </div>
       <div class="rc-actions">
         <a class="btn" href="/resumen-carteras/${p.id}">Ver resumen</a>
-        ${abierta
+        ${req.user.role !== 'admin' ? '' : abierta
           ? `<form method="post" action="/cartera/${p.id}/cerrar-dia" onsubmit="return confirm('¿Cerrar la caja de ${esc(p.name)}? Se genera el corte del día.')">${csrfField(req)}<input type="hidden" name="day" value="${s.caja.day_key}"><button class="btn danger" type="submit">🔴 Cerrar caja</button></form>`
           : `<form method="post" action="/cartera/${p.id}/abrir-caja" onsubmit="return confirm('¿Abrir la caja de ${esc(p.name)}?')">${csrfField(req)}<button class="btn primary" type="submit">🟢 Abrir caja</button></form>`}
       </div>
@@ -3557,14 +3582,16 @@ app.get('/resumen-carteras', auth.requireAdmin, (req, res) => {
     </details>`;
   res.send(layout(req, 'Resumen de carteras', `
     <h1>🧾 Resumen de carteras</h1>
-    <p class="muted">Panel de cajas de la cuenta maestra: desde aquí se abre y se cierra la caja de cada cartera. Toca «Ver resumen» para el detalle completo de una caja.</p>
+    ${req.user.role === 'admin'
+      ? '<p class="muted">Panel de cajas de la cuenta maestra: desde aquí se abre y se cierra la caja de cada cartera. Toca «Ver resumen» para el detalle completo de una caja.</p>'
+      : '<p class="muted">Panel de supervisión del coordinador (solo consulta): aquí ves el estado y los totales de todas las cajas; abrir y cerrar cajas es solo de la cuenta maestra. Toca «Ver resumen» para el detalle completo de una caja.</p>'}
     ${totalesHtml}
     ${tarjetas}
     ${comoSeCalcula}
   `));
 });
 
-app.get('/resumen-carteras/:id', auth.requireAdmin, (req, res) => {
+app.get('/resumen-carteras/:id', auth.requireSupervision, (req, res) => {
   const portfolio = getPortfolio(req, res, req.params.id);
   if (!portfolio) return;
   const { ult, day } = diaPanel(portfolio);
@@ -3631,7 +3658,7 @@ app.get('/resumen-carteras/:id', auth.requireAdmin, (req, res) => {
       <a class="btn" href="/cartera/${portfolio.id}/corte.pdf?day=${day}">⬇️ Exportar</a>
       <a class="btn" href="/cartera/${portfolio.id}/corte?day=${day}">✂️ Ver corte del día</a>
     </div>
-    ${abierta
+    ${req.user.role !== 'admin' ? '' : abierta
       ? `<form method="post" action="/cartera/${portfolio.id}/cerrar-dia" onsubmit="return confirm('¿Cerrar la caja de ${esc(portfolio.name)}? Se genera el corte del día y ya no se podrán registrar pagos hasta abrir otra caja.')">${csrfField(req)}<input type="hidden" name="day" value="${day}"><button class="btn danger big" type="submit">🔴 Cerrar</button></form>`
       : `<form method="post" action="/cartera/${portfolio.id}/abrir-caja" onsubmit="return confirm('¿Abrir la caja de ${esc(portfolio.name)}?')">${csrfField(req)}<button class="btn primary big" type="submit">🟢 Abrir caja</button></form>`}
     <div class="rc-bandas">
@@ -3673,7 +3700,7 @@ app.get('/resumen-carteras/:id', auth.requireAdmin, (req, res) => {
 // en la lista y, por cartera, saldo/capital/interés, esperado, avance y
 // conciliación en el detalle). La ruta vieja redirige al panel para que
 // ningún enlace guardado truene.
-app.get('/resumen-general', auth.requireAdmin, (req, res) => res.redirect('/resumen-carteras'));
+app.get('/resumen-general', auth.requireSupervision, (req, res) => res.redirect('/resumen-carteras'));
 
 // ================= Administración (solo cuenta maestra) =================
 app.get('/admin', auth.requireAdmin, (req, res) => {
@@ -3683,8 +3710,8 @@ app.get('/admin', auth.requireAdmin, (req, res) => {
     const asignadas = new Set(db.prepare('SELECT portfolio_id FROM user_portfolios WHERE user_id = ?').all(u.id).map(r => r.portfolio_id));
     const checks = portfolios.map(p => `<label class="check"><input type="checkbox" name="portfolio_${p.id}" ${asignadas.has(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('');
     return `<div class="card">
-      <h3>${esc(u.display_name)} <span class="muted">(${esc(u.username)})</span> ${u.role === 'admin' ? '<span class="chip warn">Maestra</span>' : '<span class="chip neutral">Asesor</span>'} ${u.active ? '' : '<span class="chip bad">Desactivado</span>'}</h3>
-      ${u.role !== 'admin' ? `<form method="post" action="/admin/usuarios/${u.id}/carteras">${csrfField(req)}<div class="checks">${checks}</div><button class="btn small" type="submit">Guardar carteras</button></form>` : '<p class="muted">La cuenta maestra ve todas las carteras.</p>'}
+      <h3>${esc(u.display_name)} <span class="muted">(${esc(u.username)})</span> ${u.role === 'admin' ? '<span class="chip warn">Maestra</span>' : u.role === 'coordinador' ? '<span class="chip warn">Coordinador</span>' : '<span class="chip neutral">Asesor</span>'} ${u.active ? '' : '<span class="chip bad">Desactivado</span>'}</h3>
+      ${u.role === 'asesor' ? `<form method="post" action="/admin/usuarios/${u.id}/carteras">${csrfField(req)}<div class="checks">${checks}</div><button class="btn small" type="submit">Guardar carteras</button></form>` : u.role === 'coordinador' ? '<p class="muted">El coordinador ve todas las carteras, en modo de solo consulta: no puede registrar operaciones.</p>' : '<p class="muted">La cuenta maestra ve todas las carteras.</p>'}
       <div class="actions-row">
         <form method="post" action="/admin/usuarios/${u.id}/clave" class="inline">${csrfField(req)}<input type="text" name="password" placeholder="Nueva contraseña" required minlength="6"><button class="btn small" type="submit">Restablecer contraseña</button></form>
         <form method="post" action="/admin/usuarios/${u.id}/activar" class="inline">${csrfField(req)}<button class="btn small ${u.active ? 'danger' : 'primary'}" type="submit">${u.active ? 'Desactivar' : 'Activar'}</button></form>
@@ -3696,12 +3723,20 @@ app.get('/admin', auth.requireAdmin, (req, res) => {
     <h2>Usuarios</h2>
     ${userRows}
     <div class="card">
-      <h3>Crear usuario asesor</h3>
+      <h3>Crear usuario</h3>
       <form method="post" action="/admin/usuarios">
         ${csrfField(req)}
         <label>Usuario (para entrar)<input name="username" required pattern="[a-zA-Z0-9._-]+" placeholder="ej. adriel"></label>
         <label>Nombre<input name="display_name" required placeholder="ej. Adriel"></label>
         <label>Contraseña<input name="password" required minlength="6"></label>
+        <label>Rol
+          <select name="role">
+            <option value="asesor" selected>Asesor (solo sus carteras, cobra)</option>
+            <option value="coordinador">Coordinador (ve todas las carteras, solo consulta)</option>
+            <option value="admin">Maestra (ve y opera todo, como esta cuenta)</option>
+          </select>
+        </label>
+        <p class="muted">Las casillas de carteras solo aplican al rol Asesor: la maestra y el coordinador ven todas las carteras sin asignarles ninguna.</p>
         <div class="checks">${portfolios.map(p => `<label class="check"><input type="checkbox" name="portfolio_${p.id}"> ${esc(p.name)}</label>`).join('')}</div>
         <button class="btn primary" type="submit">Crear usuario</button>
       </form>
@@ -3723,17 +3758,27 @@ app.post('/admin/usuarios', auth.requireAdmin, (req, res) => {
   if (!uname || !display_name || !password || String(password).length < 6) {
     return res.redirect(back('/admin', { err: 'Revisa los datos del usuario (contraseña de al menos 6 caracteres).' }));
   }
+  // Rol elegido en el formulario (Víctor, 2026-12-03): esta ruta ya es
+  // solo de la cuenta maestra (requireAdmin), así que es la única que
+  // puede crear coordinadores o cuentas maestras. Sin rol válido en el
+  // envío, se crea Asesor como siempre.
+  const rol = ['asesor', 'coordinador', 'admin'].includes(req.body.role) ? req.body.role : 'asesor';
   const exists = db.prepare('SELECT 1 AS ok FROM users WHERE username = ?').get(uname);
   if (exists) return res.redirect(back('/admin', { err: 'Ese usuario ya existe.' }));
   const info = db.prepare('INSERT INTO users (username, display_name, role, password_hash) VALUES (?, ?, ?, ?)')
-    .run(uname, String(display_name).trim(), 'asesor', auth.hashPassword(password));
-  const portfolios = db.prepare('SELECT id FROM portfolios').all();
-  for (const p of portfolios) {
-    if (req.body[`portfolio_${p.id}`]) {
-      db.prepare('INSERT OR IGNORE INTO user_portfolios (user_id, portfolio_id) VALUES (?, ?)').run(info.lastInsertRowid, p.id);
+    .run(uname, String(display_name).trim(), rol, auth.hashPassword(password));
+  // Las carteras asignadas solo aplican al asesor: maestra y coordinador
+  // ven todas sin necesidad de asignación.
+  if (rol === 'asesor') {
+    const portfolios = db.prepare('SELECT id FROM portfolios').all();
+    for (const p of portfolios) {
+      if (req.body[`portfolio_${p.id}`]) {
+        db.prepare('INSERT OR IGNORE INTO user_portfolios (user_id, portfolio_id) VALUES (?, ?)').run(info.lastInsertRowid, p.id);
+      }
     }
   }
-  res.redirect(back('/admin', { msg: `Usuario ${uname} creado.` }));
+  const rolTxt = rol === 'admin' ? 'cuenta maestra' : rol === 'coordinador' ? 'coordinador' : 'asesor';
+  res.redirect(back('/admin', { msg: `Usuario ${uname} creado (${rolTxt}).` }));
 });
 app.post('/admin/usuarios/:id/carteras', auth.requireAdmin, (req, res) => {
   const uid = Number(req.params.id);

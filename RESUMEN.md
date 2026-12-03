@@ -93,6 +93,50 @@ centavos:
   son los únicos días hábiles sin columna en las hojas de los asesores),
   25-dic-2026 y 01-ene-2027.
 
+## Rol «coordinador» y cuenta de Arturo (2026-12-03)
+
+Víctor pidió un usuario para su coordinador que viera TODAS las carteras.
+Como la Administración solo creaba asesores (rol fijo en el código), se
+creó un rol nuevo, **«coordinador» = supervisión de SOLO CONSULTA**:
+
+- **Ve todo lo de la maestra en lectura**: las 8 carteras sin asignación
+  (`accessiblePortfolios`/`canAccessPortfolio` tratan a admin y
+  coordinador igual), el panel «Resumen de carteras» con los totales
+  globales y el saldo por recaudar, el detalle de cada caja (sin los
+  botones de Abrir/Cerrar), el Resumen del día con su tarjeta de saldo
+  por recaudar, «Clientes en mora», estados de cuenta, la lista
+  imprimible CON su fila de totales, y la **Bitácora** en lectura.
+  Las rutas del panel y la bitácora pasaron de `requireAdmin` a
+  `requireSupervision` (admin o coordinador).
+- **No opera nada**: una guarda global en `src/app.js` responde **403 a
+  cualquier POST del coordinador** que no sea de su propia sesión
+  (salir, su contraseña, sus notificaciones push): no abre/cierra cajas,
+  no registra pagos, marcas, adelantos ni movimientos, no condona, no
+  crea/edita clientes ni créditos y no entra a Administración (esa sigue
+  siendo solo `requireAdmin`). Su página de Ventas se pinta en modo
+  consulta (sin botones de pago) y el formulario de Editar le da 403.
+- **Esquema**: el CHECK de `users.role` ahora admite
+  `('admin','asesor','coordinador')`. En `src/db.js` hay una migración
+  al arranque, segura e idempotente, que reconstruye la tabla `users`
+  de las bases viejas conservando columnas y filas (copia la definición
+  de `sqlite_master`, cambia solo el CHECK, verifica el conteo y trabaja
+  con claves foráneas apagadas para no tocar `sessions` ni
+  `user_portfolios`); probada contra una base con el CHECK viejo sin
+  perder ningún dato.
+- **Administración**: el formulario de alta trae **selector de rol**
+  (Asesor / Coordinador / Maestra) y `POST /admin/usuarios` respeta el
+  rol elegido — solo la maestra entra ahí, así que solo ella puede crear
+  coordinadores o maestras. Las casillas de carteras solo se asignan al
+  rol Asesor. La lista de usuarios muestra el chip «Coordinador».
+- **Cuenta creada**: usuario **`arturo`**, nombre «Arturo», rol
+  coordinador, contraseña temporal `arturo2026` (debe cambiarla al
+  entrar, en «Mi contraseña»). Creada desde la propia Administración ya
+  desplegada, con la sesión de la cuenta maestra.
+- **Verificado en local** (base fresca): arturo ve panel, totales,
+  bitácora y las 8 carteras; todos sus POST de operación dan 403; la
+  asesora (Jennifer) sigue viendo solo su cartera, sin panel ni bitácora
+  (403) y sin saldos totales.
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es
@@ -110,6 +154,41 @@ triples cubren días posteriores:
 - Entra en mora cuando al cierre del día su acumulado queda por debajo de lo
   programado; sale al ponerse al corriente. Tolerancia de 0.01 pagos por
   redondeos de centavos.
+- **CORTE DE LA MORA: A PARTIR DEL DÍA SIGUIENTE (instrucción de Víctor,
+  2026-12-03 por la tarde: «la mora cuéntala a partir de mañana»)**: las
+  pantallas miden la mora SIEMPRE con los pagos programados **hasta el día
+  anterior** al día en curso (el último día ya cerrado), nunca incluyendo
+  el día en curso. Antes el corte era el propio día, y en la mañana, con
+  el pago de hoy ya contado como programado y el día aún sin trabajar, la
+  mora se disparaba (a Jennifer le aparecía 96–97% en vez de su 1.41%
+  real). Ahora: con la caja de hoy abierta se ve la mora del cierre de
+  ayer; el pago de hoy vence para efectos de mora recién mañana — si hoy
+  no paga, mañana aparece en mora. Los «hechos» siguen saliendo del saldo
+  actual, así que un pago registrado hoy sí baja el atraso hoy mismo.
+  Implementación: `statsCartera` (src/stats.js) calcula el atraso con
+  corte `addDaysKey(dayKey, -1)` — de ahí salen el semáforo de las
+  tarjetas, la vista «Clientes en mora», el % del menú y del Resumen y
+  el panel — y el estado de cuenta (página y PDF) aplica el mismo −1 en
+  `estadoDatos` (src/app.js). `moraAlDia` NO cambió: ya medía al cierre
+  de un día dado, así que el «Resumen de ayer» y los cortes semanales
+  dan exactamente lo mismo, y lo que el «Resumen de ayer» muestra del
+  cierre de un día es justo la mora que se ve al día siguiente.
+  Verificado en local con base fresca (siembra + 8 importadores):
+  simulando «hoy» 2026-12-03, la mora visible de las 8 carteras salió
+  EXACTA a la verificada al 02-dic (Jennifer $1,785/1.41%, Mayra $17,840,
+  Daniel $25,578, Virginia $20,712, Nathanael $35,796, Jorge $18,115,
+  Rafaela $64,605, Luis $35,680); simulando «hoy» 2026-12-04 da la mora
+  al cierre del 03-dic según los datos (altísima en la base de prueba
+  porque el historial importado termina el 02-dic y nadie «pagó» el
+  03-dic ahí; en producción los pagos del 03-dic sí están registrados),
+  cruzada peso a peso contra una implementación independiente en Python.
+  Publicado el mismo 2026-12-03 (commit `aa99cf5`) y verificado EN VIVO:
+  con la cuenta de Jennifer su menú muestra «Mora de la cartera 1.4%» y
+  su vista de mora $1,785 con sus 2 clientes (Dulce y Denisse); con la
+  cuenta maestra, el Resumen de las 8 carteras muestra los mismos montos
+  verificados del 02-dic. (El saldo total en vivo ya bajó a $1,369,146
+  por pagos reales registrados el 03-dic en producción; este cambio no
+  toca datos, solo el corte del cálculo.)
 - Semáforo: atraso > 0 = «Atrasado»; ≥ 2 pagos = «Crítico». Sustituye a la
   regla de faltas por marcas en tarjetas, filtro «Críticos», vista
   «Clientes en mora», estado de cuenta (página y PDF) y «Resumen de ayer»
@@ -451,4 +530,11 @@ servicio en Render**.
   enganchados al arranque en `render.yaml` y `Dockerfile`, subidos con
   el mismo `gh_cf.py push` para que Render redespliegue y la carga se
   aplique sola al arrancar (rellena solo campos vacíos, así que es
-  segura sobre la base ya poblada).
+  segura sobre la base ya poblada). Commit:
+  `f3882382fad7ce6b88917fc3461cb61f645db08f` (48 archivos).
+  Verificado en vivo tras el redespliegue: el directorio de Jennifer
+  muestra los 36 teléfonos y direcciones (Denisse Bernal Luis con
+  WhatsApp 9221778088 y botón wa.me funcionando; Dulce Lilia Ortigosa
+  Garcia con 9221628181) y el saldo total se mantiene en $1,369,806
+  (la diferencia de $660 vista después en el panel es un pago real
+  que Jorge Borvonio registró en producción, según la bitácora).

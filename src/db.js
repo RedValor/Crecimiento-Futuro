@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT NOT NULL UNIQUE,
   display_name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('admin','asesor')),
+  role TEXT NOT NULL CHECK (role IN ('admin','asesor','coordinador')),
   password_hash TEXT NOT NULL,
   active INTEGER NOT NULL DEFAULT 1
 );
@@ -413,6 +413,50 @@ CREATE TABLE IF NOT EXISTS personas (
 {
   const ucols = db.prepare('PRAGMA table_info(users)').all().map(r => r.name);
   if (!ucols.includes('last_portfolio_id')) db.exec('ALTER TABLE users ADD COLUMN last_portfolio_id INTEGER');
+}
+
+// Migración: rol «coordinador» (Víctor, 2026-12-03). El coordinador es
+// supervisión de SOLO CONSULTA: ve todas las carteras, el panel de
+// carteras con sus totales y la bitácora, pero no opera nada (la app le
+// responde 403 a cualquier operación). SQLite no deja cambiar un CHECK
+// en sitio, así que en las bases viejas (cuyo CHECK solo admite
+// 'admin','asesor') se reconstruye la tabla users conservando TODAS las
+// columnas y filas tal cual: se copia la definición guardada en
+// sqlite_master (que ya trae las columnas agregadas por migraciones,
+// como last_portfolio_id), se cambia solo el CHECK y se verifica que el
+// conteo de usuarios no cambie. Con claves foráneas apagadas durante la
+// reconstrucción, las tablas hijas (sessions, user_portfolios) no se
+// tocan: siguen apuntando a «users» por nombre. Idempotente: si la
+// definición ya admite 'coordinador', no hace nada.
+{
+  const fila = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
+  if (fila && fila.sql && !fila.sql.includes("'coordinador'")) {
+    const cols = db.prepare('PRAGMA table_info(users)').all().map(r => r.name);
+    const listaCols = cols.join(', ');
+    const sqlNueva = fila.sql
+      .replace(/CREATE TABLE\s+users/i, 'CREATE TABLE users_nueva')
+      .replace(/CHECK\s*\(role IN \('admin','asesor'\)\)/i, "CHECK (role IN ('admin','asesor','coordinador'))");
+    if (!sqlNueva.includes('users_nueva') || !sqlNueva.includes("'coordinador'")) {
+      throw new Error('Migración coordinador: no se pudo preparar la nueva tabla users.');
+    }
+    db.exec('PRAGMA foreign_keys = OFF');
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      const antes = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
+      db.exec(sqlNueva);
+      db.exec(`INSERT INTO users_nueva (${listaCols}) SELECT ${listaCols} FROM users`);
+      const despues = db.prepare('SELECT COUNT(*) AS n FROM users_nueva').get().n;
+      if (despues !== antes) throw new Error('Migración coordinador: cambió el número de usuarios.');
+      db.exec('DROP TABLE users');
+      db.exec('ALTER TABLE users_nueva RENAME TO users');
+      db.exec('COMMIT');
+    } catch (e) {
+      try { db.exec('ROLLBACK'); } catch { /* ya se revirtió */ }
+      throw e;
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON');
+    }
+  }
 }
 
 // Migración Crecimiento Futuro: tipo de crédito por cliente y por
