@@ -1,0 +1,2212 @@
+{
+ "cartera": "Rafaela Ficachi",
+ "generadoDe": "cartera_Rafaela_Ficachi.xlsx (hoja Ventas, filas de cliente con su fila de fechas inmediata abajo) + 1 crédito autorizado por Víctor que no viene en el Excel (Alvaro Alor)",
+ "esperado": {
+  "clientes": 63,
+  "desembolsado": 316000.0,
+  "saldo": 260185.0,
+  "pagadoHistorico": 221255
+ },
+ "clientes": [
+  {
+   "nombre": "Karla Karina Arriaga Oseguera",
+   "fechaDesembolso": "2026-08-06",
+   "pagosFaltantes": 2.09868,
+   "montoOtorgado": 8000.0,
+   "saldo": 3190.0,
+   "cuota": 1520.0,
+   "tipoCredito": "semanal",
+   "diaPago": 4,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-08-13",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-08-19",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-08-27",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-09-04",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-09-11",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-10-02",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-10-08",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-10-21",
+     "monto": 300
+    },
+    {
+     "fecha": "2026-10-26",
+     "monto": 670
+    }
+   ],
+   "noPagos": [
+    "2026-09-03",
+    "2026-09-10",
+    "2026-09-17",
+    "2026-09-24",
+    "2026-10-01",
+    "2026-10-15",
+    "2026-10-29",
+    "2026-11-05"
+   ]
+  },
+  {
+   "nombre": "Eladia Gonzalez Gonzalez",
+   "fechaDesembolso": "2026-08-12",
+   "pagosFaltantes": 2.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 1520.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 3,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-08-19",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-08-28",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-09-02",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-09-09",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-09-21",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-10-07",
+     "monto": 760
+    }
+   ],
+   "noPagos": [
+    "2026-08-26",
+    "2026-09-23",
+    "2026-10-14",
+    "2026-10-21",
+    "2026-10-28",
+    "2026-11-04",
+    "2026-11-11",
+    "2026-11-18"
+   ]
+  },
+  {
+   "nombre": "Maria del Rosario Montillo Gan",
+   "fechaDesembolso": "2026-08-20",
+   "pagosFaltantes": 3.29825,
+   "montoOtorgado": 3000.0,
+   "saldo": 1880.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 4,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-08-27",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-09-03",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-09-10",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-09-21",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-14",
+     "monto": 150
+    },
+    {
+     "fecha": "2026-10-19",
+     "monto": 150
+    },
+    {
+     "fecha": "2026-10-28",
+     "monto": 100
+    }
+   ],
+   "noPagos": [
+    "2026-09-17",
+    "2026-09-24",
+    "2026-10-01",
+    "2026-10-08",
+    "2026-10-15",
+    "2026-10-22",
+    "2026-10-29",
+    "2026-11-05",
+    "2026-11-12"
+   ]
+  },
+  {
+   "nombre": "Rocio Cruz Torres",
+   "fechaDesembolso": "2026-08-20",
+   "pagosFaltantes": 5.12281,
+   "montoOtorgado": 6000.0,
+   "saldo": 5840.0,
+   "cuota": 1140.0,
+   "tipoCredito": "semanal",
+   "diaPago": 4,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-08-27",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-09-03",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-10-02",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-10-12",
+     "monto": 500
+    }
+   ],
+   "noPagos": [
+    "2026-09-10",
+    "2026-09-17",
+    "2026-09-24",
+    "2026-10-01",
+    "2026-10-08",
+    "2026-10-15",
+    "2026-10-22",
+    "2026-10-29",
+    "2026-11-05",
+    "2026-11-12"
+   ]
+  },
+  {
+   "nombre": "Israel de la Torre Hernandez",
+   "fechaDesembolso": "2026-08-28",
+   "pagosFaltantes": 2.98496,
+   "montoOtorgado": 7000.0,
+   "saldo": 3970.0,
+   "cuota": 1330.0,
+   "tipoCredito": "semanal",
+   "diaPago": 4,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-09-03",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-09-10",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-09-17",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-09-24",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-10-13",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-10-23",
+     "monto": 350
+    },
+    {
+     "fecha": "2026-11-02",
+     "monto": 300
+    },
+    {
+     "fecha": "2026-11-03",
+     "monto": 200
+    }
+   ],
+   "noPagos": [
+    "2026-10-01",
+    "2026-10-08",
+    "2026-10-15",
+    "2026-10-22",
+    "2026-10-29",
+    "2026-11-05",
+    "2026-11-12"
+   ]
+  },
+  {
+   "nombre": "Cecilia Isabel Trapala Diaz",
+   "fechaDesembolso": "2026-09-07",
+   "pagosFaltantes": 2.07602,
+   "montoOtorgado": 9000.0,
+   "saldo": 3550.0,
+   "cuota": 1710.0,
+   "tipoCredito": "semanal",
+   "diaPago": 1,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-09-14",
+     "monto": 1710
+    },
+    {
+     "fecha": "2026-09-21",
+     "monto": 1110
+    },
+    {
+     "fecha": "2026-09-22",
+     "monto": 600
+    },
+    {
+     "fecha": "2026-09-29",
+     "monto": 1010
+    },
+    {
+     "fecha": "2026-09-29",
+     "monto": 700
+    },
+    {
+     "fecha": "2026-10-07",
+     "monto": 1000
+    },
+    {
+     "fecha": "2026-10-16",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-10-19",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-10-23",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-10-28",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-11-03",
+     "monto": 700
+    },
+    {
+     "fecha": "2026-11-06",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 300
+    }
+   ],
+   "noPagos": [
+    "2026-09-28",
+    "2026-10-05",
+    "2026-10-12",
+    "2026-10-26",
+    "2026-11-02",
+    "2026-11-09"
+   ]
+  },
+  {
+   "nombre": "Dora Simota",
+   "fechaDesembolso": "2026-09-09",
+   "pagosFaltantes": 4.0,
+   "montoOtorgado": 8000.0,
+   "saldo": 4960.0,
+   "cuota": 1240.0,
+   "tipoCredito": "semanal",
+   "diaPago": 3,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-09-15",
+     "monto": 1240
+    },
+    {
+     "fecha": "2026-09-22",
+     "monto": 1240
+    },
+    {
+     "fecha": "2026-09-29",
+     "monto": 1240
+    },
+    {
+     "fecha": "2026-10-06",
+     "monto": 1240
+    },
+    {
+     "fecha": "2026-10-13",
+     "monto": 900
+    },
+    {
+     "fecha": "2026-10-12",
+     "monto": 340
+    },
+    {
+     "fecha": "2026-10-21",
+     "monto": 1240
+    }
+   ],
+   "noPagos": [
+    "2026-10-28",
+    "2026-11-04",
+    "2026-11-11",
+    "2026-11-18"
+   ]
+  },
+  {
+   "nombre": "Damaris Jael Gomez Dominguez",
+   "fechaDesembolso": "2026-09-15",
+   "pagosFaltantes": 4.42105,
+   "montoOtorgado": 3000.0,
+   "saldo": 2520.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 1,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-09-21",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-09-28",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-20",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-10-22",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-10-29",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-11-04",
+     "monto": 300
+    }
+   ],
+   "noPagos": [
+    "2026-10-05",
+    "2026-10-12",
+    "2026-10-19",
+    "2026-10-26",
+    "2026-11-02",
+    "2026-11-16"
+   ]
+  },
+  {
+   "nombre": "Consuelo Alor Marquez",
+   "fechaDesembolso": "2026-09-23",
+   "pagosFaltantes": 3.0,
+   "montoOtorgado": 3000.0,
+   "saldo": 1710.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 3,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-09-29",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-07",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-14",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-10-16",
+     "monto": 350
+    },
+    {
+     "fecha": "2026-11-02",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-04",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 350
+    }
+   ],
+   "noPagos": [
+    "2026-10-21",
+    "2026-10-28",
+    "2026-11-11",
+    "2026-11-18"
+   ]
+  },
+  {
+   "nombre": "Rafael Perez Hernandez",
+   "fechaDesembolso": "2026-09-29",
+   "pagosFaltantes": 0.42105,
+   "montoOtorgado": 5000.0,
+   "saldo": 400.0,
+   "cuota": 950.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-05",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-10-12",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-10-14",
+     "monto": 300
+    },
+    {
+     "fecha": "2026-10-15",
+     "monto": 150
+    },
+    {
+     "fecha": "2026-10-23",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-10-26",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-10-27",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-10-29",
+     "monto": 250
+    },
+    {
+     "fecha": "2026-11-02",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-09",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 400
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 550
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 250
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 100
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 200
+    }
+   ],
+   "noPagos": [
+    "2026-10-20"
+   ]
+  },
+  {
+   "nombre": "Silvia Salvador Rodriguez",
+   "fechaDesembolso": "2026-09-29",
+   "pagosFaltantes": 2.0,
+   "montoOtorgado": 3000.0,
+   "saldo": 1140.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-05",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-12",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-19",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-29",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-05",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-06",
+     "monto": 570
+    }
+   ],
+   "noPagos": [
+    "2026-10-27",
+    "2026-11-03",
+    "2026-11-24",
+    "2026-12-01"
+   ]
+  },
+  {
+   "nombre": "Rosa Alicia Herrera Cobos",
+   "fechaDesembolso": "2026-10-02",
+   "pagosFaltantes": 4.52632,
+   "montoOtorgado": 3000.0,
+   "saldo": 2580.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-08",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-15",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-26",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-04",
+     "monto": 270
+    }
+   ],
+   "noPagos": [
+    "2026-10-23",
+    "2026-11-06",
+    "2026-11-13",
+    "2026-11-20",
+    "2026-11-27"
+   ]
+  },
+  {
+   "nombre": "Hiram Jair Chavez Bravo",
+   "fechaDesembolso": "2026-10-06",
+   "pagosFaltantes": 1.0,
+   "montoOtorgado": 3000.0,
+   "saldo": 570.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-09",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-16",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-23",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-03",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-06",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 570
+    }
+   ],
+   "noPagos": [
+    "2026-11-23",
+    "2026-12-01"
+   ]
+  },
+  {
+   "nombre": "Lorena Mateos Garcia",
+   "fechaDesembolso": "2026-10-06",
+   "pagosFaltantes": 4.34211,
+   "montoOtorgado": 4000.0,
+   "saldo": 3300.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-13",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-10-28",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-11-02",
+     "monto": 1020
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 300
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 200
+    }
+   ],
+   "noPagos": [
+    "2026-10-20",
+    "2026-10-27",
+    "2026-11-03",
+    "2026-11-10",
+    "2026-11-17",
+    "2026-12-01"
+   ]
+  },
+  {
+   "nombre": "Maximiliano Gaspar Torres",
+   "fechaDesembolso": "2026-10-07",
+   "pagosFaltantes": 3.0,
+   "montoOtorgado": 6000.0,
+   "saldo": 3420.0,
+   "cuota": 1140.0,
+   "tipoCredito": "semanal",
+   "diaPago": 3,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-12",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-10-21",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-10-28",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-11-04",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 1140
+    }
+   ],
+   "noPagos": [
+    "2026-11-18",
+    "2026-11-17"
+   ]
+  },
+  {
+   "nombre": "Juneisi Sarai Pacheco Gonzalez",
+   "fechaDesembolso": "2026-10-09",
+   "pagosFaltantes": 1.24561,
+   "montoOtorgado": 3000.0,
+   "saldo": 710.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-16",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-23",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-30",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-06",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 300
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 570
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Gilberto Torres Hernandez",
+   "fechaDesembolso": "2026-10-09",
+   "pagosFaltantes": 5.08772,
+   "montoOtorgado": 3000.0,
+   "saldo": 2900.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-15",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-26",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-30",
+     "monto": 520
+    }
+   ],
+   "noPagos": [
+    "2026-10-23",
+    "2026-11-06",
+    "2026-11-13",
+    "2026-11-20",
+    "2026-11-27"
+   ]
+  },
+  {
+   "nombre": "Gabriela Estefania Vargas Ramirez",
+   "fechaDesembolso": "2026-10-13",
+   "pagosFaltantes": 2.25,
+   "montoOtorgado": 4000.0,
+   "saldo": 1710.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-19",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-10-26",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-03",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-09",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-16",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 570
+    }
+   ],
+   "noPagos": [
+    "2026-11-23",
+    "2026-12-01"
+   ]
+  },
+  {
+   "nombre": "Nayeli del Carmen Guatemala Perez",
+   "fechaDesembolso": "2026-10-14",
+   "pagosFaltantes": 1.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 760.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-20",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-10-27",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-03",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 760
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Yesenia Patricia Gomez Garcia",
+   "fechaDesembolso": "2026-10-14",
+   "pagosFaltantes": 5.5614,
+   "montoOtorgado": 3000.0,
+   "saldo": 3170.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 3,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-21",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-28",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-04",
+     "monto": 250
+    }
+   ],
+   "noPagos": [
+    "2026-11-11",
+    "2026-11-18",
+    "2026-11-25",
+    "2026-12-02"
+   ]
+  },
+  {
+   "nombre": "Amelia Soto Rodriguez",
+   "fechaDesembolso": "2026-10-14",
+   "pagosFaltantes": 1.0,
+   "montoOtorgado": 8000.0,
+   "saldo": 1520.0,
+   "cuota": 1520.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-15",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-10-27",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-11-03",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 1520
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Miriam Guzman Ramon",
+   "fechaDesembolso": "2026-10-14",
+   "pagosFaltantes": 2.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 1520.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 3,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-21",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-10-28",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-04",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 760
+    }
+   ],
+   "noPagos": [
+    "2026-11-18",
+    "2026-11-25",
+    "2026-12-02"
+   ]
+  },
+  {
+   "nombre": "Luz Edith Solano Lara",
+   "fechaDesembolso": "2026-10-15",
+   "pagosFaltantes": 3.22807,
+   "montoOtorgado": 3000.0,
+   "saldo": 1840.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 4,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-22",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-10-29",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-05",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-11-12",
+     "monto": 580
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 500
+    }
+   ],
+   "noPagos": [
+    "2026-11-19"
+   ]
+  },
+  {
+   "nombre": "Xachiel Torres Bernabe",
+   "fechaDesembolso": "2026-10-21",
+   "pagosFaltantes": 2.0,
+   "montoOtorgado": 6000.0,
+   "saldo": 2280.0,
+   "cuota": 1140.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-27",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-11-03",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 1140
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Claudia Ivette Lazaro Torres",
+   "fechaDesembolso": "2026-10-21",
+   "pagosFaltantes": 2.0,
+   "montoOtorgado": 5000.0,
+   "saldo": 1900.0,
+   "cuota": 950.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-27",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-03",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 950
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Margarita Cervantes Chala",
+   "fechaDesembolso": "2026-10-22",
+   "pagosFaltantes": 2.0,
+   "montoOtorgado": 7000.0,
+   "saldo": 2660.0,
+   "cuota": 1330.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-27",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-11-03",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 1330
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Rosa Sanchez Castillo",
+   "fechaDesembolso": "2026-10-23",
+   "pagosFaltantes": 3.0,
+   "montoOtorgado": 3000.0,
+   "saldo": 1710.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-30",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-06",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-16",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 570
+    }
+   ],
+   "noPagos": [
+    "2026-11-13"
+   ]
+  },
+  {
+   "nombre": "Jesus Benjamin Linarez Ramirez",
+   "fechaDesembolso": "2026-10-23",
+   "pagosFaltantes": 3.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 2280.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-10-30",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-06",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 760
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Manuel Segovia Aleman",
+   "fechaDesembolso": "2026-10-27",
+   "pagosFaltantes": 3.0,
+   "montoOtorgado": 5000.0,
+   "saldo": 2850.0,
+   "cuota": 950.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-03",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 950
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Teresa Ramirez Condado",
+   "fechaDesembolso": "2026-10-27",
+   "pagosFaltantes": 3.0,
+   "montoOtorgado": 3000.0,
+   "saldo": 1710.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-03",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 570
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Idalia Dominguez Mauricio",
+   "fechaDesembolso": "2026-10-27",
+   "pagosFaltantes": 3.0,
+   "montoOtorgado": 3000.0,
+   "saldo": 1710.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-03",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 570
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Maria Esther Rodriguez Ordaz",
+   "fechaDesembolso": "2026-10-28",
+   "pagosFaltantes": 3.0,
+   "montoOtorgado": 5000.0,
+   "saldo": 2850.0,
+   "cuota": 950.0,
+   "tipoCredito": "semanal",
+   "diaPago": 3,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-04",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 950
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Silvia Velazquez Arbona",
+   "fechaDesembolso": "2026-10-28",
+   "pagosFaltantes": 3.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 2280.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-03",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 760
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Martha Patricia Hernandez Lara",
+   "fechaDesembolso": "2026-10-29",
+   "pagosFaltantes": 4.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 3040.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 4,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-05",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-12",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 760
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Maria Antonia Ortiz Martinez",
+   "fechaDesembolso": "2026-11-03",
+   "pagosFaltantes": 4.0,
+   "montoOtorgado": 8000.0,
+   "saldo": 6080.0,
+   "cuota": 1520.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-10",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 1520
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Beatriz Velazquez Reyes",
+   "fechaDesembolso": "2026-11-03",
+   "pagosFaltantes": 4.0,
+   "montoOtorgado": 5000.0,
+   "saldo": 3800.0,
+   "cuota": 950.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-10",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 950
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Maria Esther Santos Lopez",
+   "fechaDesembolso": "2026-11-04",
+   "pagosFaltantes": 4.0,
+   "montoOtorgado": 7000.0,
+   "saldo": 5320.0,
+   "cuota": 1330.0,
+   "tipoCredito": "semanal",
+   "diaPago": 3,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-11",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 1330
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Natividad Mauricio Antonio",
+   "fechaDesembolso": "2026-11-04",
+   "pagosFaltantes": 4.12281,
+   "montoOtorgado": 3000.0,
+   "saldo": 2350.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 3,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-11",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-16",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 500
+    }
+   ],
+   "noPagos": [
+    "2026-12-02"
+   ]
+  },
+  {
+   "nombre": "Nora Patricia Torres Izquiero",
+   "fechaDesembolso": "2026-11-05",
+   "pagosFaltantes": 4.0,
+   "montoOtorgado": 5000.0,
+   "saldo": 3800.0,
+   "cuota": 950.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-10",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 950
+    }
+   ],
+   "noPagos": [
+    "2026-11-23"
+   ]
+  },
+  {
+   "nombre": "Guadalupe de Carmen Mendez Rodriguez",
+   "fechaDesembolso": "2026-11-05",
+   "pagosFaltantes": 5.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 3800.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 4,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-12",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 260
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 760
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Juan Vicente Mateo Ortiz",
+   "fechaDesembolso": "2026-11-06",
+   "pagosFaltantes": 5.0,
+   "montoOtorgado": 3000.0,
+   "saldo": 2850.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 4,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-12",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 570
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Martha Rosario Diaz",
+   "fechaDesembolso": "2026-11-06",
+   "pagosFaltantes": 5.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 3800.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-13",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 760
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Angelica Rosaldo Martinez",
+   "fechaDesembolso": "2026-11-10",
+   "pagosFaltantes": 5.0,
+   "montoOtorgado": 7000.0,
+   "saldo": 6650.0,
+   "cuota": 1330.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-17",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 1330
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 1330
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Blanca Cecilia Mata Martinez",
+   "fechaDesembolso": "2026-11-10",
+   "pagosFaltantes": 5.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 3800.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-13",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 760
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 760
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Beatriz Hernandez Lopez",
+   "fechaDesembolso": "2026-11-12",
+   "pagosFaltantes": 6.0,
+   "montoOtorgado": 8000.0,
+   "saldo": 9120.0,
+   "cuota": 1520.0,
+   "tipoCredito": "semanal",
+   "diaPago": 4,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-19",
+     "monto": 1520
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 1520
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Enriqueta Torres Martinez",
+   "fechaDesembolso": "2026-11-13",
+   "pagosFaltantes": 6.33553,
+   "montoOtorgado": 4000.0,
+   "saldo": 4815.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-25",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 465
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 200
+    }
+   ],
+   "noPagos": [
+    "2026-11-20"
+   ]
+  },
+  {
+   "nombre": "Ignacio Gutierrez Jimenez",
+   "fechaDesembolso": "2026-11-13",
+   "pagosFaltantes": 6.0,
+   "montoOtorgado": 6000.0,
+   "saldo": 6840.0,
+   "cuota": 1140.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-20",
+     "monto": 1140
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 1140
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Yolanda Martinez Torres",
+   "fechaDesembolso": "2026-11-18",
+   "pagosFaltantes": 6.0,
+   "montoOtorgado": 3000.0,
+   "saldo": 3420.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-20",
+     "monto": 570
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 570
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Claudia Orozco Ramirez",
+   "fechaDesembolso": "2026-11-18",
+   "pagosFaltantes": 6.0,
+   "montoOtorgado": 5000.0,
+   "saldo": 5700.0,
+   "cuota": 950.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-23",
+     "monto": 950
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 950
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Lidia Toledo Cordova",
+   "fechaDesembolso": "2026-11-18",
+   "pagosFaltantes": 6.0,
+   "montoOtorgado": 10000.0,
+   "saldo": 11400.0,
+   "cuota": 1900.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-23",
+     "monto": 1900
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 1900
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Azucena Abad Montalvo",
+   "fechaDesembolso": "2026-11-19",
+   "pagosFaltantes": 7.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 5320.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 4,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-26",
+     "monto": 760
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Arminda Martinez Vela",
+   "fechaDesembolso": "2026-11-20",
+   "pagosFaltantes": 7.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 5320.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-27",
+     "monto": 760
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Guadalupe Ibañes Absalon",
+   "fechaDesembolso": "2026-11-20",
+   "pagosFaltantes": 7.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 5320.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-11-27",
+     "monto": 760
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Wendy Valderrabano Islas",
+   "fechaDesembolso": "2026-11-24",
+   "pagosFaltantes": 7.0,
+   "montoOtorgado": 5000.0,
+   "saldo": 6650.0,
+   "cuota": 950.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [
+    {
+     "fecha": "2026-12-01",
+     "monto": 950
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Jessica de Carmen Leon Patiño",
+   "fechaDesembolso": "2026-11-27",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 6080.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [],
+   "noPagos": []
+  },
+  {
+   "nombre": "Judith Del Carmen Dominguez Posada",
+   "fechaDesembolso": "2026-11-27",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 5000.0,
+   "saldo": 7600.0,
+   "cuota": 950.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [],
+   "noPagos": []
+  },
+  {
+   "nombre": "Ruth Viridiana Resendiz Altamirano",
+   "fechaDesembolso": "2026-11-27",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 6000.0,
+   "saldo": 9120.0,
+   "cuota": 1140.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [],
+   "noPagos": []
+  },
+  {
+   "nombre": "Reyna Hipolito Alvarado",
+   "fechaDesembolso": "2026-12-01",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 9000.0,
+   "saldo": 13680.0,
+   "cuota": 1710.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [],
+   "noPagos": []
+  },
+  {
+   "nombre": "Teresa Sanchez Villalobos",
+   "fechaDesembolso": "2026-12-01",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 4000.0,
+   "saldo": 6080.0,
+   "cuota": 760.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [],
+   "noPagos": []
+  },
+  {
+   "nombre": "Maria Magdalena Pantoja Ixtepan",
+   "fechaDesembolso": "2026-12-01",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 3000.0,
+   "saldo": 4560.0,
+   "cuota": 570.0,
+   "tipoCredito": "semanal",
+   "diaPago": 2,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [],
+   "noPagos": []
+  },
+  {
+   "nombre": "Erick Gonzalo Vargas Ramirez",
+   "fechaDesembolso": "2026-10-14",
+   "pagosFaltantes": 6.0,
+   "montoOtorgado": 8000.0,
+   "saldo": 5040.0,
+   "cuota": 840.0,
+   "tipoCredito": "2x15",
+   "diaPago": 1,
+   "diaPago2": 5,
+   "totalPagos": 15,
+   "pagos": [
+    {
+     "fecha": "2026-10-19",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-10-23",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-10-26",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-10-30",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-02",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-06",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-09",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-16",
+     "monto": 840
+    }
+   ],
+   "noPagos": [
+    "2026-11-20",
+    "2026-11-23",
+    "2026-11-27"
+   ]
+  },
+  {
+   "nombre": "Irving Alberto Ortiz Vazquez",
+   "fechaDesembolso": "2026-11-06",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 8000.0,
+   "saldo": 6720.0,
+   "cuota": 840.0,
+   "tipoCredito": "2x15",
+   "diaPago": 1,
+   "diaPago2": 5,
+   "totalPagos": 15,
+   "pagos": [
+    {
+     "fecha": "2026-11-09",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-16",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 840
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 840
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Alvaro Alor",
+   "fechaDesembolso": "2026-12-02",
+   "pagosFaltantes": 8,
+   "montoOtorgado": 10000.0,
+   "saldo": 15200.0,
+   "cuota": 1900.0,
+   "tipoCredito": "semanal",
+   "diaPago": 5,
+   "diaPago2": null,
+   "totalPagos": 8,
+   "pagos": [],
+   "noPagos": [],
+   "extraAutorizado": true
+  }
+ ]
+}

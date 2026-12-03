@@ -1,0 +1,2334 @@
+{
+ "cartera": "Daniel Ficachi",
+ "tipoCredito": "diario",
+ "generadoDe": "cartera_daniel.xlsx (hoja Ventas), todas las filas con nombre desde la fila 2",
+ "esperado": {
+  "clientes": 49,
+  "desembolsado": 208000.0,
+  "saldo": 179703.0,
+  "pagadoHistorico": 106297
+ },
+ "clientes": [
+  {
+   "nombre": "Yazmin Cherrington Dominguez",
+   "fechaDesembolso": "2026-10-13",
+   "pagosFaltantes": 12.18182,
+   "montoOtorgado": 6000,
+   "saldo": 4020,
+   "pagoDiario": 330,
+   "pagos": [
+    {
+     "fecha": "2026-10-14",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-10-15",
+     "monto": 300
+    },
+    {
+     "fecha": "2026-10-16",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-10-19",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-10-20",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-10-21",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-10-22",
+     "monto": 230
+    },
+    {
+     "fecha": "2026-10-23",
+     "monto": 430
+    },
+    {
+     "fecha": "2026-10-26",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-10-27",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-10-30",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-03",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-04",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 100
+    }
+   ],
+   "noPagos": [
+    "2026-10-28",
+    "2026-10-29",
+    "2026-11-02",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02"
+   ]
+  },
+  {
+   "nombre": "Gladys Anota Martinez",
+   "fechaDesembolso": "2026-11-02",
+   "pagosFaltantes": 3.0,
+   "montoOtorgado": 6000,
+   "saldo": 990,
+   "pagoDiario": 330,
+   "pagos": [
+    {
+     "fecha": "2026-11-03",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-04",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-05",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-06",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-09",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-12",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 660
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Aurora Maria Bautista Lopez",
+   "fechaDesembolso": "2026-11-02",
+   "pagosFaltantes": 4.0,
+   "montoOtorgado": 3000,
+   "saldo": 660,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-03",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-04",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-05",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-06",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-09",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-12",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Patricia Gordillo Hernandez",
+   "fechaDesembolso": "2026-11-05",
+   "pagosFaltantes": 7.0,
+   "montoOtorgado": 3000,
+   "saldo": 1155,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-06",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-09",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-12",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 115
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 215
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": [
+    "2026-11-20"
+   ]
+  },
+  {
+   "nombre": "Soledad Castillo Valdivieso",
+   "fechaDesembolso": "2026-11-06",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 3000,
+   "saldo": 1320,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-09",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-12",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 140
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 190
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Thalia Estefana de la Cruz Perez",
+   "fechaDesembolso": "2026-11-06",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 4000,
+   "saldo": 1760,
+   "pagoDiario": 220,
+   "pagos": [
+    {
+     "fecha": "2026-11-09",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-12",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 220
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Erendira Dominguez Hernandez",
+   "fechaDesembolso": "2026-11-06",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 3000,
+   "saldo": 1320,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-09",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-12",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Maria del Rosario Guzman Marmolejo",
+   "fechaDesembolso": "2026-11-06",
+   "pagosFaltantes": 10.0,
+   "montoOtorgado": 3000,
+   "saldo": 1650,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-09",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-12",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    }
+   ],
+   "noPagos": [
+    "2026-12-01",
+    "2026-12-02"
+   ]
+  },
+  {
+   "nombre": "Yadira Hernandez Martinez",
+   "fechaDesembolso": "2026-11-06",
+   "pagosFaltantes": 8.0,
+   "montoOtorgado": 8000,
+   "saldo": 3520,
+   "pagoDiario": 440,
+   "pagos": [
+    {
+     "fecha": "2026-11-09",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-10",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-11",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-12",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 440
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Noemi Alor Oropeza",
+   "fechaDesembolso": "2026-11-11",
+   "pagosFaltantes": 10.39394,
+   "montoOtorgado": 6000,
+   "saldo": 3430,
+   "pagoDiario": 330,
+   "pagos": [
+    {
+     "fecha": "2026-11-12",
+     "monto": 400
+    },
+    {
+     "fecha": "2026-11-13",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 350
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 400
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 400
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 300
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 300
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 300
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 300
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 350
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 320
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Rocio Guadalupe Alvizar Organista",
+   "fechaDesembolso": "2026-11-12",
+   "pagosFaltantes": 12.06364,
+   "montoOtorgado": 8000,
+   "saldo": 5308,
+   "pagoDiario": 440,
+   "pagos": [
+    {
+     "fecha": "2026-11-13",
+     "monto": 880
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 372
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 508
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 412
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Adihail Hernnadez Alor",
+   "fechaDesembolso": "2026-11-12",
+   "pagosFaltantes": 12.0,
+   "montoOtorgado": 3000,
+   "saldo": 1980,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-13",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Alma Delia Lopez Toledo",
+   "fechaDesembolso": "2026-11-12",
+   "pagosFaltantes": 10.0,
+   "montoOtorgado": 8000,
+   "saldo": 4400,
+   "pagoDiario": 440,
+   "pagos": [
+    {
+     "fecha": "2026-11-13",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 500
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 820
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 880
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 1320
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Yesenia Garcia Carrasco",
+   "fechaDesembolso": "2026-11-12",
+   "pagosFaltantes": 12.0,
+   "montoOtorgado": 2000,
+   "saldo": 1320,
+   "pagoDiario": 110,
+   "pagos": [
+    {
+     "fecha": "2026-11-13",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-17",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 110
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Sixto Cruz Carrera",
+   "fechaDesembolso": "2026-11-13",
+   "pagosFaltantes": 13.0,
+   "montoOtorgado": 3000,
+   "saldo": 2145,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-17",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Andrea Marlen Padron Valdez",
+   "fechaDesembolso": "2026-11-13",
+   "pagosFaltantes": 13.0,
+   "montoOtorgado": 3000,
+   "saldo": 2145,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-17",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Olga Lidia Escandon Miguel",
+   "fechaDesembolso": "2026-11-13",
+   "pagosFaltantes": 13.09091,
+   "montoOtorgado": 4000,
+   "saldo": 2880,
+   "pagoDiario": 220,
+   "pagos": [
+    {
+     "fecha": "2026-11-17",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 200
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 220
+    }
+   ],
+   "noPagos": [
+    "2026-11-26"
+   ]
+  },
+  {
+   "nombre": "Pedro Villalobos Vasco",
+   "fechaDesembolso": "2026-11-13",
+   "pagosFaltantes": 13.0,
+   "montoOtorgado": 2000,
+   "saldo": 1430,
+   "pagoDiario": 110,
+   "pagos": [
+    {
+     "fecha": "2026-11-17",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 110
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Kahory Ambrosio Gonzalez",
+   "fechaDesembolso": "2026-11-13",
+   "pagosFaltantes": 12.22727,
+   "montoOtorgado": 4000,
+   "saldo": 2690,
+   "pagoDiario": 220,
+   "pagos": [
+    {
+     "fecha": "2026-11-17",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 170
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 440
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Maria Isabel Montalvo Moreno",
+   "fechaDesembolso": "2026-11-13",
+   "pagosFaltantes": 13.0,
+   "montoOtorgado": 3000,
+   "saldo": 2145,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-17",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-18",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Roselia Maria Montalvo Salazar",
+   "fechaDesembolso": "2026-11-17",
+   "pagosFaltantes": 14.0,
+   "montoOtorgado": 5000,
+   "saldo": 3850,
+   "pagoDiario": 275,
+   "pagos": [
+    {
+     "fecha": "2026-11-18",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 275
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Juan Lopez Martinez",
+   "fechaDesembolso": "2026-11-17",
+   "pagosFaltantes": 14.0,
+   "montoOtorgado": 4000,
+   "saldo": 3080,
+   "pagoDiario": 220,
+   "pagos": [
+    {
+     "fecha": "2026-11-18",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-19",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 220
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Reyna Cruz Hipolito",
+   "fechaDesembolso": "2026-11-18",
+   "pagosFaltantes": 15.0,
+   "montoOtorgado": 5000,
+   "saldo": 4125,
+   "pagoDiario": 275,
+   "pagos": [
+    {
+     "fecha": "2026-11-19",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-20",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 275
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Angela Aurora Hernandez Ventura",
+   "fechaDesembolso": "2026-11-19",
+   "pagosFaltantes": 16.0,
+   "montoOtorgado": 4000,
+   "saldo": 3520,
+   "pagoDiario": 220,
+   "pagos": [
+    {
+     "fecha": "2026-11-20",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 220
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Bernardo Alor Campos",
+   "fechaDesembolso": "2026-11-19",
+   "pagosFaltantes": 16.0,
+   "montoOtorgado": 4000,
+   "saldo": 3520,
+   "pagoDiario": 220,
+   "pagos": [
+    {
+     "fecha": "2026-11-20",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 220
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Sara Sanchez Rodriguez",
+   "fechaDesembolso": "2026-11-19",
+   "pagosFaltantes": 16.0,
+   "montoOtorgado": 3000,
+   "saldo": 2640,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-20",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-23",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Maria Francisca Fuentes Lopez",
+   "fechaDesembolso": "2026-11-20",
+   "pagosFaltantes": 17.27273,
+   "montoOtorgado": 4000,
+   "saldo": 3800,
+   "pagoDiario": 220,
+   "pagos": [
+    {
+     "fecha": "2026-11-23",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 160
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 220
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Judith Hernandez Martinez",
+   "fechaDesembolso": "2026-11-20",
+   "pagosFaltantes": 17.0,
+   "montoOtorgado": 6000,
+   "saldo": 5610,
+   "pagoDiario": 330,
+   "pagos": [
+    {
+     "fecha": "2026-11-23",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 330
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Reyna Ventura Martinez",
+   "fechaDesembolso": "2026-11-20",
+   "pagosFaltantes": 18.0,
+   "montoOtorgado": 8000,
+   "saldo": 7920,
+   "pagoDiario": 440,
+   "pagos": [
+    {
+     "fecha": "2026-11-23",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 440
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 440
+    }
+   ],
+   "noPagos": [
+    "2026-11-26"
+   ]
+  },
+  {
+   "nombre": "Maribel Acevedo Jimenez",
+   "fechaDesembolso": "2026-11-20",
+   "pagosFaltantes": 17.0,
+   "montoOtorgado": 5000,
+   "saldo": 4675,
+   "pagoDiario": 275,
+   "pagos": [
+    {
+     "fecha": "2026-11-23",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 275
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 275
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Shunashi Perez Acevedo",
+   "fechaDesembolso": "2026-11-20",
+   "pagosFaltantes": 17.0,
+   "montoOtorgado": 3000,
+   "saldo": 2805,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-23",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Marcos Cazares Vazquez",
+   "fechaDesembolso": "2026-11-20",
+   "pagosFaltantes": 17.0,
+   "montoOtorgado": 4000,
+   "saldo": 3740,
+   "pagoDiario": 220,
+   "pagos": [
+    {
+     "fecha": "2026-11-23",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-24",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 220
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Aurora Nayeli Jarquin Jarquin",
+   "fechaDesembolso": "2026-11-23",
+   "pagosFaltantes": 18.0,
+   "montoOtorgado": 3000,
+   "saldo": 2970,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-24",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-25",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Guillermina Ramirez Rolis",
+   "fechaDesembolso": "2026-11-24",
+   "pagosFaltantes": 19.0,
+   "montoOtorgado": 6000,
+   "saldo": 6270,
+   "pagoDiario": 330,
+   "pagos": [
+    {
+     "fecha": "2026-11-25",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-26",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 330
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Idalia Mendoza Dominguez",
+   "fechaDesembolso": "2026-11-25",
+   "pagosFaltantes": 20.0,
+   "montoOtorgado": 3000,
+   "saldo": 3300,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Beatriz Rodriguez Rivera",
+   "fechaDesembolso": "2026-11-25",
+   "pagosFaltantes": 20.0,
+   "montoOtorgado": 3000,
+   "saldo": 3300,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-26",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Guadalupe Trejo Garcia",
+   "fechaDesembolso": "2026-11-25",
+   "pagosFaltantes": 20.0,
+   "montoOtorgado": 2000,
+   "saldo": 2200,
+   "pagoDiario": 110,
+   "pagos": [
+    {
+     "fecha": "2026-11-25",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-27",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 110
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Anastacia Guzman Baruch",
+   "fechaDesembolso": "2026-11-26",
+   "pagosFaltantes": 21.0,
+   "montoOtorgado": 3000,
+   "saldo": 3465,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-11-27",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 165
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Jessica Rodriguez Fernandez",
+   "fechaDesembolso": "2026-11-26",
+   "pagosFaltantes": 21.0,
+   "montoOtorgado": 4000,
+   "saldo": 4620,
+   "pagoDiario": 220,
+   "pagos": [
+    {
+     "fecha": "2026-11-27",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-11-30",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 220
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Martina Diaz Jimenez",
+   "fechaDesembolso": "2026-11-27",
+   "pagosFaltantes": 22.0,
+   "montoOtorgado": 4000,
+   "saldo": 4840,
+   "pagoDiario": 220,
+   "pagos": [
+    {
+     "fecha": "2026-11-30",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 220
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 220
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Keyla Joseline Milagr Hipolito",
+   "fechaDesembolso": "2026-11-27",
+   "pagosFaltantes": 22.0,
+   "montoOtorgado": 6000,
+   "saldo": 7260,
+   "pagoDiario": 330,
+   "pagos": [
+    {
+     "fecha": "2026-11-30",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-12-01",
+     "monto": 330
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 330
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Teresa Itzuky Morales Bueno",
+   "fechaDesembolso": "2026-11-30",
+   "pagosFaltantes": 23.0,
+   "montoOtorgado": 2000,
+   "saldo": 2530,
+   "pagoDiario": 110,
+   "pagos": [
+    {
+     "fecha": "2026-12-01",
+     "monto": 110
+    },
+    {
+     "fecha": "2026-12-02",
+     "monto": 110
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Guadalupe Yadira Gil Torres",
+   "fechaDesembolso": "2026-12-01",
+   "pagosFaltantes": 24.0,
+   "montoOtorgado": 3000,
+   "saldo": 3960,
+   "pagoDiario": 165,
+   "pagos": [
+    {
+     "fecha": "2026-12-02",
+     "monto": 165
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Renan Gregorio Sanchez",
+   "fechaDesembolso": "2026-12-01",
+   "pagosFaltantes": 24.0,
+   "montoOtorgado": 8000,
+   "saldo": 10560,
+   "pagoDiario": 440,
+   "pagos": [
+    {
+     "fecha": "2026-12-02",
+     "monto": 440
+    }
+   ],
+   "noPagos": []
+  },
+  {
+   "nombre": "Elizabeth Gallardo Garcia",
+   "fechaDesembolso": "2026-12-02",
+   "pagosFaltantes": 25.0,
+   "montoOtorgado": 3000,
+   "saldo": 4125,
+   "pagoDiario": 165,
+   "pagos": [],
+   "noPagos": []
+  },
+  {
+   "nombre": "Zulema del Rosario Parada Mondragon",
+   "fechaDesembolso": "2026-12-02",
+   "pagosFaltantes": 25.0,
+   "montoOtorgado": 5000,
+   "saldo": 6875,
+   "pagoDiario": 275,
+   "pagos": [],
+   "noPagos": []
+  },
+  {
+   "nombre": "Blanca Lidia Lorenzana Marin",
+   "fechaDesembolso": "2026-12-02",
+   "pagosFaltantes": 25.0,
+   "montoOtorgado": 4000,
+   "saldo": 5500,
+   "pagoDiario": 220,
+   "pagos": [],
+   "noPagos": []
+  },
+  {
+   "nombre": "Javier Martinez Gomez",
+   "fechaDesembolso": "2026-12-02",
+   "pagosFaltantes": 25.0,
+   "montoOtorgado": 4000,
+   "saldo": 5500,
+   "pagoDiario": 220,
+   "pagos": [],
+   "noPagos": []
+  },
+  {
+   "nombre": "Dulce Maria Santiago Francisco",
+   "fechaDesembolso": "2026-12-02",
+   "pagosFaltantes": 25.0,
+   "montoOtorgado": 5000,
+   "saldo": 6875,
+   "pagoDiario": 275,
+   "pagos": [],
+   "noPagos": []
+  }
+ ]
+}

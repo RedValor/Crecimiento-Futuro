@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "express": "^4.21.2",
+    "pdfkit": "^0.15.2",
+    "web-push": "^4.0.0"
+  },
+  "description": "Aplicaci\u00f3n de cobranza de Crecimiento Futuro \u2014 acceso por asesor y cuenta maestra",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "server.js",
+  "name": "crecimiento-futuro-app",
+  "private": true,
+  "scripts": {
+    "seed": "node seed.js",
+    "start": "node server.js"
+  },
+  "version": "1.0.0"
+}

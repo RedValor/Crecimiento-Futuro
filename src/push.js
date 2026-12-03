@@ -1,0 +1,233 @@
+'use strict';
+// Notificaciones push (Web Push) de Crecimiento Futuro:
+//  · Aviso a la cuenta maestra cuando un asesor cierra el día de su cartera.
+//  · Recordatorio la mañana del día de cobranza a los asesores de la cartera.
+// Las claves VAPID se generan una sola vez y quedan guardadas en la tabla
+// config; la clave privada nunca sale del servidor. Cada celular se suscribe
+// desde el menú lateral («Activar notificaciones») y su suscripción queda en
+// push_subs. En iPhone el aviso solo llega si la app está instalada en la
+// pantalla de inicio (iOS 16.4 o más nuevo).
+const webpush = require('web-push');
+const db = require('./db');
+const stats = require('./stats');
+const { fmtMoney, todayKey, addDaysKey } = require('./util');
+
+const SUJETO = 'mailto:victorpinedafu@gmail.com';
+let claves = null;
+
+function asegurarClaves() {
+  if (claves) return claves;
+  const fila = db.prepare("SELECT value FROM config WHERE key = 'vapid'").get();
+  if (fila) {
+    claves = JSON.parse(fila.value);
+  } else {
+    claves = webpush.generateVAPIDKeys();
+    db.prepare("INSERT INTO config (key, value) VALUES ('vapid', ?)").run(JSON.stringify(claves));
+  }
+  webpush.setVapidDetails(SUJETO, claves.publicKey, claves.privateKey);
+  return claves;
+}
+
+function clavePublica() { return asegurarClaves().publicKey; }
+
+function guardarSuscripcion(userId, sub) {
+  db.prepare(`INSERT INTO push_subs (user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)
+    ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`)
+    .run(userId, sub.endpoint, sub.keys.p256dh, sub.keys.auth);
+}
+
+function quitarSuscripcion(endpoint) {
+  db.prepare('DELETE FROM push_subs WHERE endpoint = ?').run(endpoint);
+}
+
+async function enviarASuscripcion(sub, payload) {
+  asegurarClaves();
+  try {
+    await webpush.sendNotification(
+      { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+      JSON.stringify(payload)
+    );
+    return true;
+  } catch (e) {
+    // 404/410: ese celular ya no acepta avisos (app borrada o permiso quitado).
+    if (e.statusCode === 404 || e.statusCode === 410) quitarSuscripcion(sub.endpoint);
+    else console.error('push: no se pudo enviar (' + (e.statusCode || e.message) + ')');
+    return false;
+  }
+}
+
+// Envía el aviso a todos los celulares de los usuarios dados y devuelve a
+// cuántos llegó.
+async function enviarAUsuarios(userIds, payload) {
+  if (!userIds.length) return 0;
+  const marcas = userIds.map(() => '?').join(',');
+  const subs = db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${marcas})`).all(...userIds);
+  let enviados = 0;
+  for (const sub of subs) { if (await enviarASuscripcion(sub, payload)) enviados++; }
+  return enviados;
+}
+
+// Aviso al cerrar el día. Lo llama la ruta de cierre con las cifras del día
+// ya calculadas. No se avisa a quien cerró: si Víctor cierra él mismo una
+// cartera, no se manda un aviso a sí mismo.
+function avisarCierreDia({ portfolio, s, usuarioQueCerro }) {
+  const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND id != ?")
+    .all(usuarioQueCerro.id).map(r => r.id);
+  if (!admins.length) return Promise.resolve(0);
+  return enviarAUsuarios(admins, {
+    title: `Día cerrado — ${portfolio.name}`,
+    body: `${usuarioQueCerro.display_name} cerró el día · Recaudó ${fmtMoney(s.recaudado)} de ${fmtMoney(s.esperado)}`,
+    url: `/cartera/${portfolio.id}/corte`,
+  });
+}
+
+// ---------- Recordatorio del día de cobranza ----------
+// Crecimiento Futuro cobra de lunes a viernes, pero a cada cliente le
+// toca en su(s) día(s) según su tipo de crédito: el recordatorio se
+// manda cualquier día hábil en que la cartera tenga clientes por
+// visitar hoy (conteos.aVisitar de stats, que ya filtra por tipo y
+// días). Entre las 8:00 y las 12:00 (hora de Chihuahua) se revisa cada
+// 10 minutos y se avisa una sola vez por cartera a sus asesores. La
+// marca en avisos_enviados evita duplicados, y solo se pone si el aviso
+// llegó a por lo menos un celular: si el asesor activa las
+// notificaciones a media mañana, todavía alcanza a recibirlo.
+async function revisarRecordatorios() {
+  const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chihuahua' }));
+  const hora = ahora.getHours();
+  if (hora < 8 || hora >= 12) return;
+  const diaSemana = ahora.getDay(); // 1 = lunes … 5 = viernes
+  if (diaSemana < 1 || diaSemana > 5) return;
+  const hoy = todayKey();
+  const carteras = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
+  for (const p of carteras) {
+    const clave = `recordatorio-${p.id}-${hoy}`;
+    if (db.prepare('SELECT 1 FROM avisos_enviados WHERE clave = ?').get(clave)) continue;
+    const asesores = db.prepare(`SELECT up.user_id AS id FROM user_portfolios up
+      JOIN users u ON u.id = up.user_id WHERE up.portfolio_id = ? AND u.role != 'admin'`)
+      .all(p.id).map(r => r.id);
+    if (!asesores.length) continue;
+    const s = stats.statsCartera(p, hoy);
+    if (!s.conteos.aVisitar) continue;
+    const enviados = await enviarAUsuarios(asesores, {
+      title: `Hoy es día de cobranza — ${p.name}`,
+      body: `Tienes ${s.conteos.aVisitar} clientes por visitar hoy. ¡Buen día de cobranza!`,
+      url: `/cartera/${p.id}`,
+    });
+    if (enviados > 0) {
+      db.prepare('INSERT OR IGNORE INTO avisos_enviados (clave) VALUES (?)').run(clave);
+      console.log(`push: recordatorio de ${p.name} enviado a ${enviados} celular(es)`);
+    }
+  }
+}
+
+// ---------- Resumen de ayer para el asesor ----------
+// Al día siguiente de que una cartera cierra su día, el asesor asignado
+// recibe UN aviso: «Tu resumen de ayer está listo», que abre la pantalla
+// /cartera/:id/resumen-ayer (clientes en mora, % de mora y su gráfica, sin
+// ningún saldo de la cartera). Se manda en la mañana (8:00–10:00, hora de
+// Chihuahua) y la marca en avisos_enviados evita duplicados; como en el
+// recordatorio, la marca solo se pone si llegó a por lo menos un celular.
+async function enviarResumenesAyer(ayer) {
+  const cierres = db.prepare('SELECT * FROM day_closes WHERE day_key = ?').all(ayer);
+  for (const cierre of cierres) {
+    const clave = `resumen-ayer-${cierre.portfolio_id}-${ayer}`;
+    if (db.prepare('SELECT 1 FROM avisos_enviados WHERE clave = ?').get(clave)) continue;
+    const portfolio = db.prepare('SELECT * FROM portfolios WHERE id = ?').get(cierre.portfolio_id);
+    if (!portfolio) continue;
+    const asesores = db.prepare(`SELECT up.user_id AS id FROM user_portfolios up
+      JOIN users u ON u.id = up.user_id WHERE up.portfolio_id = ? AND u.role != 'admin'`)
+      .all(portfolio.id).map(r => r.id);
+    if (!asesores.length) continue;
+    const enviados = await enviarAUsuarios(asesores, {
+      title: 'Tu resumen de ayer está listo',
+      body: `Mira cómo quedó ${portfolio.name}: tus clientes en mora, tu % de mora y la gráfica de las últimas semanas.`,
+      url: `/cartera/${portfolio.id}/resumen-ayer`,
+    });
+    if (enviados > 0) {
+      db.prepare('INSERT OR IGNORE INTO avisos_enviados (clave) VALUES (?)').run(clave);
+      console.log(`push: resumen de ayer de ${portfolio.name} enviado a ${enviados} celular(es)`);
+    }
+  }
+}
+
+async function revisarResumenesAyer() {
+  const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chihuahua' }));
+  const hora = ahora.getHours();
+  if (hora < 8 || hora >= 10) return;
+  await enviarResumenesAyer(addDaysKey(todayKey(), -1));
+}
+
+function iniciarRecordatorios() {
+  asegurarClaves();
+  const revisar = () => {
+    revisarRecordatorios().catch(e => console.error('push: recordatorios:', e.message));
+    revisarResumenesAyer().catch(e => console.error('push: resumen de ayer:', e.message));
+  };
+  setTimeout(revisar, 30 * 1000);
+  setInterval(revisar, 10 * 60 * 1000);
+  console.log('push: recordatorios de cobranza activos (revisión cada 10 min, 8:00–12:00)');
+}
+
+// Aviso de pago en vivo: cada pago que un asesor registra le llega a la
+// cuenta maestra con el asesor, el cliente, el monto y la forma de pago.
+// Si el pago lo registra la propia cuenta maestra, no se avisa a sí misma.
+function avisarPago({ portfolioId, portfolioNombre, clienteNombre, monto, metodo, usuarioQuePago }) {
+  const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND id != ?")
+    .all(usuarioQuePago.id).map(r => r.id);
+  if (!admins.length) return Promise.resolve(0);
+  return enviarAUsuarios(admins, {
+    title: `Pago registrado — ${portfolioNombre}`,
+    body: `${usuarioQuePago.display_name} · ${clienteNombre} · ${fmtMoney(monto)} · ${metodo === 'transferencia' ? 'Transferencia' : 'Efectivo'}`,
+    url: `/cartera/${portfolioId}`,
+  });
+}
+
+// Los pagos que el asesor guardó sin conexión llegan en lote al sincronizar:
+// se avisa UNA sola vez por cartera, con el conteo y el total, para no
+// mandar un aviso por cada pago del lote.
+function avisarPagosSincronizados({ portfolioId, portfolioNombre, cantidad, total, usuario }) {
+  const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND id != ?")
+    .all(usuario.id).map(r => r.id);
+  if (!admins.length || !cantidad) return Promise.resolve(0);
+  return enviarAUsuarios(admins, {
+    title: `Pagos sincronizados — ${portfolioNombre}`,
+    body: `${usuario.display_name} tenía ${cantidad} pago${cantidad === 1 ? '' : 's'} sin conexión por ${fmtMoney(total)}; ya se aplicaron`,
+    url: `/cartera/${portfolioId}`,
+  });
+}
+
+// Aviso de adelanto en vivo: igual que con los pagos, cada adelanto que
+// un asesor registra le llega a la cuenta maestra. El adelanto es solo
+// una marca de control (sin dinero): avisa que ese cliente no paga hoy,
+// el día de la caja abierta en que se registró la marca.
+function avisarAdelanto({ portfolioId, portfolioNombre, clienteNombre, usuarioQueRegistro }) {
+  const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND id != ?")
+    .all(usuarioQueRegistro.id).map(r => r.id);
+  if (!admins.length) return Promise.resolve(0);
+  return enviarAUsuarios(admins, {
+    title: `Adelanto registrado — ${portfolioNombre}`,
+    body: `${usuarioQueRegistro.display_name} · ${clienteNombre} · no paga hoy`,
+    url: `/cartera/${portfolioId}`,
+  });
+}
+
+// Los adelantos guardados sin conexión llegan en lote al sincronizar: un
+// solo aviso por cartera, como con los pagos sincronizados.
+function avisarAdelantosSincronizados({ portfolioId, portfolioNombre, cantidad, usuario }) {
+  const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND id != ?")
+    .all(usuario.id).map(r => r.id);
+  if (!admins.length || !cantidad) return Promise.resolve(0);
+  return enviarAUsuarios(admins, {
+    title: `Adelantos sincronizados — ${portfolioNombre}`,
+    body: `${usuario.display_name} tenía ${cantidad} adelanto${cantidad === 1 ? '' : 's'} sin conexión; ya se registraron`,
+    url: `/cartera/${portfolioId}`,
+  });
+}
+
+module.exports = {
+  clavePublica, guardarSuscripcion, quitarSuscripcion,
+  enviarAUsuarios, enviarASuscripcion, avisarCierreDia, iniciarRecordatorios,
+  enviarResumenesAyer, revisarResumenesAyer,
+  avisarPago, avisarPagosSincronizados,
+  avisarAdelanto, avisarAdelantosSincronizados,
+};

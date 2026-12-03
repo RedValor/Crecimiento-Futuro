@@ -1,0 +1,282 @@
+'use strict';
+
+// ---------- Dinero ----------
+function fmtMoney(cents) {
+  const v = (Number(cents) || 0) / 100;
+  return '$' + v.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function parsePesosToCents(str) {
+  if (str === null || str === undefined) return null;
+  const s = String(str).replace(/[$,\s]/g, '');
+  if (s === '') return null;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.round(n * 100);
+}
+// Cuotas pueden ser decimales (pagos incompletos): 1.7037, 6.55556...
+function fmtCuotas(n) {
+  const v = Number(n) || 0;
+  if (Number.isInteger(v)) return String(v);
+  return String(parseFloat(v.toFixed(5)));
+}
+
+// ---------- Fechas ----------
+const TZ = 'America/Chihuahua';
+function todayKey(date = new Date()) {
+  // YYYY-MM-DD en la zona horaria de Chihuahua
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const p = {};
+  for (const part of parts) p[part.type] = part.value;
+  return `${p.year}-${p.month}-${p.day}`;
+}
+function fmtFechaCorta(ymd) {
+  if (!ymd) return '';
+  const [y, m, d] = ymd.split('-');
+  return `${d}/${m}/${y}`;
+}
+function fmtFechaLarga(ymd) {
+  if (!ymd) return '';
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  return new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(dt);
+}
+
+function fmtHora(tsUtc) {
+  // Hora local (Chihuahua) de una marca guardada en UTC ('YYYY-MM-DD HH:MM:SS').
+  if (!tsUtc) return '';
+  const d = new Date(String(tsUtc).replace(' ', 'T') + 'Z');
+  if (isNaN(d)) return '';
+  return new Intl.DateTimeFormat('es-MX', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(d);
+}
+function fmtFechaHora(tsUtc) {
+  // Fecha y hora local (Chihuahua) de una marca guardada en UTC.
+  if (!tsUtc) return '';
+  const d = new Date(String(tsUtc).replace(' ', 'T') + 'Z');
+  if (isNaN(d)) return '';
+  const fecha = new Intl.DateTimeFormat('es-MX', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+  const hora = new Intl.DateTimeFormat('es-MX', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+  return `${fecha} ${hora}`;
+}
+
+// ---------- Semanas (lunes a domingo) ----------
+function parseKey(ymd) {
+  const [y, m, d] = String(ymd).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+}
+function keyFromDate(dt) {
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+function addDaysKey(ymd, n) {
+  const dt = parseKey(ymd);
+  dt.setUTCDate(dt.getUTCDate() + n);
+  return keyFromDate(dt);
+}
+function weekStartKey(ymd) {
+  const dt = parseKey(ymd);
+  const offset = (dt.getUTCDay() + 6) % 7; // lunes = 0
+  dt.setUTCDate(dt.getUTCDate() - offset);
+  return keyFromDate(dt);
+}
+function weekEndKey(ymd) {
+  return addDaysKey(weekStartKey(ymd), 6);
+}
+
+// ---------- Texto ----------
+// Normaliza un nombre para comparar y buscar: minúsculas, sin acentos y
+// con los espacios colapsados. Sirve para que «María López» y «maria
+// lopez» se encuentren como la misma persona en el buscador de
+// renovaciones y en el aviso de posible registro doble.
+function normalizarTexto(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\s+/g, ' ').trim();
+}
+
+// ---------- HTML ----------
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function waLink(phone, text) {
+  const t = encodeURIComponent(text);
+  const p = String(phone || '').replace(/\D/g, '');
+  if (p) {
+    const full = p.length === 10 ? '52' + p : p;
+    return `https://wa.me/${full}?text=${t}`;
+  }
+  return `https://wa.me/?text=${t}`;
+}
+
+// ---------- Tipos de crédito de Crecimiento Futuro ----------
+// Tres tipos, elegibles en cada alta o redesembolso. El asesor solo
+// captura el monto otorgado; la app calcula el saldo total como
+// monto × (1 + tasa) y cada pago como saldo ÷ nº de pagos, redondeando
+// a centavos igual que siempre.
+//   diario  : 25 pagos, de lunes a viernes, interés 37.5%.
+//   semanal : 8 pagos (8 semanas), interés 52%; cada cliente elige su
+//             día de pago de lunes a viernes.
+//   2x15    : 15 pagos, dos pagos por semana, interés 57.5%; cada
+//             cliente tiene DOS días de pago de lunes a viernes.
+const TIPOS_CREDITO = {
+  diario: { key: 'diario', label: 'Diario', tasa: 0.375, factor: 1.375, pagos: 25 },
+  semanal: { key: 'semanal', label: 'Semanal', tasa: 0.52, factor: 1.52, pagos: 8 },
+  '2x15': { key: '2x15', label: '2x15', tasa: 0.575, factor: 1.575, pagos: 15 },
+};
+function tipoCredito(key) {
+  return TIPOS_CREDITO[key] || TIPOS_CREDITO.semanal;
+}
+// Tipo guardado en un cliente/desembolso (los registros sin tipo se
+// tratan como semanales, el tipo «de antes»).
+function tipoDe(c) {
+  return tipoCredito(c && c.tipo_credito);
+}
+// Factor del crédito (1 + tasa): el guardado por crédito si lo trae
+// (tasa preferencial, ej. los Semanal de Luis Nicida al 44% → 1.44,
+// confirmada por Víctor el 2026-12-03); si no, el de su tipo.
+function factorDe(c) {
+  const f = Number(c && c.factor);
+  return Number.isFinite(f) && f > 0 ? f : tipoDe(c).factor;
+}
+function creditoDesdeMonto(montoCents, tipoKey) {
+  const t = tipoCredito(tipoKey);
+  const saldo = Math.round(montoCents * t.factor);
+  const cuota = Math.round(saldo / t.pagos);
+  return { saldoCents: saldo, cuotaCents: cuota, cuotas: t.pagos, tipo: t.key, tasa: t.tasa, factor: t.factor };
+}
+// Nº total de pagos del crédito de un cliente: el guardado al otorgarlo
+// (total_pagos) o, si no lo trae, el de su tipo.
+function totalPagosDe(c) {
+  const n = Number(c && c.total_pagos);
+  return Number.isFinite(n) && n > 0 ? n : tipoDe(c).pagos;
+}
+// Días de pago: 1 = lunes … 5 = viernes (sábado = 6, domingo = 0/7).
+const DIAS_PAGO = [null, 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+function diaPagoNombre(n) {
+  return DIAS_PAGO[Number(n)] || '';
+}
+function diasPagoDe(c) {
+  const t = tipoDe(c);
+  if (t.key === 'diario') return [1, 2, 3, 4, 5];
+  const dias = [];
+  if (c && c.dia_pago) dias.push(Number(c.dia_pago));
+  if (t.key === '2x15' && c && c.dia_pago2) dias.push(Number(c.dia_pago2));
+  return dias;
+}
+function diasPagoLabel(c) {
+  const t = tipoDe(c);
+  if (t.key === 'diario') return 'Lunes a viernes';
+  const dias = diasPagoDe(c).map(diaPagoNombre).filter(Boolean);
+  return dias.length ? dias.join(' y ') : 'Sin día asignado';
+}
+// Etiqueta completa del crédito para tarjetas, estado de cuenta y PDF:
+// «Semanal · 8 pagos · Pago los Martes», «2x15 · 15 pagos · Lunes y Jueves».
+function etiquetaCredito(c) {
+  const t = tipoDe(c);
+  if (t.key === 'diario') return `${t.label} · ${totalPagosDe(c)} pagos · Lunes a viernes`;
+  return `${t.label} · ${totalPagosDe(c)} pagos · ${diasPagoLabel(c)}`;
+}
+// Días festivos en que Crecimiento Futuro NO cobra (ningún tipo):
+// las hojas de cartera de los asesores no traen columna para esos días
+// (verificado en las hojas de Jennifer, Mayra y Daniel: falta el lunes
+// 16-nov-2026, festivo de la Revolución, entre sus 35 columnas de
+// fechas hábiles del 14-oct al 02-dic-2026; y en la de Virginia, con 90
+// columnas del 28-jul al 02-dic-2026, faltan el 16-sep-2026,
+// Independencia, y el mismo 16-nov). Sin columna = ese día no se cobra
+// y tampoco corre como pago programado para el atraso.
+const FESTIVOS = new Set(['2026-09-16', '2026-11-16', '2026-12-25', '2027-01-01']);
+function esFestivo(dayKey) {
+  return FESTIVOS.has(dayKey);
+}
+// ¿Le toca pagar a este cliente en el día dayKey (YYYY-MM-DD)?
+// diario: todo día de lunes a viernes; semanal: solo su día elegido;
+// 2x15: solo sus dos días. Sábado, domingo y festivos no cobra nadie.
+function tocaPagar(c, dayKey) {
+  if (!c || !dayKey) return false;
+  if (esFestivo(dayKey)) return false;
+  const wd = parseKey(dayKey).getUTCDay(); // 0 domingo … 6 sábado
+  if (wd === 0 || wd === 6) return false;
+  return diasPagoDe(c).includes(wd);
+}
+
+// ---------- Atraso acumulado y mora (regla de Crecimiento Futuro) ----------
+// Confirmado por Víctor (2026-12-03): un cliente está EN MORA cuando va
+// EN ATRASO, y el atraso se mide ACUMULADO a la fecha de corte, NO
+// contando los días en que no pagó: los pagos dobles o triples cubren
+// los días siguientes. Atraso (en pagos, puede ser fraccionario) =
+//   pagos que ya debían ir − pagos equivalentes ya hechos,
+// donde los programados se cuentan en los días que le toca pagar desde
+// su primer pago hasta el corte (tope: el nº total de pagos de su
+// crédito) y los hechos son (total del crédito − saldo actual) ÷ pago.
+// Un cliente entra en mora cuando al cierre del día su acumulado queda
+// por debajo de lo programado, y sale cuando se pone al corriente.
+// Total del crédito con el que nació el crédito actual del cliente:
+// monto otorgado × factor del crédito (el suyo si trae tasa
+// preferencial guardada; si no, el de su tipo — el total exacto de la fórmula
+// de atraso: (total − saldo) ÷ pago). Ojo: en las hojas, el saldo de
+// los créditos con cuota redondeada al peso (ej. $3,500 → pago $193
+// en vez de $192.50) se construyó sobre pago × 25, que difiere $12.50
+// del total exacto; aun así, los atrasos verificados contra las hojas
+// (Nathanael: Maria de Rosario 8.05, Cynthia 0.05) salen con el total
+// exacto, así que ese manda. Sin monto guardado: pago × nº de pagos.
+function totalCreditoAtrasoDe(c) {
+  if (c && c.monto_otorgado_cents != null) return Math.round(c.monto_otorgado_cents * factorDe(c));
+  return (Number(c && c.cuota_cents) || 0) * totalPagosDe(c);
+}
+// Primer día en que le toca pagar: el primer día de pago de su tipo
+// DESPUÉS del desembolso (para el diario, el siguiente día hábil).
+// La ventana llega a 21 días: un Semanal cuyo único día cae en festivo
+// la semana del desembolso (ej. miércoles 16-sep-2026) tiene su primer
+// pago hasta 14 días después, y con 10 días la búsqueda fallaba y el
+// cliente nunca entraba en mora (caso Dora Simota, cartera Rafaela).
+function primerDiaPago(c) {
+  if (!c || !c.fecha_desembolso) return null;
+  for (let i = 1; i <= 21; i++) {
+    const d = addDaysKey(c.fecha_desembolso, i);
+    if (tocaPagar(c, d)) return d;
+  }
+  return null;
+}
+function pagosProgramados(c, dayKey) {
+  const primero = primerDiaPago(c);
+  if (!primero || !dayKey || dayKey < primero) return 0;
+  const total = totalPagosDe(c);
+  let n = 0;
+  let d = primero;
+  // Tope amplio de iteración: ningún crédito dura más de ~1 año.
+  for (let i = 0; i < 400 && d <= dayKey && n < total; i++) {
+    if (tocaPagar(c, d)) n++;
+    d = addDaysKey(d, 1);
+  }
+  return n;
+}
+// Tolerancia en pagos: no marcar mora por centavos de redondeo.
+const TOLERANCIA_ATRASO = 0.01;
+function atrasoPagos(c, dayKey) {
+  const cuota = Number(c && c.cuota_cents) || 0;
+  if (cuota <= 0) return 0;
+  const hechos = (totalCreditoAtrasoDe(c) - (Number(c.saldo_cents) || 0)) / cuota;
+  return pagosProgramados(c, dayKey) - hechos;
+}
+function enAtraso(c, dayKey) {
+  return atrasoPagos(c, dayKey) > TOLERANCIA_ATRASO;
+}
+// Nivel del semáforo por atraso: 0 = al corriente, 1 = atrasado,
+// 2 = crítico (2 o más pagos de atraso).
+function nivelAtraso(atraso) {
+  return atraso >= 2 ? 2 : atraso > TOLERANCIA_ATRASO ? 1 : 0;
+}
+function fmtAtraso(a) {
+  return String(Math.round((Number(a) || 0) * 100) / 100);
+}
+
+// Forma de pago de un cobro: «efectivo» o «transferencia». Los pagos
+// registrados antes de que existiera el dato (NULL) se tratan como efectivo.
+function metodoPagoLabel(m) {
+  return m === 'transferencia' ? 'Transferencia' : 'Efectivo';
+}
+
+module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, normalizarTexto, TIPOS_CREDITO, tipoCredito, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diasPagoDe, diasPagoLabel, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso };

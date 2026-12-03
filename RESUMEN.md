@@ -1,0 +1,404 @@
+# Crecimiento Futuro — Resumen del proyecto
+
+Estado al 2026-12-03: **las 8 carteras están importadas y conciliadas
+(391 clientes, $1,369,806 de saldo) y la copia de despliegue quedó
+auditada y lista para subir**. La publicación quedó a un paso: falta que
+Víctor cree el repositorio en GitHub (ver «Publicación» al final).
+
+## Auditoría de identidad propia (2026-12-03, instrucción de Víctor)
+
+Son empresas diferentes y no debe quedar NADA de la otra empresa en lo
+que se publique. Se buscó en TODO el árbol de la app y de la copia de
+despliegue cualquier rastro de la otra empresa: su nombre y sus
+variantes escritas, sus siglas, su logo, textos de WhatsApp, recibos y
+plantillas que la mencionen, claves de caché PWA, nombres de servicio
+y comentarios. El código, las pantallas, los PDF, el manifiesto y el
+service worker (caché `crecimientofuturo-*`) ya traían solo la
+identidad de Crecimiento Futuro. Lo encontrado estaba en documentación
+y metadatos, y se corrigió en la app y en la copia de despliegue:
+
+- `package-lock.json`: el nombre del paquete traía el de la otra
+  empresa; quedó `crecimiento-futuro-app`.
+- `src/app.js`: el texto alternativo del logo traía las siglas de la
+  otra empresa (2 lugares); quedó `alt="CF"`.
+- `README.md` y este RESUMEN: se quitaron las menciones y comparaciones
+  con la otra empresa.
+- Se agregó el `.gitignore` que faltaba en la copia de despliegue.
+
+Verificación posterior: cero coincidencias en ambos árboles, la página
+de entrada servida en local solo muestra «Crecimiento Futuro», y la
+cadena completa de arranque (seed + los 8 importadores) se corrió en
+una base temporal: las 8 carteras imprimen «CONCILIA con la hoja ✔» y
+los totales dan 391 clientes y $1,369,806.
+
+## Qué es
+
+Aplicación de cobranza de Crecimiento Futuro, en
+`~/workspace/crecimiento-futuro-app/`, con su copia limpia lista para subir en
+`~/workspace/crecimiento-futuro-deploy/`.
+
+## Identidad y motor
+
+- **Identidad**: «Crecimiento Futuro» en toda la app y los PDF; paleta vino
+  (#7a1e2c / #571222) + azul marino (#0d2b52) + blanco; logo oficial CF
+  (transparente) en `public/logo.png`, sobre pastilla blanca en la banda vino
+  de los PDF porque su azul marino no contrasta sobre vino; íconos PWA
+  regenerados desde ese logo; service worker con caché propio
+  (`crecimientofuturo-*`); base `data/crecimientofuturo.db`; `render.yaml`
+  con servicio `crecimiento-futuro` y disco `crecimiento-futuro-data`.
+- **Motor completo de cobranza**: pagos que se aplican al
+  momento, cajas manuales que solo abre/cierra la cuenta maestra desde el
+  panel «Resumen de carteras», bitácora, GPS y hora por pago, modo sin
+  conexión, adelanto como marca de $0 del día de la caja, condonación solo
+  maestra (con «Quitar condonación»), semáforo, resumen del día siguiente sin
+  montos para asesores, lista imprimible, vista de PC con menú fijo.
+- **Seed**: solo la cuenta maestra y 8 carteras vacías, una por asesor de CF
+  (Jennifer Fonseca, Daniel Ficachi, Virginia Sanchez, Nathanael Candelario,
+  Mayra Isabel, Jorge Borvonio, Luis Nicida, Rafaela Ficachi), con usuario =
+  primer nombre (Jorge Borvonio = `jorgeborvonio`) y contraseñas temporales
+  `<usuario>2026`, documentadas en el README (no aquí).
+
+## Tipos de crédito (modelado)
+
+El asesor solo pone el **monto otorgado**; la app calcula
+saldo = monto × (1 + tasa) y pago = saldo ÷ nº de pagos, redondeando a
+centavos:
+
+| Tipo    | Pagos | Tasa  | Factor | Días de pago |
+|---------|-------|-------|--------|--------------|
+| Diario  | 25    | 37.5% | 1.375  | Lunes a viernes |
+| Semanal | 8     | 52%   | 1.52   | Un día elegido por cliente (lun–vie, obligatorio) |
+| 2x15    | 15    | 57.5% | 1.575  | Dos días elegidos por cliente (lun–vie, distintos) |
+
+- Columnas nuevas: `clients.tipo_credito / dia_pago / dia_pago2 /
+  total_pagos` y lo mismo en `disbursements` (migración en `src/db.js`).
+  Registros sin tipo (legado) se leen como Semanal de 8 pagos.
+- **La tasa también se guarda por crédito**: `clients.factor` y
+  `disbursements.factor` (factor = 1 + tasa; NULL = el de su tipo).
+  La estrenan los 7 créditos Semanal de Luis Nicida con **tasa
+  preferencial del 44%** (factor 1.44), confirmada por Víctor el
+  2026-12-03 como tasa válida de esos créditos: su atraso y el
+  reparto de su capital se calculan con SU factor (`factorDe` en
+  `src/util.js`), no con el 52% general del Semanal.
+- El tipo y los días se eligen en el alta, la edición (maestra) y el
+  redesembolso, y se muestran en la tarjeta, la información de la venta, el
+  estado de cuenta (página, texto y PDF) y los PDF.
+- **Cobranza por cliente, no por cartera**: lo que manda es el día de pago de
+  cada cliente según su tipo (`tocaPagar` en `src/util.js`). La lista de
+  Ventas, lo esperado, la conciliación, la lista imprimible y el recordatorio
+  push solo incluyen a quienes les toca pagar el día de la caja. El capital
+  por recaudar se reparte con el factor del tipo de **cada** cliente.
+- **Festivos sin cobro**: sábados, domingos y festivos no le toca pagar a
+  nadie. Festivos cargados: **16-sep-2026** y **16-nov-2026** (verificados:
+  son los únicos días hábiles sin columna en las hojas de los asesores),
+  25-dic-2026 y 01-ene-2027.
+
+## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
+
+Un cliente está **en mora** cuando va **en atraso**, y el atraso es
+ACUMULADO a la fecha — no se cuentan los días en 0, porque los pagos dobles o
+triples cubren días posteriores:
+
+> atraso = pagos programados − pagos equivalentes hechos
+> programados = días de pago del cliente desde su primer pago (el primer día
+> de pago de su tipo tras el desembolso) hasta la fecha, sin sábados,
+> domingos ni festivos, con tope en el nº total de pagos de su crédito.
+> hechos = (total del crédito − saldo actual) ÷ pago, con total =
+> monto otorgado × factor del crédito (el guardado por crédito si
+> trae tasa preferencial; si no, el de su tipo).
+
+- Entra en mora cuando al cierre del día su acumulado queda por debajo de lo
+  programado; sale al ponerse al corriente. Tolerancia de 0.01 pagos por
+  redondeos de centavos.
+- Semáforo: atraso > 0 = «Atrasado»; ≥ 2 pagos = «Crítico». Sustituye a la
+  regla de faltas por marcas en tarjetas, filtro «Críticos», vista
+  «Clientes en mora», estado de cuenta (página y PDF) y «Resumen de ayer»
+  (`moraAlDia`). La mora del día de la conciliación (la cuota de los marcados
+  «No dio pago» hoy) sigue existiendo como concepto aparte.
+- Mora de la cartera = saldo completo de los clientes en atraso ÷ saldo
+  total por recaudar.
+- **Matiz de cuota redondeada**: en las hojas, el saldo de los créditos con
+  cuota redondeada al peso (Nathanael: $3,500 → pago $193; $4,500 → $248) se
+  construyó sobre pago × 25, que difiere $12.50 del total exacto
+  (monto × 1.375). Los atrasos verificados contra las hojas salen con el
+  **total exacto**, y ese es el que usa la app (verificado: Maria de Rosario
+  Jimenez Gomez atraso 8.05 y Cynthia Paola Sanchez Cruz 0.05, exactos).
+
+## Importación de carteras (hojas «Ventas» de los asesores)
+
+Patrón por cartera: `importacion/extraer_cartera.py` (la de Jennifer tiene el
+suyo, `extraer_jennifer.py`) genera `import-<asesor>.json`, y
+`import-once-<asesor>.js` lo carga **una sola vez** al arrancar (enganchado
+en `render.yaml` y en el `Dockerfile`, después del seed; si la cartera ya
+tiene clientes, no hace nada).
+
+Las carteras de Rafaela y de Luis traen otro formato (Semanal, ver
+sus apartados) y tienen sus propios extractores,
+`importacion/extraer_rafaela.py` e `importacion/extraer_luis.py`.
+
+Qué se guarda por cliente (Diario en las primeras 6 carteras):
+
+- Persona + cliente con el **saldo exacto** de la hoja («MONTO CON INTERES»)
+  y los **pagos faltantes tal cual** (pueden ser fraccionarios por pagos
+  parciales; el saldo NO se reconstruye como pagos enteros × cuota).
+- Su desembolso original con el total del crédito.
+- El historial diario (columnas de fechas) como pagos ya aplicados
+  (`applied = 1`, sin `saldo_antes`: son historial, no se pueden quitar) y
+  los días en 0 tras el desembolso como marcas «No dio pago».
+- **Sin teléfono ni dirección**: las hojas no los traen y no se inventan.
+
+Reglas del extractor aprendidas de las hojas:
+
+- Las fechas se leen de los encabezados, **sin asumir un número fijo de
+  columnas** (Jennifer/Mayra/Daniel: 35 columnas, 14-oct a 02-dic-2026;
+  Virginia: 90, 28-jul a 02-dic-2026; Nathanael: bloque válido de 40,
+  07-oct a 02-dic-2026).
+- **Si los encabezados de fecha se reinician, se corta ahí**: la hoja de
+  Nathanael trae un segundo bloque pegado (50 columnas que reinician el
+  23-sep) que es otra tabla con cuotas ajenas y NO cuadra con los saldos;
+  se usa solo el primer bloque y se valida que reconcilia fila por fila
+  (suma de pagos del bloque = total de la hoja − saldo).
+- Se verifica fila por fila que pago = monto × 1.375 ÷ 25 (tolerando la
+  cuota redondeada al peso en montos no redondos).
+
+### La hoja de Rafaela (formato Semanal, distinto)
+
+- Columnas A–I normales (asesor, nombre, desembolso, día de pago,
+  «NO DE PAGOS» = faltantes equivalentes, monto, capital, «MONTO +
+  INTERES» = saldo, cuota) y columnas J–AC «SEMANA 1» a «SEMANA 20»
+  con el monto pagado cada semana. Las FECHAS de esos pagos vienen en
+  la fila **inmediatamente abajo** de cada cliente, alineadas por
+  columna; por instrucción de Víctor se usa SOLO esa fila y las demás
+  filas de fechas del archivo se ignoran.
+- 60 clientes **Semanal** (8 pagos, 52%, día según la hoja) y 2
+  **2x15** (Erick e Irving, lunes y viernes). Se verifica fila por
+  fila cuota = monto × factor ÷ pagos y faltantes = saldo ÷ cuota, y
+  que la suma de pagos semanales = total del crédito − saldo.
+- Fechas basura de la fila de fechas (5 pagos): 2 seriales con el año
+  mal capturado (59495 y 59486, año 2062) se repararon a 2026
+  conservando mes y día (quedan entre el desembolso y el corte), y 3
+  fechas ilegibles/ausentes se aproximaron por el ritmo de la propia
+  fila (fecha válida anterior + 7 días en Semanal; en 2x15, el
+  siguiente de sus dos días). Los montos y saldos no se tocaron. Un 0
+  cuya fecha coincidía con un pago del mismo cliente ese día se omitió
+  como marca (1 caso).
+
+### La hoja de Luis (formato Semanal, como la de Rafaela)
+
+- Mismo formato que Rafaela (en la hoja firma «Luis Enrique Nicida»,
+  y desde Diego Alcala «Luis Enrique Nicida Dominguez»), con columnas
+  «SEMANA 1» a «SEMANA 21» y las fechas SOLO de la fila inmediata
+  abajo de cada cliente; las filas de fechas extra se ignoran.
+- 68 clientes en la hoja: los primeros 57 **Semanal** (8 pagos, 52%)
+  y, por instrucción de Víctor, a partir de Diego Alcala Mcgregor
+  Hernandez los 11 restantes **2x15** (15 pagos, 57.5%): 8 con días
+  lunes/viernes y 3 con lunes/jueves (Diego, Celinda Bautista Lopez
+  y Jacinto Francisco Rueda).
+- Las fechas vienen en formatos mixtos (seriales Excel, datetime y
+  textos 'dd/mm/aaaa') con errores de captura que el extractor
+  repara sin tocar montos: '18//05/2026' con doble diagonal, el
+  desembolso de Nicolasa Lazaro Martinez con el año truncado
+  ('27/10/202' → 2026) y un serial con año 2062 (Paula Morales →
+  2026-11-09). Dos pagos de Jose Rodolfo Morgan Hernandez traen
+  fechas anteriores a su desembolso y se aproximaron por el ritmo
+  de su fila (lunes).
+- **Irene Rueda Villaseca no trae fila de fechas** (la fila de abajo
+  es otra clienta): las fechas de sus 15 movimientos (10 pagos y 5
+  no-pagos) se aproximaron por el ritmo de su día (martes semanal
+  desde su primer día de pago). Su atraso sale del saldo, así que
+  su mora es exacta de todos modos.
+
+### Conciliación y mora verificadas (contra las cifras de Víctor)
+
+| Cartera | Clientes | Desembolsado | Saldo | Mora verificada |
+|---------|----------|--------------|-------|-----------------|
+| Jennifer Fonseca | 41 | $172,000 | $126,450 | 02-dic: **$1,785 (1.41%)**, 2 clientes — Dulce $610 (atraso 1.85) y Denisse $1,175 (0.27). Al 01-dic: $610 (solo Dulce). |
+| Mayra Isabel | 30 | $109,000 | $81,695 | 01-dic: **$2,630**, solo Valentin (atraso 15.94) — **exacto a la comparativa de Víctor del 01-dic**. 02-dic: $17,840 (21.84%), 7 clientes, atrasos exactos (Sergio 0.15, Adrian 0.39, Carolina 0.12, Eladio 0.05; Maria Candelaria y Martha no pagaron el 02-dic). |
+| Daniel Ficachi | 49 | $208,000 | $179,703 | 30-nov: **$4,020**, solo Yazmin (atraso 12.18) — coincide con la comparativa del 01-dic. 02-dic: $25,578 (14.23%), 6 clientes con sus atrasos exactos. |
+| Virginia Sanchez | 50 | $212,000 | $152,877 | 01-dic: $15,102, 8 clientes (la comparativa dio $15,007: diferencia de $95, un pago de ese día). 02-dic: $20,712 (13.55%), 10 clientes con atrasos exactos (el mayor: Jose Luis Marquez Martinez, 20.0 pagos, saldo $5,500). |
+| Nathanael Candelario | 50 | $229,500 | $157,501 | 30-nov: $20,836 (13.23%), 7 clientes. 02-dic: $35,796 (22.73%), 12 clientes con atrasos exactos (Dalia 11.45, Maria de Rosario 8.05, Cynthia 0.05…). |
+| Jorge Borvonio | 40 | $164,000 | $111,450 | 02-dic: $18,115 (16.25%), 7 clientes con atrasos exactos (Manuela Guillen Cruz $6,875, atraso 11.0 — nunca ha pagado; Rosa Erika 2.38; Rocio 1.24). Con Benita ya corregida e importada (ver abajo). |
+| Rafaela Ficachi | 63 | $316,000 | $260,185 | 01-dic: $60,735, 22 clientes. 02-dic: **$64,605 (24.83%)**, 24 clientes, entre ellos Erick (2x15, atraso 4.0 exacto, saldo $5,040); Irving NO está en mora. Incluye a Alvaro Alor, crédito nuevo autorizado que no viene en la hoja (ver abajo); la hoja sola: 62 clientes, $306,000, $244,985. |
+| Luis Nicida | 68 | $316,000 | $299,945 | 30-nov, 01-dic y 02-dic dan lo mismo: **$35,680 (11.90%)**, 15 clientes con sus atrasos exactos en la app (Yessica Jimenez Cruz $12,160, atraso 1.0 — desembolso 25-nov, nunca ha pagado; Virginia Alfonso Cristobal 5.25; Martha Beatriz Santos Cruz 5.39; Diego Alcala, el único 2x15 en mora, ver su nota abajo). Incluye a Alicia Vidaña Magaña, crédito nuevo autorizado que no viene en la hoja (ver abajo); de la hoja se importaron 67 de 68 clientes (Yuli excluida por instrucción de Víctor): $313,000 y $295,820. |
+
+**Total importado: 391 clientes, $1,726,500 desembolsados, $1,369,806 de
+saldo por pagar.** Cada importador imprime su conciliación («CONCILIA con
+la hoja ✔») y una segunda corrida no duplica nada. Verificado además en
+una base fresca corriendo la ruta completa de arranque (seed + los 8
+importadores en orden): las 8 carteras concilian y los totales globales
+cuadran.
+
+Casos especiales documentados:
+
+- **Jennifer, fila 43 del Excel**: fila de ejemplo de Victor Manuel Ortiz
+  Valencia (ya es cliente en su fila normal); excluida del import.
+- **Mayra — Valentin Lara Pacheco**: desembolsado el 25-sep-2026, antes de
+  la primera columna de fechas; su historial previo no viene en la hoja. Se
+  importó con saldo exacto ($2,630) y faltantes exactos (15.94); su primer
+  pago según la regla es el lunes 28-sep-2026. Sus pagos previos al 14-oct
+  ($495) no están en el historial importado; el atraso se calcula desde el
+  saldo, así que su mora sale exacta de todos modos.
+- **Mayra — la propia asesora es clienta**: Mayra Isabel Antonio aparece
+  como cliente de su cartera ($3,000, desembolso 04-nov, saldo $990);
+  importada como cliente normal, es un dato válido de la hoja.
+- **Daniel — 5 clientes del 02-dic**: con 25 pagos faltantes y sin pagos;
+  su primer pago es el jueves 03-dic-2026.
+- **Virginia — crédito de $10,000**: Simon Pedro Dominguez Garcia, pago $550.
+- **Nathanael — montos no redondos**: $3,500 (pago $193) y dos de $4,500
+  (pago $248); se conservaron cuota y saldo exactos de la hoja.
+- **Jorge — fila en conflicto, RESUELTA**: Benita Imelda Garcia Lopez
+  (desembolso 02-dic-2026) venía con el pago mal capturado en la hoja:
+  $2,785 en vez de $275, y de ahí salían el capital $50,636.38 y el saldo
+  $69,625. Víctor confirmó el 2026-12-03 que su pago es $275: quedó
+  importada normal (monto $5,000, Diario, saldo inicial $6,875, 25 pagos
+  faltantes, primer pago 03-dic; no está en mora). La corrección vive en
+  la tabla `CORRECCIONES` del extractor, documentada como confirmada por
+  Víctor (el extractor también soporta `excluir=` para filas que queden
+  en conflicto en el futuro).
+- **Jorge — desembolsos antes de las columnas**: Rocio Martinez Landa
+  (28-ago, saldo $205) y Rosa Erika Perez Pareds (24-sep, saldo $655),
+  mismo tratamiento que Valentin: saldo exacto, historial previo fuera de
+  la hoja ($2,220 y $2,200 pagados antes del 07-oct, no importados como
+  pagos); su atraso sale exacto desde el saldo (1.24 y 2.38).
+- **Nathanael reenviado**: Víctor reenvió `cartera_nata.xlsx` como
+  corregido pero el archivo llegó idéntico (mismo doble bloque); se
+  mantuvo el import solo con el bloque A, verificado.
+- **Rafaela — Dora Simota, cuota fuera de fórmula (señalado a
+  Víctor)**: su cuota de hoja ($1,240) no sale de la fórmula Semanal
+  para $8,000 ($1,520), pero su fila es internamente consistente con
+  esa cuota (saldo $4,960 = 4 faltantes × $1,240; pagos suman $7,440;
+  total implícito $12,400). Se importó como Semanal conservando cuota
+  y saldo exactos de la hoja, como las cuotas redondeadas de
+  Nathanael. En la app su atraso al 02-dic es 2.19 (la app calcula los
+  hechos sobre el total exacto monto × 1.52 = $12,160); con el total
+  implícito de su hoja sería 2.0. Está en mora con cualquiera de los
+  dos cálculos y la mora total de la cartera no cambia.
+- **Rafaela — Irving Alberto Ortiz Vazquez**: su «NO DE PAGOS» viene
+  como `#VALUE!` en la hoja; sus faltantes se calcularon como
+  saldo ÷ cuota = 8. Es 2x15 (lunes y viernes) junto con Erick; no
+  está en mora (al 02-dic va adelantado: 7 pagos hechos contra 6
+  programados, porque pagó también el 16-nov que la app cuenta como
+  festivo sin cobro).
+- **Rafaela — Alvaro Alor (crédito nuevo, NO viene en el Excel)**:
+  autorizado por Víctor el 2026-12-03. Semanal con día viernes, monto
+  $10,000, desembolso 2026-12-02: saldo $15,200, 8 pagos de $1,900,
+  primer pago el viernes 2026-12-04, sin pagos registrados y sin mora.
+  Vive en la lista `EXTRA_AUTORIZADO` del extractor para que el
+  import sea reproducible.
+- **Luis — tasa preferencial 44% (confirmada por Víctor, NO es un
+  error)**: 7 créditos Semanal de Luis vienen con interés del 44%
+  (cuota = monto × 1.44 ÷ 8; sus filas reconcilian exacto con ese
+  factor): Patricia Feria Gomez ($10,000, cuota $1,800), Eva
+  Morrugares Dolores ($3,000, $540), Leticia Hernandez Perez
+  ($7,000, $1,260), Isabel Hernandez Torres ($10,000, $1,800),
+  Minerva Sanchez Molina ($10,000, $1,800), Danilo Cruz Martinez
+  ($2,000, $360) y Mary Carmen Villa Paredes ($15,000, $2,700).
+  Víctor confirmó el 2026-12-03 que son **tasas preferenciales**
+  válidas de esos créditos. Se importaron con su factor 1.44
+  guardado por crédito (`clients.factor` / `disbursements.factor`),
+  y ninguno de los 7 está en mora.
+- **Luis — Yuli Hanel Luria Cruz NO se importó**: en la hoja ya
+  terminó (saldo $0, sus 8 pagos completos) y Víctor instruyó el
+  2026-12-03 no importarla en absoluto, ni como terminada. Vive en
+  la lista `EXCLUIR` del extractor; por ella la hoja cuenta 68
+  clientes y el import 67 (su monto era $3,000; el saldo no cambia).
+- **Luis — Norma Bautista Melendez, diferencia de $100**: sus pagos
+  de la hoja suman $100 MÁS que (total del crédito − saldo). Se
+  importó con el saldo exacto de la hoja ($950) y sus pagos tal
+  cual; la diferencia queda tolerada y documentada en el extractor
+  (`DIFERENCIA_TOLERADA`). Su atraso (1.67) sale del saldo, así que
+  su mora es exacta.
+- **Luis — Diego Alcala y el festivo 16-nov**: su hoja SÍ trae el
+  lunes 16-nov-2026 como día de cobro (con un 0 registrado), así
+  que contando los días de su hoja su atraso al 02-dic es 4.37. En
+  la app ese día es festivo sin cobro para todos y no corre como
+  programado: su atraso en la app es 3.37 (mismo fenómeno que
+  Irving en Rafaela, al revés). Está en mora con cualquiera de los
+  dos conteos y la mora total de la cartera no cambia ($35,680).
+- **Luis — Alicia Vidaña Magaña (crédito nuevo, NO viene en el
+  Excel)**: autorizada por Víctor el 2026-12-03 (la mandó en una
+  captura). Diario (25 pagos lun–vie, 37.5%), monto $3,000,
+  desembolso 2026-12-02: saldo $4,125, 25 pagos de $165, primer
+  pago el jueves 2026-12-03 (confirmado por la app), sin pagos y
+  sin mora. Vive en la lista `EXTRA_AUTORIZADO` del extractor
+  para que el import sea reproducible.
+- **Corrección en `src/util.js` (primer pago)**: la búsqueda del
+  primer día de pago miraba solo 10 días tras el desembolso; un
+  Semanal cuyo único día cae en festivo esa primera semana (Dora:
+  desembolso mié 09-sep-2026, su día es miércoles y el mié 16-sep es
+  festivo) tiene su primer pago 14 días después y quedaba fuera de la
+  ventana, así que nunca entraba en mora. La ventana subió a 21 días;
+  para Diario el primer pago se encuentra en ≤ 4 días, así que las 6
+  carteras ya importadas dan idénticas cifras de mora (reverificado).
+- **Nota de capital (Jennifer)**: la app reparte el capital del saldo como
+  saldo ÷ 1.375 por cliente y da $91,963.64 contra $91,963.67 de la hoja
+  (la hoja guarda centavos fraccionarios por cliente): diferencia de $0.03
+  por redondeo, solo en el desglose capital/interés; el saldo cuadra exacto.
+
+## Pruebas locales realizadas
+
+- **Tipos de crédito** (base temporal, clientes de $3,000 creados desde la
+  app): Diario → saldo $4,125, pago $165, 25 pagos; Semanal (día jueves) →
+  $4,560, $570, 8; 2x15 (lunes y jueves) → $4,725, $315, 15. Tras registrar
+  un pago completo de cada uno: saldos $3,960 / $3,990 / $4,410 y pagos
+  restantes 24 / 7 / 14. Un Semanal de lunes quedó intacto en jueves.
+- **Inclusión por día** (`statsCartera`): jueves 03-dic-2026 → a visitar 3
+  (Diario, Semanal-jueves, 2x15); viernes 04-dic → solo Diario (esperado
+  $165); sábado 05-dic → nadie ($0); lunes 07-dic → Diario + Semanal-lunes +
+  2x15 (esperado $1,050). (El esperado del mismo día del alta es $0 porque,
+  quien desembolsa hoy no debe pago hoy.)
+- **Imports**: las 8 carteras concilian contra sus hojas y la mora de cada
+  una reproduce las cifras verificadas (tabla de arriba), incluyendo dos
+  coincidencias exactas con las comparativas de Víctor (Mayra 01-dic
+  $2,630; Daniel 30-nov $4,020). Rafaela verificado con la regla de la
+  propia app sobre la base importada: mora 01-dic $60,735 (22 clientes)
+  y 02-dic $64,605 (24 clientes, 24.83%), Erick con atraso exacto 4.0,
+  Irving fuera de mora y Alvaro con primer pago el 2026-12-04. Luis
+  verificado igual: mora $35,680 con los mismos 15 clientes y sus
+  atrasos exactos al 30-nov, 01-dic y 02-dic (solo difiere el atraso
+  individual de Diego por el festivo 16-nov, ver su nota), los 7 de
+  tasa preferencial con su factor 1.44 guardado, Yuli ausente y Alicia
+  con primer pago el 2026-12-03 y sin mora.
+- **Vistas en vivo** (servidor local con la base de las 5 carteras): login
+  de la maestra, vista «Clientes en mora» de Virginia ($20,712, 13.5%,
+  «20 pagos de atraso») y de Jennifer ($1,785, atrasos 1.85 y 0.27), estado
+  de cuenta de Jose Luis Marquez Martinez («Requiere atención · 20 pagos de
+  atraso acumulado») y su PDF generado sin errores.
+- Bug corregido en el camino: el INSERT de altas traía 18 columnas y 17
+  parámetros (500 al dar de alta); quedó en 18.
+
+## Publicación (autorizada por Víctor el 2026-12-03)
+
+Estado: **pendiente de un paso que solo Víctor puede hacer en GitHub**.
+
+- El token de API guardado para GitHub es de grano fino y está limitado
+  al repositorio anterior: la API respondió 403 al intentar crear el
+  repositorio nuevo («Resource not accessible by personal access
+  token») y el token solo ve ese otro repositorio, así que tampoco
+  podría subir el código a uno nuevo.
+- **Paso para Víctor** (con su sesión de github.com): (1) crear el
+  repositorio vacío y público `Crecimiento-Futuro` en su cuenta
+  `RedValor`; (2) en Settings → Developer settings → Fine-grained
+  tokens, agregar ese repositorio al token existente (o crear uno
+  nuevo) con permiso de Contents: Read and write.
+- En cuanto el repositorio exista y el token lo cubra, la subida es por
+  API con el script ya preparado
+  (`custom-connectors/custom.github/bin/gh_cf.py push RedValor
+  Crecimiento-Futuro ~/workspace/crecimiento-futuro-deploy`), igual que
+  se hizo antes pero con mensaje y contenido solo de Crecimiento
+  Futuro.
+- Después, en Render (panel web): crear el servicio desde el Blueprint
+  del repositorio nuevo. El `render.yaml` ya define el servicio
+  `crecimiento-futuro` (plan Starter, ~$7.25 USD/mes), su disco
+  `crecimiento-futuro-data`, la base aparte
+  (`/var/data/crecimientofuturo.db`) y `SESSION_SECRET` con
+  `generateValue: true` (Render lo genera solo). Si la GitHub App de
+  Render pide autorizar el repositorio nuevo, ese clic también es de
+  Víctor.
+- URL final del servicio: **aún no existe** (se anota aquí al crearse;
+  sería `https://crecimiento-futuro.onrender.com` si el nombre está
+  libre).
+- Al quedar en vivo: verificar que la cuenta maestra ve las 8 carteras
+  con 391 clientes y los saldos de la tabla de conciliación, que cada
+  asesor solo ve su cartera, y que cada asesor cambie su contraseña
+  temporal al entrar.

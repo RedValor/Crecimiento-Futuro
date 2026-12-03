@@ -1,0 +1,868 @@
+:root {
+  --navy: #0d2b52;
+  --navy2: #17457e;
+  --vino: #7a1e2c;
+  --vino-dark: #571222;
+  --vino-tint: #f9ecee;
+  --bg: #f2f5f9;
+  --card: #ffffff;
+  --text: #16202e;
+  --muted: #5a6572;
+  --ok: #177245;
+  --bad: #b3261e;
+  --warn: #9a6a00;
+  --border: #d7dee8;
+}
+* { box-sizing: border-box; }
+/* Nada debe desbordar de lado: la página y las pantallas completas quedan
+   fijas al ancho del celular, sin desplazamiento horizontal ni espacios
+   laterales (bug del video de Víctor, 2026-12-01). Se usa «clip» y no
+   «hidden» para no romper el encabezado pegajoso (position: sticky). */
+html, body { overflow-x: clip; max-width: 100%; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--navy2); }
+.container { max-width: 880px; margin: 0 auto; padding: 16px 14px 48px; }
+h1 { font-size: 1.45rem; margin: 10px 0 6px; color: var(--navy); }
+h2 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--navy); }
+h3 { font-size: 1.02rem; margin: 12px 0 6px; }
+.muted { color: var(--muted); font-size: .92rem; }
+.center { text-align: center; }
+
+/* Barra superior */
+.topbar { background: linear-gradient(135deg, var(--vino-dark), var(--vino)); color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 12px rgba(13, 43, 82, .28); }
+.brand { display: flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem; }
+.brand-logo { height: 34px; width: auto; background: #fff; border-radius: 4px; padding: 2px; }
+/* Botones superiores: píldoras con ícono sobre el azul marino. En el celular
+   forman una fila que se desliza de lado en vez de amontonarse en dos
+   renglones de texto. */
+.topnav { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; margin-left: auto; overflow-x: auto; max-width: 100%; padding: 2px 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.topnav::-webkit-scrollbar { display: none; }
+.topnav form.inline { display: contents; }
+.topnav .nav-pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .28); color: #fff; font-weight: 600; font-size: .92rem; font-family: inherit; white-space: nowrap; text-decoration: none; cursor: pointer; transition: transform .08s ease, background .15s ease; }
+.topnav .nav-pill:active { transform: scale(.96); background: rgba(255, 255, 255, .25); }
+.topnav .nav-pill.activa { background: #fff; color: var(--navy); border-color: #fff; }
+.topnav .nav-pill.salir { background: rgba(179, 38, 30, .5); border-color: rgba(255, 255, 255, .3); }
+@media (max-width: 720px) {
+  .topnav { order: 3; flex-basis: 100%; margin-left: 0; }
+}
+.inline { display: inline; }
+
+/* Tarjetas y botones */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin: 12px 0; box-shadow: 0 1px 3px rgba(13,43,82,.06); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.portfolio-card { text-decoration: none; color: var(--text); display: block; }
+.big-num { font-size: 1.7rem; font-weight: 800; color: var(--navy); }
+.stats-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.stat span { display: block; color: var(--muted); font-size: .85rem; }
+.stat b { font-size: 1.25rem; color: var(--navy); }
+.stat small { display: block; color: var(--muted); font-size: .82rem; margin-top: 2px; }
+
+/* Mora por saldo (indicador por cartera: saldo total de los «No dio pago») */
+.card.stat.mora-on { border-color: #efc3c0; background: #fdf4f3; }
+.mora-on b { color: var(--bad); }
+.mora-on small { color: var(--bad); }
+.mora-line { font-size: .92rem; color: var(--muted); margin: 4px 0 2px; }
+.mora-line.alerta { color: var(--bad); font-weight: 700; }
+.global-card { border: 2px solid var(--navy); }
+.btn { display: inline-block; background: #e8eef6; color: var(--navy); border: 1px solid var(--border); border-radius: 9px; padding: 8px 13px; font-size: .95rem; cursor: pointer; text-decoration: none; }
+.btn:hover { background: #dbe6f4; }
+.btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+.btn.warn { background: #fdf0d3; color: var(--warn); border-color: #e8d48a; }
+.btn.danger { background: #fbe9e7; color: var(--bad); border-color: #efc3c0; }
+.btn.small { padding: 5px 9px; font-size: .86rem; }
+.btn.big { width: 100%; padding: 12px; font-size: 1.05rem; }
+.actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+
+/* Formularios */
+label { display: block; margin: 10px 0; font-size: .95rem; }
+input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; margin-top: 4px; background: #fff; color: var(--text); }
+input[type="checkbox"] { width: auto; margin-right: 6px; }
+.checks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0; }
+.check { display: inline-flex; align-items: center; margin: 4px 0; }
+.search-form { display: flex; gap: 8px; margin: 14px 0; }
+.search-form input { flex: 1; }
+.flash { border-radius: 9px; padding: 10px 12px; margin: 12px 0; font-size: .95rem; }
+.flash.ok { background: #e2f3e8; color: var(--ok); border: 1px solid #bfe3cc; }
+.flash.error { background: #fbe9e7; color: var(--bad); border: 1px solid #efc3c0; }
+
+/* Clientes */
+.client-card { padding: 12px 14px; }
+.client-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.client-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: .9rem; margin: 6px 0; }
+.client-meta b { color: var(--text); }
+.pay-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.pay-form input { flex: 1; min-width: 130px; width: auto; margin-top: 0; }
+/* Los radios, checkboxes y campos ocultos NO son campos de texto: si
+   heredan el flex/min-width de arriba, la fila de «Tipo de pago» se hace
+   más ancha que la pantalla, la píldora de Transferencia queda cortada
+   fuera y toda la hoja se puede arrastrar de lado (bug del video). */
+.pay-form input[type="radio"], .pay-form input[type="checkbox"], .pay-form input[type="hidden"] { flex: none; min-width: 0; width: auto; }
+.pay-form > *, .condonar-form > * { min-width: 0; max-width: 100%; }
+.client-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: flex-start; }
+.inline-details { display: inline-block; }
+.inline-details summary { list-style: none; cursor: pointer; }
+.inline-details summary::-webkit-details-marker { display: none; }
+.subform { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 8px; min-width: 260px; }
+.chip { font-size: .8rem; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+.chip.ok { background: #e2f3e8; color: var(--ok); }
+.chip.bad { background: #fbe9e7; color: var(--bad); }
+.chip.warn { background: #fdf0d3; color: var(--warn); }
+.chip.neutral { background: #e8eef6; color: var(--muted); }
+.done { opacity: .75; }
+
+.plain-list { margin: 6px 0; padding-left: 18px; }
+.plain-list li { margin: 3px 0; }
+.progress { background: #e2e8f2; border-radius: 999px; height: 14px; overflow: hidden; margin: 10px 0; }
+.progress > div, .progress .fill { background: linear-gradient(90deg, var(--vino), var(--navy2)); height: 100%; border-radius: 999px; transition: width 1s cubic-bezier(.22,.8,.32,1); }
+.progress.big { height: 22px; }
+.progress.mini { height: 10px; margin: 8px 0 4px; }
+
+/* Avance del día interactivo */
+.day-progress { border: 2px solid var(--navy2); }
+.dp-top { display: flex; align-items: baseline; justify-content: space-between; }
+.dp-label { font-weight: 700; color: var(--navy); font-size: 1.05rem; }
+.dp-pct { font-size: 1.9rem; font-weight: 800; color: var(--navy2); line-height: 1; }
+.motivador { font-weight: 600; color: var(--navy2); margin: 6px 0 2px; min-height: 1.2em; }
+.dp-linea { margin: 8px 0 0; color: var(--muted); font-size: .95rem; }
+.dp-linea b { color: var(--navy); }
+.celebra { background: linear-gradient(90deg, #e2f3e8, #fdf6d8); border: 1px solid #bfe3cc; color: var(--ok); border-radius: 12px; padding: 12px 14px; margin: 12px 0; font-size: 1rem; animation: celebra-pop .55s cubic-bezier(.2,1.6,.4,1) both; }
+.caja-cerrada-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border: 1px solid #f0d9a8; background: #fdf6d8; margin: 12px 0; }
+.caja-cerrada-aviso form { margin-left: auto; }
+@keyframes celebra-pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.flash-once { animation: flash-card 1.1s ease; }
+@keyframes flash-card { 0% { box-shadow: 0 0 0 3px #2f9e63; } 100% { box-shadow: 0 1px 3px rgba(13,43,82,.06); } }
+
+/* Transiciones y botones más táctiles */
+.card { transition: box-shadow .25s ease, transform .25s ease; }
+a.portfolio-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(13,43,82,.13); }
+.btn { transition: background .2s ease, transform .08s ease; }
+.btn:active { transform: scale(.96); }
+.btn:disabled { opacity: .55; pointer-events: none; }
+.pay-form .btn { padding: 10px 14px; font-size: .95rem; }
+.pay-form .btn.primary { padding: 10px 16px; }
+
+/* Avisos flotantes (toast) */
+#toast-wrap { position: fixed; left: 0; right: 0; bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 60; pointer-events: none; padding: 0 14px; }
+.toast { background: var(--ok); color: #fff; font-weight: 600; padding: 12px 18px; border-radius: 999px; box-shadow: 0 8px 22px rgba(0,0,0,.25); opacity: 0; transform: translateY(16px) scale(.96); transition: opacity .3s ease, transform .3s cubic-bezier(.2,1.4,.4,1); max-width: 94vw; text-align: center; }
+.toast.error { background: var(--bad); }
+.toast.show { opacity: 1; transform: translateY(0) scale(1); }
+
+/* Confeti de celebración */
+.confeti-wrap { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 70; }
+.confeti-wrap span { position: absolute; top: -14px; width: 9px; height: 14px; opacity: .95; animation-name: confeti-fall; animation-timing-function: ease-in; animation-fill-mode: forwards; }
+@keyframes confeti-fall { to { transform: translateY(105vh) rotate(620deg); opacity: .35; } }
+
+/* Clientes por semana */
+.tabla-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tabla { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.tabla th, .tabla td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.tabla th { color: var(--navy); font-size: .88rem; }
+.tabla .num, .tabla th.num { text-align: right; }
+.diff { font-weight: 700; white-space: nowrap; }
+.diff.up { color: var(--ok); }
+.diff.down { color: var(--bad); }
+.diff.same, .diff.none { color: var(--muted); }
+.week-now { border: 2px solid var(--navy2); }
+.statement-head { display: flex; gap: 14px; align-items: center; }
+.statement-logo { height: 58px; width: auto; }
+
+/* Login */
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: linear-gradient(180deg, var(--vino-dark), var(--vino)); }
+.login-card { max-width: 380px; width: 100%; text-align: center; }
+.login-logo { height: 84px; width: auto; }
+.login-card h1 { margin-bottom: 0; }
+.login-card label { text-align: left; }
+
+details.card summary { cursor: pointer; }
+@media (max-width: 520px) {
+  .pay-form input { min-width: 110px; }
+  .big-num { font-size: 1.45rem; }
+}
+
+/* ===== Lista de clientes en tarjetas (diseño tipo referencia, azul marino y blanco) ===== */
+.sticky-tools { position: sticky; top: var(--topbar-h, 57px); background: var(--bg); z-index: 6; padding: 10px 0 8px; margin: 4px 0 2px; }
+/* En el celular el encabezado lleva la fila de botones píldora: es más alto. */
+@media (max-width: 720px) { .sticky-tools { top: 104px; } }
+.cc-search input { width: 100%; padding: 11px 14px; border-radius: 999px; border: 1px solid var(--border); font-size: 1rem; background: #fff; margin-top: 0; box-shadow: 0 1px 3px rgba(13,43,82,.06); }
+.chips-row { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.chips-row::-webkit-scrollbar { display: none; }
+.fchip { flex: 0 0 auto; border: 1.5px solid var(--border); background: #fff; color: var(--muted); border-radius: 999px; padding: 7px 14px; font-size: .92rem; font-weight: 600; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.fchip b { font-weight: 800; }
+.fchip.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+.client-card.cc { padding: 16px; border-left: 5px solid var(--navy2); }
+.cc-head { display: flex; gap: 12px; align-items: flex-start; }
+.cc-main { flex: 1; min-width: 0; }
+.cc-name { font-size: 1.18rem; font-weight: 800; color: var(--text); line-height: 1.25; }
+.cc-addr { color: var(--muted); font-size: .93rem; margin-top: 3px; display: flex; align-items: center; gap: 4px; }
+.cc-addr .pin { color: var(--navy2); flex-shrink: 0; }
+.cc-fecha { color: var(--muted); font-size: .88rem; margin-top: 2px; }
+.cc-badge { display: inline-block; margin-top: 6px; background: var(--navy); color: #fff; font-size: .8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.cc-avatar { width: 62px; height: 62px; border-radius: 14px; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 800; letter-spacing: .5px; flex-shrink: 0; }
+.cc-avatar.foto { padding: 0; overflow: hidden; background: #dbe4f0; }
+.cc-avatar.foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dir-foto { width: 40px; height: 40px; border-radius: 9px; object-fit: cover; vertical-align: middle; margin-right: 6px; }
+.foto-flex { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.foto-actual { width: 110px; height: 110px; border-radius: 14px; object-fit: cover; flex-shrink: 0; }
+.foto-actual.foto-vacia { background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; }
+.foto-acciones { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.foto-preview { max-width: 110px; border-radius: 12px; display: block; margin: 8px 0; }
+.cc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.cc-label { font-size: .78rem; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.cc-amount { font-size: 1.4rem; font-weight: 800; margin: 2px 0; color: var(--text); }
+.cc-amount.navy { color: var(--navy); }
+.cc-sub { color: var(--muted); font-size: .88rem; }
+.cc-progress { height: 9px; margin: 12px 0 6px; }
+.cc-progress-txt { margin: 0 0 4px; font-size: .93rem; color: var(--muted); }
+.cc-progress-txt b { color: var(--text); }
+.cc-status { margin-top: 12px; text-align: center; font-weight: 700; padding: 11px 10px; border-radius: 9px; font-size: 1rem; }
+.cc-status.pagado { background: var(--ok); color: #fff; }
+.cc-status.nopago { background: #fbe9e7; color: var(--bad); }
+.cc-status.desembolso { background: var(--navy); color: #fff; }
+.cc-status.pendiente { background: #fff4d6; color: #7a5b00; border: 1px dashed #d9a400; }
+.cc-status.condonada { background: #2a7f8f; color: #fff; }
+.cc-leyenda { margin: 8px 0 0; text-align: center; font-size: .85rem; color: var(--muted); }
+.cc-cond-nota { margin-top: 8px; text-align: center; font-size: .88rem; font-weight: 600; color: #2a7f8f; }
+.cc-adelanto-nota { margin-top: 8px; text-align: center; font-size: .88rem; font-weight: 600; color: #c56f00; }
+.cc-status.adelanto { background: #e8862e; color: #fff; }
+.btn.adelanto { background: #e8862e; color: #fff; border-color: #d97a00; }
+.btn.adelanto:hover { background: #d97a00; }
+.btn.nopago { background: var(--bad); color: #fff; border-color: var(--bad); }
+.btn.nopago:hover { background: #8f1d17; border-color: #8f1d17; }
+.sheet-view-opciones form > .btn.big { margin-top: 4px; }
+.adelanto-titulo { color: #c56f00; }
+.dband.adel { background: #fdf0e0; color: #a35b00; }
+/* Barra del modo sin conexión: avisa registros guardados por enviar. */
+.offline-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 1200; background: #263238; color: #fff; border: none; border-radius: 999px; padding: 11px 18px; font-size: .95rem; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.35); max-width: 92vw; text-align: center; cursor: pointer; }
+/* Selector de forma de pago (efectivo / transferencia) en la hoja del cliente. */
+.sheet-metodo { display: flex; gap: 8px; margin-top: 10px; max-width: 100%; }
+.sheet-metodo label { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; border: 1.5px solid var(--border, #ccd4dd); border-radius: 10px; font-weight: 600; cursor: pointer; background: var(--card, #fff); }
+.sheet-metodo label input { flex: none; min-width: 0; width: auto; margin: 0; }
+.sheet-metodo label:has(input:checked) { border-color: var(--navy); background: #eaf1f9; }
+.sheet-metodo input { accent-color: var(--navy); }
+/* Campo de descripción opcional del pago en la hoja del cliente. */
+.sheet-desc { margin-top: 8px; }
+.sheet-desc input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border, #ccd4dd); border-radius: 10px; font-size: 1rem; background: var(--card, #fff); color: var(--text, #111); }
+/* Nota con la descripción del pago en las listas del Corte y el Resumen. */
+.pago-desc { font-size: .88rem; color: var(--muted, #5a6572); margin-top: 2px; }
+/* Tira de desglose por forma de pago en el tablero de la cartera. */
+.formas-strip { background: var(--card, #fff); border: 1px solid var(--border, #e0e5ec); border-radius: 12px; padding: 10px 14px; margin: 12px 0; font-size: .98rem; }
+.formas-sep { color: var(--muted, #5a6572); margin: 0 4px; }
+/* Estado de cuenta estilo «Lista de Pagos»: tarjeta resumen. */
+.venta-card { padding: 20px; }
+.venta-top { display: flex; justify-content: space-between; align-items: center; }
+.venta-tag { color: var(--navy); font-weight: 700; letter-spacing: .06em; font-size: .82rem; }
+.venta-saldo-label { color: var(--muted, #5a6572); font-weight: 700; letter-spacing: .06em; font-size: .82rem; }
+.venta-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-top: 4px; }
+.venta-nombre { font-size: 1.45rem; font-weight: 800; line-height: 1.15; }
+.venta-saldo { font-size: 1.45rem; font-weight: 800; white-space: nowrap; }
+.venta-progress { margin: 14px 0 16px; height: 10px; }
+.progress .fill.verde { background: var(--ok); }
+.venta-boxes { display: flex; gap: 12px; }
+.venta-box { flex: 1; background: #f1f4f8; border-radius: 12px; padding: 12px 14px; }
+.venta-box span { display: block; color: var(--muted, #5a6572); font-size: .8rem; font-weight: 700; letter-spacing: .05em; }
+.venta-box b { font-size: 1.25rem; }
+.verde-txt { color: var(--ok); }
+.venta-row { display: flex; justify-content: space-between; gap: 12px; padding: 11px 2px; border-top: 1px solid #eef1f5; font-size: 1rem; }
+.venta-row span { color: var(--muted, #5a6572); }
+.sem-chip { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: .95rem; }
+.sem-chip .sem-dot { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+.sem-chip.bueno { background: #e5f4e8; color: #1d7a38; }
+.sem-chip.obs { background: #fdf3d7; color: #8a6400; }
+.sem-chip.atencion { background: #fdecea; color: #b3261e; }
+.venta-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+/* Historial en línea de tiempo (estado de cuenta). */
+.hist-head { display: flex; justify-content: space-between; align-items: center; margin: 22px 0 6px; }
+.hist-head h2 { margin: 0; }
+.hist-count { background: var(--navy); color: #fff; font-weight: 700; border-radius: 999px; min-width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; }
+.timeline { position: relative; padding: 8px 0 4px; }
+.timeline::before { content: ''; position: absolute; left: 27px; top: 12px; bottom: 12px; width: 2px; background: #d8dfe8; }
+.tl-item { position: relative; display: flex; gap: 14px; margin-bottom: 14px; }
+.tl-node { flex: none; width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.45rem; color: #fff; z-index: 1; }
+.tl-node.pago { background: var(--ok); }
+.tl-node.nopago { background: #c62828; font-weight: 800; }
+.tl-node.desembolso { background: var(--navy); font-weight: 800; }
+.tl-card { flex: 1; background: var(--card, #fff); border: 1px solid var(--border, #e0e5ec); border-radius: 14px; padding: 13px 15px; min-width: 0; }
+.tl-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tl-monto { color: var(--ok); font-weight: 800; font-size: 1.15rem; }
+.tl-monto.navy { color: var(--navy); }
+.tl-sub { color: var(--muted, #5a6572); margin-top: 3px; font-size: .95rem; }
+.tl-div { border-top: 1px solid #eef1f5; margin: 10px 0; }
+.tl-nopago-txt { color: #c62828; }
+/* Animación de confirmación al registrar: palomita verde (pago), equis roja
+   (no dio pago) o reloj ámbar (guardado sin conexión). El trazo se dibuja
+   solo en el centro de la pantalla y se desvanece. */
+.anim-overlay { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; pointer-events: none; background: rgba(13, 43, 82, .16); transition: opacity .3s ease; }
+.anim-overlay.saliendo { opacity: 0; }
+.anim-svg { width: 118px; height: 118px; filter: drop-shadow(0 10px 24px rgba(0,0,0,.25)); }
+.anim-fondo { fill: #fff; transform-box: fill-box; transform-origin: center; animation: animZoom .35s cubic-bezier(.2,1.4,.4,1) both; }
+.anim-circ { fill: none; stroke-width: 3; stroke-dasharray: 151; stroke-dashoffset: 151; animation: animTrazo .5s .1s ease forwards; }
+.anim-marca { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: animTrazo .35s .5s ease forwards; }
+.anim-overlay.pago .anim-circ, .anim-overlay.pago .anim-marca { stroke: var(--ok); }
+.anim-overlay.nopago .anim-circ, .anim-overlay.nopago .anim-marca { stroke: var(--bad); }
+.anim-overlay.guardado .anim-circ, .anim-overlay.guardado .anim-marca { stroke: #d9a400; }
+.anim-overlay.nopago .anim-marca.m2 { animation-delay: .68s; }
+@keyframes animTrazo { to { stroke-dashoffset: 0; } }
+@keyframes animZoom { from { transform: scale(0); } to { transform: scale(1); } }
+/* Entrada con movimiento de las vistas: las tarjetas suben con un fundido y
+   la barra de avance del estado de cuenta se llena al abrir. */
+@keyframes fundidoSubir { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.entra { animation: fundidoSubir .45s ease both; }
+.venta-card, .portfolio-card, .stat, .day-progress { animation: fundidoSubir .45s ease both; }
+.venta-progress .fill { transform-origin: left center; animation: llenarBarra 1s .15s ease-out both; }
+@keyframes llenarBarra { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .entra, .venta-card, .portfolio-card, .stat, .day-progress, .venta-progress .fill, .anim-fondo { animation: none !important; }
+  .anim-circ, .anim-marca { animation: none !important; stroke-dashoffset: 0; }
+  .anillo-arco { animation: none !important; }
+}
+/* Resumen general: círculos de visitas y recaudo del día por cartera. */
+.rg-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; }
+.rg-ring-card { border: 1px solid var(--border, #dde4ec); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.rg-ring-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rg-estado { font-size: .78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #eef3f9; color: var(--navy); white-space: nowrap; }
+.rg-estado.cerrado { background: #e2f2e7; color: var(--ok); }
+.anillo-item { display: flex; align-items: center; gap: 12px; }
+.anillo { width: 62px; height: 62px; flex: none; }
+.anillo-fondo { fill: none; stroke: #e6ecf3; stroke-width: 7; }
+.anillo-arco { fill: none; stroke-width: 7; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; animation: anilloGiro 1s ease-out both; }
+@keyframes anilloGiro { from { stroke-dashoffset: 163.4; } }
+.anillo-pct { font-size: 14px; font-weight: 800; fill: var(--navy); }
+.anillo-info b { display: block; font-size: .98rem; }
+.anillo-info span { color: var(--muted, #5a6b7f); font-size: .88rem; }
+/* Círculos en las tarjetas de cartera del inicio: dos columnas compactas,
+   con el círculo arriba y el texto centrado abajo. */
+.card-rings { display: flex; gap: 10px; margin-top: 12px; }
+.card-rings .anillo-item { flex: 1; flex-direction: column; text-align: center; gap: 6px; min-width: 0; }
+.card-rings .anillo { width: 56px; height: 56px; }
+/* Apartado de desembolsos del día en la cartera y filtro «Nuevos». */
+.desembolso-row { padding: 9px 0; border-bottom: 1px solid var(--border, #dde4ec); }
+.desembolso-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.desembolso-tag { font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eaf1f9; color: var(--navy); }
+.desembolso-monto { margin-left: auto; color: var(--navy); }
+.desembolso-total { margin: 10px 0 0; text-align: right; }
+.fchip.nuevo { color: var(--ok); }
+.fchip.nuevo.active { background: var(--ok); border-color: var(--ok); color: #fff; }
+.fchip.cond { color: #2a7f8f; }
+.fchip.cond.active { background: #2a7f8f; border-color: #2a7f8f; color: #fff; }
+.fchip.adelanto { color: #c56f00; }
+.fchip.adelanto.active { background: #e8862e; border-color: #e8862e; color: #fff; }
+/* Halo difuminado por apartado (pedido de Víctor, 2026-12-03; reforzado
+   dos veces el mismo día a su petición hasta el nivel final: «que el
+   color sea un poco más fuerte, así como el de las luces ambientales
+   de los carros»): con el filtro «Pagaron», «No pagaron»,
+   «Condonaciones» o «Adelantos» activo, cada tarjeta de la lista lleva
+   un resplandor exterior tipo luz ambiental/underglow del color de su
+   categoría, en una versión un poco más viva del mismo tono: sombra
+   principal de 18px con alfa ~.62–.68 que marca el contorno, una capa
+   exterior amplia de 50px con alfa ~.33–.38 que derrama la luz
+   alrededor del recuadro, y el borde del tono casi pleno. Los bordes
+   del halo siempre van difuminados (puro box-shadow, sin líneas
+   duras). La clase glow-* la pone app.js en #lista-clientes según el
+   filtro activo; en «Todos», «Sin registrar», «Nuevos» y «Críticos»
+   no hay halo. Es solo box-shadow (no ocupa layout): no mueve
+   tamaños ni provoca desborde horizontal. */
+.client-card { transition: box-shadow .25s ease, border-color .25s ease; }
+#lista-clientes.glow-pagado .client-card { border-color: rgba(17, 156, 84, .90); box-shadow: 0 0 18px rgba(17, 156, 84, .65), 0 0 50px rgba(17, 156, 84, .35), 0 1px 3px rgba(13, 43, 82, .06); }
+#lista-clientes.glow-nopago .client-card { border-color: rgba(214, 40, 32, .88); box-shadow: 0 0 18px rgba(214, 40, 32, .62), 0 0 50px rgba(214, 40, 32, .33), 0 1px 3px rgba(13, 43, 82, .06); }
+#lista-clientes.glow-cond .client-card { border-color: rgba(24, 152, 172, .90); box-shadow: 0 0 18px rgba(24, 152, 172, .65), 0 0 50px rgba(24, 152, 172, .35), 0 1px 3px rgba(13, 43, 82, .06); }
+#lista-clientes.glow-adelanto .client-card { border-color: rgba(243, 128, 20, .92); box-shadow: 0 0 18px rgba(243, 128, 20, .68), 0 0 50px rgba(243, 128, 20, .38), 0 1px 3px rgba(13, 43, 82, .06); }
+/* Movimientos de caja: renglones de ingresos (+) y egresos (−) con el
+   saldo acumulado a la derecha. */
+.mov-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border, #dde4ec); }
+.mov-row:last-child { border-bottom: 0; }
+.mov-signo { flex: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 1.05rem; }
+.mov-signo.ingreso { background: var(--ok); }
+.mov-signo.egreso { background: var(--bad); }
+.mov-main { flex: 1; min-width: 0; }
+.mov-monto { font-weight: 800; white-space: nowrap; }
+.mov-monto.ingreso { color: var(--ok); }
+.mov-monto.egreso { color: var(--bad); }
+.mov-saldo { color: var(--muted, #5a6b7f); font-size: .85rem; white-space: nowrap; padding-top: 3px; }
+@media (max-width: 520px) {
+  .cc-avatar { width: 54px; height: 54px; font-size: 1.15rem; }
+  .cc-amount { font-size: 1.22rem; }
+  .cc-name { font-size: 1.08rem; }
+}
+
+/* ---------- Menú lateral (drawer) ---------- */
+.brand-btn { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; text-align: left; }
+.brand-btn:active { opacity: .85; }
+.drawer-overlay { position: fixed; inset: 0; background: rgba(6, 24, 48, .48); z-index: 89; touch-action: none; }
+.drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(335px, 90vw); background: #fff; z-index: 90; transform: translateX(-106%); transition: transform .28s ease; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; box-shadow: 2px 0 18px rgba(6, 24, 48, .25); }
+.drawer.open { transform: translateX(0); }
+/* Con el menú abierto el fondo queda congelado en su sitio: el body se
+   fija (el JS pone el top con el scroll guardado y lo restaura al
+   cerrar) porque en iOS un overflow:hidden no detiene el desplazamiento
+   de la página de atrás, ni vertical ni horizontal. */
+body.drawer-open { position: fixed; left: 0; right: 0; width: 100%; overflow: hidden; }
+.drawer-head { background: linear-gradient(135deg, var(--vino-dark), var(--vino)); color: #fff; display: flex; align-items: center; gap: 10px; padding: 14px; }
+.drawer-logo { height: 42px; width: auto; background: #fff; border-radius: 6px; padding: 2px; }
+.drawer-title { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.drawer-title b { font-size: 1.02rem; letter-spacing: .04em; }
+.drawer-title span { font-size: .82rem; opacity: .85; }
+.drawer-close { background: rgba(255, 255, 255, .14); color: #fff; border: 0; border-radius: 8px; width: 34px; height: 34px; font-size: 1rem; cursor: pointer; flex-shrink: 0; }
+.drawer-sec { padding: 14px; border-bottom: 1px solid var(--border, #e3e9f2); }
+.drawer-label { display: block; font-size: .74rem; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.drawer-label select { display: block; width: 100%; margin-top: 6px; padding: 9px 10px; font-size: 1rem; font-weight: 700; color: var(--text); border: 1px solid var(--border, #ccd6e4); border-radius: 9px; background: #f4f7fb; }
+.drawer-rows { margin-top: 12px; }
+.drow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 2px; border-bottom: 1px solid #eef2f7; font-size: .95rem; }
+.drow span { color: var(--muted); }
+.drow b { font-weight: 700; }
+.drow.ok b { color: var(--ok); }
+.drow.out b { color: var(--bad); }
+.drow.mora b { color: var(--bad); }
+a.drow-link { text-decoration: none; color: inherit; cursor: pointer; }
+a.drow-link:active { background: #f6f9fc; }
+.drow.total { background: #eef4fb; border: 1px solid #d7e3f2; border-radius: 9px; padding: 9px 10px; margin-top: 8px; }
+.drow.total span { color: var(--navy); font-weight: 700; }
+.drow.total b { color: var(--navy); font-size: 1.08rem; }
+/* Bloque «DINERO DEL DÍA» del menú lateral: cada renglón es una banda de
+   color según el tipo de dinero (verde entra, rojo sale, gris el detalle)
+   con icono, etiqueta a la izquierda y monto a la derecha, para que el
+   dinero no se pierda entre los conteos. El saldo de caja cierra el
+   bloque como banda resaltada con borde. */
+.drawer-dinero { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.drawer-dinero .drawer-label { margin-bottom: 2px; }
+.dband { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; font-size: .95rem; }
+.dband-ico { flex-shrink: 0; font-size: 1rem; line-height: 1; }
+.dband-txt { flex: 1; min-width: 0; font-weight: 600; }
+.dband b { font-weight: 800; white-space: nowrap; }
+.dband.entra { background: #e6f4ec; color: #14663a; }
+.dband.sale { background: #fdeeee; color: #a02c22; }
+.dband.det { background: #f1f4f8; color: var(--muted); font-size: .9rem; padding-top: 6px; padding-bottom: 6px; }
+.dband.det b { color: var(--text); font-weight: 700; }
+.dband.total { background: #e6f4ec; border: 1.5px solid #4da56d; color: #14663a; margin-top: 4px; padding: 11px 10px; }
+.dband.total .dband-txt { font-weight: 800; font-size: 1rem; }
+.dband.total b { font-size: 1.18rem; }
+.dband.total.neg { background: #fdeeee; border-color: #d3837d; color: #a02c22; }
+.drawer-sub { margin-top: 8px; }
+.dmov-list { display: flex; flex-direction: column; }
+.dmov-row { display: flex; align-items: baseline; gap: 6px; padding: 2px 10px; font-size: .82rem; color: var(--muted); }
+.dmov-desc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dmov-hora { white-space: nowrap; }
+.dmov-monto { white-space: nowrap; font-weight: 700; }
+.dmov-row.ing .dmov-monto { color: #14663a; }
+.dmov-row.egr .dmov-monto { color: #a02c22; }
+/* Panel «Resumen de carteras» (control de cajas, solo cuenta maestra) */
+.rc-card h2 { margin: 0; font-size: 1.15rem; }
+.rc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.rc-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .85rem; font-weight: 700; background: #eef1f5; color: var(--muted); white-space: nowrap; }
+.rc-chip.abierta { background: #e6f4ec; color: #14663a; }
+.rc-chip.cerrada { background: #eef1f5; color: var(--muted); }
+.rc-chip.info { background: #e8eef6; color: var(--navy); }
+.rc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rc-rows .drow { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.rc-rows .drow:last-child { border-bottom: none; }
+.rc-pos { color: #14663a; }
+.rc-neg { color: var(--bad); }
+.rc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.rc-actions form { margin: 0; }
+.rc-bandas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.rc-banda { border-radius: 12px; padding: 12px; text-align: center; }
+.rc-banda span { display: block; font-size: .8rem; font-weight: 700; letter-spacing: .04em; }
+.rc-banda b { display: block; font-size: 1.3rem; margin-top: 4px; }
+.rc-banda.verde { background: #e6f4ec; color: #14663a; }
+.rc-banda.roja { background: #fdeeee; color: #a02c22; }
+.rc-banda.total { background: #e6f4ec; border: 1.5px solid #4da56d; color: #14663a; }
+.rc-banda.total.neg { background: #fdeeee; border-color: #d3837d; color: #a02c22; }
+.rc-dinero { display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 560px) { .rc-bandas { grid-template-columns: 1fr; } }
+.drawer-progress { margin: 12px 0 4px; }
+.drawer-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.drawer-nav { padding: 10px 14px 18px; display: flex; flex-direction: column; }
+.drawer-nav a { padding: 11px 4px; color: var(--text); text-decoration: none; font-weight: 600; border-bottom: 1px solid #eef2f7; }
+.drawer-nav a:active { color: var(--navy); }
+.drawer-linkbtn { background: none; border: 0; padding: 11px 4px; font: inherit; font-weight: 600; color: var(--bad); text-align: left; cursor: pointer; width: 100%; }
+.drawer-linkbtn.instalar { color: var(--navy); }
+.drawer-sep { padding: 12px 4px 2px; }
+.drawer-linkbtn.cerrar { color: var(--navy); border-bottom: 1px solid #eef2f7; }
+
+/* ---------- Semáforo de clientes (faltas de los últimos 30 días) ---------- */
+.cc-badge.critico { background: #fde8e8; color: #a02c22; }
+.cc-badge.atrasado { background: #fdf3d8; color: #8a6d1a; }
+.fchip.crit.active { background: #a02c22; border-color: #a02c22; }
+
+/* ---------- Tarjeta limpia y hoja de opciones al tocar el cliente ---------- */
+.client-card.cc { cursor: pointer; }
+.cc-tap { text-align: center; color: var(--muted); font-size: 0.78rem; padding: 6px 0 2px; }
+.sheet-overlay { position: fixed; inset: 0; background: rgba(13, 43, 82, .45); z-index: 68; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 69; background: var(--card); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(13, 43, 82, .25); padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); max-height: 86vh; overflow-y: auto; overflow-x: hidden; width: 100%; max-width: 100vw; animation: sheet-up .18s ease-out; }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: .4; } to { transform: none; opacity: 1; } }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 6px; }
+.sheet-title { font-weight: 800; font-size: 1.05rem; }
+.sheet-sub { color: var(--muted); font-size: .88rem; }
+.sheet-x { background: none; border: none; font-size: 1.1rem; color: var(--muted); cursor: pointer; padding: 4px 8px; }
+.sheet-opt { display: block; padding: 13px 4px; font-size: 1rem; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border); cursor: pointer; }
+.sheet-opt-btn { display: block; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--border); padding: 13px 4px; font-size: 1rem; cursor: pointer; color: var(--text); font-family: inherit; }
+.sheet-opt-btn.danger { color: #a02c22; font-weight: 700; }
+.sheet-pay { padding: 8px 0 4px; border-bottom: 1px solid var(--border); }
+.sheet-pay > .btn { width: 100%; padding: 12px; font-size: 1rem; }
+.sheet-monto { display: flex; gap: 8px; margin-top: 8px; }
+.sheet-monto input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 1rem; background: var(--card); color: var(--text); min-width: 0; }
+.sheet-group { padding: 10px 4px; border-bottom: 1px solid var(--border); }
+.sheet-group-title { font-weight: 700; margin-right: 6px; }
+.sheet-cancel { display: block; width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 12px; background: #fde8e8; color: #a02c22; font-weight: 800; font-size: 1rem; cursor: pointer; font-family: inherit; }
+.sheet-details { border-bottom: 1px solid var(--border); }
+.sheet-details summary { list-style: none; }
+.sheet-details summary::-webkit-details-marker { display: none; }
+body.sheet-open { overflow: hidden; }
+
+/* ---------- Ruta en mapa ---------- */
+.mapa { height: 62vh; min-height: 320px; border-radius: 14px; border: 1px solid var(--border); margin: 10px 0; z-index: 1; }
+
+/* ---------- Bitácora de actividad ---------- */
+.filtros-bitacora { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 12px 0; }
+.filtros-bitacora label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 600; }
+.filtros-bitacora select, .filtros-bitacora input { padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); }
+
+/* ---------- Resumen general sencillo: barras y tablas ---------- */
+.rg-bar-row { margin: 12px 0; }
+.rg-bar-row.global { border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+.rg-bar-head { display: flex; justify-content: space-between; font-size: .95rem; margin-bottom: 4px; }
+.rg-bar-sub { color: var(--muted); font-size: .82rem; margin-top: 3px; }
+.rg-stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; margin: 8px 0; }
+.rg-stack .seg.cap { background: var(--navy); }
+.rg-stack .seg.int { background: #7fb0e6; }
+.rg-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; }
+.rg-legend .dot.cap { background: var(--navy); }
+.rg-legend .dot.int { background: #7fb0e6; }
+.tabla td.num, .tabla th.num { text-align: right; }
+.tabla tr.total td { border-top: 2px solid var(--navy); }
+details.card summary { cursor: pointer; }
+
+/* ---------- Tu resumen de ayer (asesor): cifras grandes y gráfica de mora ---------- */
+.big-stat b { font-size: 2.1rem; }
+.grafica-mora { display: flex; align-items: flex-end; gap: 10px; margin: 14px 0 6px; }
+.gm-col { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.gm-val { font-weight: 800; color: var(--navy); font-size: .95rem; margin-bottom: 4px; }
+.gm-track { width: 100%; max-width: 64px; height: 140px; display: flex; align-items: flex-end; background: #eef3f9; border-radius: 8px 8px 0 0; overflow: hidden; }
+.gm-barra { width: 100%; background: #7fb0e6; border-radius: 8px 8px 0 0; }
+.gm-barra.cierre { background: var(--navy); }
+.gm-sem { color: var(--muted); font-size: .78rem; text-align: center; margin-top: 5px; line-height: 1.25; }
+
+/* ============ Pantallas limpias tipo la app de referencia (Víctor, 2026-12-01) ============
+   Movimientos con balance e ingresos/egresos, formulario de nuevo
+   movimiento en pantalla completa y «Nuevo pago» en pantalla completa,
+   todo en los colores de Crecimiento Futuro (azul marino, blanco, verde y rojo). */
+
+/* ----- Hoja del cliente en modo pago: pantalla completa ----- */
+.sheet.pago-mode { top: 0; max-height: none; height: 100dvh; border-radius: 0; animation: none; }
+.sheet.pago-mode .sheet-cancel { display: none; }
+.sheet-head { align-items: center; }
+.sheet-titles { flex: 1; min-width: 0; }
+.sheet-head-btn { background: none; border: none; color: var(--navy2); font-size: 1rem; font-weight: 700; cursor: pointer; padding: 6px 4px; font-family: inherit; white-space: nowrap; }
+.sheet-save { background: none; border: none; color: var(--navy); font-size: 1rem; font-weight: 800; cursor: pointer; padding: 6px 4px; font-family: inherit; white-space: nowrap; }
+.sheet-view-opciones .abrir-pago { margin: 6px 0 4px; }
+.sheet-view-pago .sheet-pay { border: none; padding: 0; }
+
+/* ----- Resumen del crédito arriba del formulario de pago ----- */
+.pago-resumen { display: flex; flex-wrap: wrap; gap: 6px 14px; background: #eef3f9; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+.pago-resumen div { display: flex; gap: 6px; align-items: baseline; }
+.pago-resumen span { color: var(--navy2); font-size: .85rem; }
+.pago-resumen b { color: var(--navy); font-size: .95rem; }
+
+/* ----- Tarjetas de campo (formularios de pago y de movimiento) ----- */
+.campo-card { display: flex; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(13, 43, 82, .05); max-width: 100%; min-width: 0; }
+.campo-ico { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 12px; background: #eef3f9; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+.campo-main { flex: 1; min-width: 0; }
+.campo-label { color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
+.campo-titulo { font-weight: 700; font-size: 1rem; }
+.campo-ayuda { color: var(--muted); font-size: .88rem; margin-top: 4px; line-height: 1.35; }
+.campo-valor { font-weight: 700; font-size: 1.02rem; }
+.campo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.campo-input { width: 100%; box-sizing: border-box; border: none; background: transparent; font-size: 1.15rem; font-weight: 600; color: var(--text); padding: 2px 0; font-family: inherit; }
+.campo-input:focus { outline: none; }
+.campo-card:focus-within { border-color: var(--navy2); }
+.campo-card .sheet-metodo { margin-top: 2px; }
+.pago-guardar { margin-top: 2px; }
+
+/* ----- Interruptor (pago total de la deuda) ----- */
+.switch { position: relative; display: inline-block; width: 52px; height: 30px; flex: 0 0 52px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch span { position: absolute; inset: 0; background: #ccd4dd; border-radius: 999px; transition: .18s; cursor: pointer; }
+.switch span::before { content: ''; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .18s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.switch input:checked + span { background: var(--ok); }
+.switch input:checked + span::before { transform: translateX(22px); }
+
+/* ----- Stepper de adelantar cuotas ----- */
+.campo-card.adelantar { background: #f6f0f0; border-color: #e5d5d5; }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 12px; }
+.step-btn { width: 52px; height: 52px; border: none; border-radius: 14px; background: #d8c8c8; color: #fff; font-size: 1.7rem; font-weight: 800; cursor: pointer; font-family: inherit; line-height: 1; }
+.step-btn.mas { background: var(--navy); }
+.step-btn:active { transform: scale(.95); }
+.step-centro { text-align: center; min-width: 74px; }
+.step-n { font-size: 1.9rem; font-weight: 800; line-height: 1; }
+.step-u { color: var(--muted); font-size: .8rem; letter-spacing: .06em; margin-top: 3px; }
+.step-total { text-align: center; margin-top: 10px; color: var(--muted); font-size: .95rem; }
+.step-total b, .step-total { font-variant-numeric: tabular-nums; }
+/* En pantallas angostas el stepper se compacta para que nunca empuje el
+   contenido fuera del ancho de la pantalla. */
+@media (max-width: 380px) {
+  .stepper { gap: 12px; }
+  .step-btn { width: 46px; height: 46px; }
+  .step-centro { min-width: 58px; }
+}
+
+/* ----- Movimientos: encabezado con balance ----- */
+.mov-head { padding: 18px; }
+.mov-head-top { display: flex; align-items: center; gap: 10px; }
+.mov-wallet { font-size: 1.5rem; }
+.mov-head-nombres { flex: 1; min-width: 0; }
+.mov-consultando { color: var(--navy2); font-size: .78rem; font-weight: 700; letter-spacing: .08em; }
+.mov-cartera { color: var(--navy); font-weight: 800; font-size: 1.12rem; }
+.mov-estado { color: var(--muted); font-size: .85rem; text-align: right; }
+.mov-div { border-top: 1px solid var(--border); margin: 14px 0; }
+.mov-balance-label { color: var(--navy2); font-size: .8rem; font-weight: 700; letter-spacing: .1em; }
+.mov-balance { color: var(--navy); font-size: 2.3rem; font-weight: 800; line-height: 1.15; }
+.mov-balance.neg { color: var(--bad); }
+.mov-count { color: var(--navy2); font-size: .92rem; }
+.mov-totales { display: flex; gap: 10px; }
+.mov-total { flex: 1; display: flex; gap: 10px; align-items: center; border-radius: 14px; padding: 12px; min-width: 0; }
+.mov-total.ing { background: #e2f3ea; }
+.mov-total.egr { background: #fbeae8; }
+.mov-arrow { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; }
+.mov-arrow.ing { color: var(--ok); }
+.mov-arrow.egr { color: var(--bad); }
+.mov-total span { display: block; color: var(--navy2); font-size: .85rem; }
+.mov-total b { font-size: 1.08rem; }
+.mov-total.ing b { color: var(--ok); }
+.mov-total.egr b { color: var(--bad); }
+.mov-total small { display: block; color: var(--muted); font-size: .75rem; margin-top: 2px; }
+
+/* ----- Movimientos: tarjetas de la lista ----- */
+.mov-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.mov-card { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px 14px; box-shadow: 0 1px 4px rgba(13, 43, 82, .05); }
+.mov-ico { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
+.mov-ico.ingreso { background: #e2f3ea; color: var(--ok); }
+.mov-ico.egreso { background: #fbeae8; color: var(--bad); }
+.mov-info { flex: 1; min-width: 0; }
+.mov-info b { font-size: 1rem; }
+.mov-fecha { color: var(--navy2); font-size: .86rem; margin-top: 2px; }
+.mov-det { color: var(--navy2); font-size: .86rem; }
+.mov-lado { text-align: right; }
+.mov-monto { font-weight: 800; font-size: 1.02rem; white-space: nowrap; }
+.mov-monto.ingreso { color: var(--ok); }
+.mov-monto.egreso { color: var(--bad); }
+.mov-saldo { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.mov-lado form { margin-top: 6px; }
+
+/* ----- Botón flotante + y formulario de nuevo movimiento ----- */
+.fab { position: fixed; right: 18px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60; width: 58px; height: 58px; border-radius: 50%; border: none; background: var(--navy); color: #fff; font-size: 2rem; font-weight: 300; cursor: pointer; box-shadow: 0 6px 18px rgba(13, 43, 82, .4); line-height: 1; font-family: inherit; }
+.fab:active { transform: scale(.95); }
+.mov-overlay { position: fixed; inset: 0; z-index: 70; background: var(--bg); overflow-y: auto; overflow-x: hidden; width: 100%; max-width: 100vw; padding: 0 14px calc(20px + env(safe-area-inset-bottom)); }
+.mov-form-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--navy); color: #fff; margin: 0 -14px 14px; padding: 14px; position: sticky; top: 0; z-index: 2; }
+.mov-form-head .sheet-head-btn { color: #cfe0f4; }
+.mov-form-head .sheet-save { color: #fff; }
+.mov-form-title { font-weight: 800; font-size: 1.05rem; }
+
+/* Encabezado azul marino de la pantalla «Nuevo pago» */
+.sheet.pago-mode .sheet-head { background: var(--navy); color: #fff; margin: -14px -16px 12px; padding: 14px 16px; border: none; }
+.sheet.pago-mode .sheet-title { color: #fff; }
+.sheet.pago-mode .sheet-sub { color: #cfe0f4; }
+.sheet.pago-mode .sheet-head-btn { color: #cfe0f4; }
+.sheet.pago-mode .sheet-save { color: #fff; }
+
+/* ----- «Más opciones»: información de la venta y condonación (2026-12-01) ----- */
+.info-venta { padding: 2px 0 4px; }
+.info-row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 9px 4px; border-bottom: 1px solid var(--border); font-size: .98rem; }
+.info-row span { color: var(--muted); flex: none; }
+.info-row b { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.cond-atajos { display: flex; gap: 8px; margin: 2px 0 8px; max-width: 100%; }
+.cond-atajo { flex: 1 1 0; min-width: 0; padding: 10px 4px; border: 1.5px solid var(--border, #ccd4dd); border-radius: 10px; background: var(--card, #fff); font-weight: 700; font-size: .92rem; color: var(--text); cursor: pointer; font-family: inherit; }
+.cond-atajo.activo { border-color: var(--navy); background: #eaf1f9; color: var(--navy); }
+.condonar-form { display: block; }
+.tl-node.condonacion { background: #2a7f8f; }
+.tl-monto.cond { color: #2a7f8f; }
+.tl-node.adelanto { background: #e8862e; }
+.tl-monto.adel { color: #d97a00; }
+
+/* ----- Renovaciones: buscador de personas en el alta (2026-12-01) ----- */
+.renovacion-box { background: #eef4fb; border: 1px solid #c9d9ee; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.renovacion-box .muted { margin: 6px 0 0; font-size: .85rem; }
+.resultados-persona { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.persona-resultado { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; padding: 9px 11px; border: 1.5px solid var(--border, #ccd4dd); border-radius: 10px; background: #fff; cursor: pointer; font-family: inherit; }
+.persona-resultado:active { border-color: var(--navy); background: #eaf1f9; }
+.pr-nombre { font-weight: 700; font-size: .98rem; color: var(--text); }
+.pr-detalle { font-size: .85rem; color: var(--muted); }
+.persona-elegida { margin-top: 8px; background: #e2f3e8; border: 1px solid #bfe3cc; border-radius: 10px; padding: 9px 11px; }
+.persona-elegida-txt { font-size: .95rem; margin-bottom: 6px; }
+.persona-alerta { background: #fdf0d3; border: 1px solid #ecd28a; color: #7a5b00; border-radius: 8px; padding: 7px 9px; font-size: .88rem; margin-bottom: 8px; }
+/* Tarjeta de resumen de solo lectura al elegir una renovación: los datos
+   de la persona ya están guardados y no se recapturan. */
+.persona-resumen { background: #fff; border: 1.5px solid #bfe3cc; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.persona-resumen-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.persona-resumen-foto { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; flex: none; }
+.persona-resumen-avatar { width: 54px; height: 54px; border-radius: 50%; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.15rem; flex: none; }
+.persona-resumen-nombre { font-weight: 800; font-size: 1.05rem; color: var(--navy); }
+.persona-resumen-row { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: .93rem; }
+.persona-resumen-row span { color: var(--muted); flex: none; }
+.persona-resumen-row b { text-align: right; overflow-wrap: anywhere; }
+.persona-resumen .muted { margin: 8px 0 0; font-size: .85rem; }
+.persona-resumen .btn { margin-top: 10px; }
+.aviso-duplicado { background: #fdf0d3; border: 1px solid #ecd28a; color: #7a5b00; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.aviso-duplicado p { margin: 0 0 8px; font-size: .93rem; }
+.aviso-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.info-sub { font-weight: 800; color: var(--navy); font-size: .95rem; margin: 14px 4px 2px; }
+.info-credito { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 9px 4px; border-bottom: 1px solid var(--border); font-size: .95rem; color: var(--text); text-decoration: none; }
+.info-credito span { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.info-credito b { text-align: right; flex: none; }
+.credito-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.credito-row:last-child { border-bottom: none; }
+
+/* Lista «Clientes» (antes Directorio): renglones limpios estilo la app de
+   referencia — cuadrito de foto o iniciales en pastel, nombre, dirección
+   con pin y chip de estado, separados por líneas finas sobre fondo blanco. */
+.dir-lista { background: #fff; border: 1px solid var(--border); border-radius: 14px; margin-top: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(13,43,82,.06); }
+.cli-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #edf1f6; cursor: pointer; }
+.cli-row:last-child { border-bottom: none; }
+.cli-row:active { background: #f6f9fc; }
+.cli-ava { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; letter-spacing: .5px; color: #33475e; text-decoration: none; flex-shrink: 0; overflow: hidden; }
+.cli-ava.foto { background: #dbe4f0; }
+.cli-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cli-info { flex: 1; min-width: 0; }
+.cli-nombre { display: block; color: var(--text); text-decoration: none; font-weight: 700; font-size: 1.02rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-dir { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .9rem; margin-top: 3px; min-width: 0; }
+.cli-dir span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-dir .pin { flex-shrink: 0; color: #2f7fd0; }
+.cli-dir.link { color: var(--navy2); text-decoration: none; }
+.cli-dir.sin { color: #98a4b3; font-size: .88rem; }
+.cli-extra { color: var(--muted); font-size: .82rem; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-side { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
+.cli-chip { font-size: .78rem; font-weight: 700; padding: 4px 11px; border-radius: 999px; white-space: nowrap; }
+.cli-chip.ok { background: var(--ok); color: #fff; }
+.cli-chip.fin { background: #e8eef6; color: var(--muted); }
+.cli-chip.cond { background: #dceefb; color: #1d6fb8; }
+.cli-chip.sincred { background: #e8eef6; color: var(--muted); }
+.cli-btns { display: flex; gap: 6px; }
+.cli-btn { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--border); background: #fff; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: .95rem; line-height: 1; }
+.cli-btn:active { transform: scale(.94); background: #f0f4f9; }
+
+/* ---------- Nueva Venta (Víctor, 2026-12-02) ---------- */
+.venta-sec { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 18px 2px 8px; }
+.venta-sec:first-of-type { margin-top: 4px; }
+.venta-cliente-campo { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; box-sizing: border-box; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px 14px; font-family: inherit; font-size: 1.05rem; font-weight: 600; color: var(--text); cursor: pointer; box-shadow: 0 1px 4px rgba(13, 43, 82, .05); text-align: left; }
+.venta-cliente-campo:active { background: #f0f4f9; }
+.venta-cliente-flecha { color: var(--muted); font-size: 1.4rem; font-weight: 400; }
+.venta-cliente-detalle { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-top: 10px; }
+.venta-aviso { background: #fdf0d3; border: 1px solid #ecd28a; color: #7a5b00; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: .93rem; }
+.campo-fijo { font-size: 1.15rem; font-weight: 600; color: var(--text); padding: 2px 0; }
+.venta-pie { background: var(--navy); color: #fff; border-radius: 16px; padding: 14px 16px; margin: 16px 0 14px; }
+.venta-pie-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: .98rem; }
+.venta-pie-row span { color: #bcd0ea; }
+.venta-pie-row b { font-weight: 700; }
+.venta-pie-row.total { border-top: 1px solid rgba(255, 255, 255, .25); border-bottom: 1px solid rgba(255, 255, 255, .25); margin: 6px 0; padding: 8px 0; font-size: 1.12rem; }
+.venta-pie-row.total span { color: #fff; }
+/* ---------- Seleccionar cliente ---------- */
+.sel-crear-card { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; background: #eaf3e6; border: 1.5px dashed #7cb35f; border-radius: 16px; padding: 14px; margin: 4px 0 14px; font-family: inherit; cursor: pointer; text-align: left; }
+.sel-crear-card:active { background: #dff0d4; }
+.sel-crear-ico { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; background: #58a447; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; }
+.sel-crear-txt { display: flex; flex-direction: column; gap: 1px; }
+.sel-crear-txt b { font-size: 1.05rem; color: #2f6b23; }
+.sel-crear-txt span { font-size: .9rem; color: #4c7a3f; }
+.sel-lista { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.sel-row { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; background: transparent; border: none; border-bottom: 1px solid var(--border); padding: 11px 14px; font-family: inherit; cursor: pointer; text-align: left; }
+.sel-row:last-child { border-bottom: none; }
+.sel-row:active { background: #f0f4f9; }
+.sel-ava { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1rem; color: #5a4632; object-fit: cover; }
+.sel-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sel-nombre { font-weight: 700; font-size: 1rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sel-sub { font-size: .86rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sel-estado { font-size: .84rem; color: var(--muted); }
+.sel-estado.alerta { color: #a06a00; font-weight: 600; }
+
+/* Selector de cartera en Ventas (2026-12-02): al tocar el nombre de la
+   cartera se abre una lista flotante (tarjeta blanca redondeada con
+   sombra, un renglón por cartera y ✓ en la actual); al tocar otra se va
+   a ella y queda como su última cartera. Tocar fuera la cierra. */
+.cartera-switch { position: relative; margin: 10px 0 6px; }
+.cartera-switch-btn { background: none; border: 0; padding: 2px 0; margin: 0; cursor: pointer; font: inherit; text-align: left; display: inline-flex; align-items: baseline; gap: 7px; max-width: 100%; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.cartera-switch-nombre { font-size: 1.45rem; font-weight: 700; color: var(--navy); }
+.cartera-switch-flecha { color: var(--muted); font-size: 1.05rem; transition: transform .15s ease; }
+.cartera-switch.abierto .cartera-switch-flecha { transform: rotate(180deg); }
+.cartera-switch-lista { position: absolute; z-index: 60; top: calc(100% + 8px); left: 0; width: min(330px, calc(100vw - 28px)); max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 16px 40px rgba(13, 43, 82, .28); padding: 6px; }
+.cartera-switch-item { display: flex; align-items: center; padding: 13px 12px; border-radius: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 1.05rem; }
+a.cartera-switch-item:active { background: var(--bg); }
+.cartera-switch-item.actual { color: var(--navy); font-weight: 700; cursor: default; }
+/* Tarjeta de estado de la cartera en Ventas (2026-12-03): el selector de
+   cartera, el día y el día de cobranza en renglones ordenados, y el
+   estado de la caja como píldora de tinte claro — misma paleta, menos
+   carga de color: predominan el blanco y los grises claros, el color va
+   como acento. La lista flotante del selector se posiciona contra
+   .cartera-switch (position: relative), así que meterlo en la tarjeta
+   no la recorta: .card no tiene overflow oculto. */
+.cartera-estado { padding: 14px 16px; }
+.cartera-estado .cartera-switch { margin: 0 0 2px; }
+.cartera-estado .drow b { text-align: right; }
+.cartera-estado-pie { margin-top: 10px; }
+.cartera-estado-pie .rc-chip { font-size: .88rem; padding: 5px 12px; white-space: normal; }
+/* Pie de la tarjeta de cartera en el inicio: estado en píldora clara. */
+.cartera-card-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; }
+/* Tarjeta que envuelve una tabla (Bitácora): menos aire arriba/abajo. */
+.card.tabla-card { padding: 4px 16px 10px; }
+/* Renglones «Ya terminaron» de Ventas: nombre y detalle a la izquierda,
+   botón a la derecha, en una sola fila ordenada. */
+.client-card.done { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.client-card.done .done-main { flex: 1; min-width: 0; }
+.cs-check { flex: none; width: 1.3em; text-align: center; font-weight: 800; color: var(--navy); }
+
+/* ===== Corte y Resumen del día: secciones en tarjetas (Víctor, 2026-12-03) =====
+   Cada apartado (Pagos recibidos, No dieron pago, Desembolsos,
+   Condonaciones, Adelantos, Cuadre de caja, Sin registrar…) es una
+   tarjeta limpia: encabezado con título, conteo en píldora y total a la
+   derecha; renglones con nombre en semibold, detalle gris debajo y
+   monto alineado a la derecha sin partirse; separadores finos y banda
+   de pie con los desgloses. Mismo patrón visual que Movimientos,
+   Clientes y las bandas de DINERO DEL DÍA. */
+.sec-card { padding: 16px; }
+.sec-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 10px; margin-bottom: 2px; border-bottom: 1px solid var(--border); }
+.sec-head h2 { margin: 0; font-size: 1.08rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.sec-count { background: #eef3f9; color: var(--navy); font-size: .8rem; font-weight: 800; line-height: 1; padding: 4px 9px; border-radius: 999px; }
+.sec-head-total { flex: none; text-align: right; }
+.sec-head-total span { display: block; color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 2px; }
+.sec-head-total b { font-size: 1.12rem; color: var(--navy); white-space: nowrap; }
+.sec-row { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; border-bottom: 1px solid #eef2f7; }
+.sec-row:last-child { border-bottom: none; }
+.sec-main { flex: 1; min-width: 0; }
+.sec-nombre { font-weight: 600; font-size: .99rem; overflow-wrap: anywhere; }
+.sec-det { color: var(--muted); font-size: .85rem; margin-top: 1px; overflow-wrap: anywhere; }
+.sec-det a { color: var(--navy2); font-weight: 600; }
+.sec-det .pago-desc { margin-top: 2px; }
+.txt-bad { color: var(--bad); font-weight: 600; }
+.sec-monto { flex: none; font-weight: 800; font-size: 1rem; white-space: nowrap; padding-top: 1px; }
+.sec-monto.ok { color: var(--ok); }
+.sec-monto.bad { color: var(--bad); }
+.sec-monto.navy { color: var(--navy); }
+.sec-monto.cond { color: #2a7f8f; }
+.sec-vacio { color: #98a4b3; font-size: .92rem; margin: 8px 0 2px; }
+.sec-nota { color: var(--muted); font-size: .86rem; margin: 10px 0 0; }
+.sec-pie { margin-top: 12px; background: #f6f9fc; border: 1px solid #e3ebf4; border-radius: 10px; padding: 4px 12px; }
+.sec-pie-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid #e7eef6; font-size: .94rem; }
+.sec-pie-row:last-child { border-bottom: none; }
+.sec-pie-row span { color: var(--muted); }
+.sec-pie-row b { font-weight: 700; white-space: nowrap; }
+.sec-pie-row.fuerte span { color: var(--navy); font-weight: 700; }
+.sec-pie-row.fuerte b { color: var(--navy); font-size: 1.04rem; }
+.sec-saldo { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #e6f4ec; border: 1.5px solid #4da56d; color: #14663a; border-radius: 9px; padding: 11px 12px; margin-top: 12px; font-weight: 800; font-size: 1rem; }
+.sec-saldo b { font-size: 1.18rem; white-space: nowrap; }
+.sec-saldo.neg { background: #fdeeee; border-color: #d3837d; color: #a02c22; }
+.sec-card .drow.subtotal { border-bottom: 1px solid var(--border); }
+.sec-card .drow.subtotal span { color: var(--navy); font-weight: 700; }
+.sec-card .drow.subtotal b { color: var(--navy); font-size: 1.02rem; }
+
+/* ============ Vista de PC: menú lateral fijo y contenido a todo el ancho ============
+   En pantallas anchas (1024px o más) el menú lateral queda siempre abierto
+   a la izquierda, como la app de referencia que mostró Víctor, y la barra
+   superior y el contenido ocupan todo el espacio restante. En el celular
+   no cambia nada. Solo pantalla (screen): la impresión no se afecta. */
+@media screen and (min-width: 1024px) {
+  .drawer { transform: none; width: 320px; box-shadow: none; border-right: 1px solid var(--border); }
+  .drawer-overlay { display: none !important; }
+  .drawer-close { display: none; }
+  .topbar { margin-left: 320px; }
+  .container { margin-left: 320px; margin-right: 0; max-width: none; }
+  .sheet { left: 320px; }
+  .mov-overlay { left: 320px; }
+  .offline-pill { left: calc(320px + (100vw - 320px) / 2); }
+  .anim-overlay { left: 320px; }
+}

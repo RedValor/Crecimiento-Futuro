@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: crecimiento-futuro
+    env: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: node seed.js --if-empty; node import-once-jennifer.js; node import-once-mayra.js; node import-once-daniel.js; node import-once-virginia.js; node import-once-nathanael.js; node import-once-jorge.js; node import-once-rafaela.js; node import-once-luis.js; node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DB_PATH
+        value: /var/data/crecimientofuturo.db
+    disk:
+      name: crecimiento-futuro-data
+      mountPath: /var/data
+      sizeGB: 1

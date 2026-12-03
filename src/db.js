@@ -1,0 +1,456 @@
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const { DatabaseSync } = require('node:sqlite');
+
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'crecimientofuturo.db');
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+
+const db = new DatabaseSync(DB_PATH);
+db.exec('PRAGMA journal_mode = WAL;');
+db.exec('PRAGMA foreign_keys = ON;');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE,
+  display_name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('admin','asesor')),
+  password_hash TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS portfolios (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS user_portfolios (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, portfolio_id)
+);
+CREATE TABLE IF NOT EXISTS clients (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  name TEXT NOT NULL,
+  phone TEXT,
+  fecha_desembolso TEXT NOT NULL,
+  cuotas_restantes REAL NOT NULL,
+  saldo_cents INTEGER NOT NULL,
+  cuota_cents INTEGER NOT NULL,
+  monto_otorgado_cents INTEGER,
+  termino_day_key TEXT,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  day_key TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,
+  applied INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS no_payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  day_key TEXT NOT NULL,
+  reason TEXT NOT NULL CHECK (reason IN ('sin_pago','nuevo_desembolso')),
+  UNIQUE (client_id, day_key)
+);
+CREATE TABLE IF NOT EXISTS disbursements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  day_key TEXT NOT NULL,
+  monto_cents INTEGER NOT NULL,
+  saldo_cents INTEGER NOT NULL,
+  cuota_cents INTEGER NOT NULL,
+  cuotas REAL NOT NULL,
+  fecha_desembolso TEXT NOT NULL,
+  prev_cuota_cents INTEGER,
+  prev_saldo_cents INTEGER
+);
+CREATE TABLE IF NOT EXISTS day_closes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  day_key TEXT NOT NULL,
+  closed_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (portfolio_id, day_key)
+);
+-- Cajas explícitas por cartera (Víctor, 2026-12-02): la caja de una
+-- cartera SOLO la abre y la cierra la cuenta maestra, con botón propio.
+-- La caja NO rueda a medianoche: el día de trabajo de la cartera es el
+-- day_key de su caja abierta aunque el calendario ya haya cambiado, y
+-- sin caja abierta no se registra nada (la cartera queda de consulta).
+-- Máximo UNA caja abierta por cartera (closed_at NULL), verificado en
+-- el código al abrir. El day_key es la fecha (America/Chihuahua) en que
+-- se abrió. NO se crea ninguna caja al desplegar ni al migrar: las abre
+-- Víctor. (Esta tabla reemplaza al sello automático de apertura
+-- «day_opens» del mismo día: la apertura ya no es automática.)
+CREATE TABLE IF NOT EXISTS cajas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  day_key TEXT NOT NULL,
+  opened_at TEXT NOT NULL DEFAULT (datetime('now')),
+  opened_by INTEGER,
+  closed_at TEXT,
+  closed_by INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_cajas_abierta ON cajas (portfolio_id, closed_at);
+-- Movimientos de caja capturados a mano (ingresos y egresos con su
+-- descripción) para cuadrar cada cartera. Los pagos y desembolsos del día
+-- ya son movimientos automáticos; esta tabla guarda solo los demás
+-- (entregas de oficina, gastos, etc.). Cada día abre en $0.
+CREATE TABLE IF NOT EXISTS movimientos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  day_key TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  monto_cents INTEGER NOT NULL,
+  descripcion TEXT NOT NULL,
+  user_id INTEGER,
+  username TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS weekly_snapshots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  week_start TEXT NOT NULL,
+  activos INTEGER NOT NULL,
+  nuevos INTEGER NOT NULL,
+  terminados INTEGER NOT NULL,
+  es_inicial INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (portfolio_id, week_start)
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_payments_day ON payments (portfolio_id, day_key);
+CREATE INDEX IF NOT EXISTS idx_payments_client ON payments (client_id);
+CREATE INDEX IF NOT EXISTS idx_nopay_day ON no_payments (portfolio_id, day_key);
+CREATE INDEX IF NOT EXISTS idx_disb_day ON disbursements (portfolio_id, day_key);
+CREATE INDEX IF NOT EXISTS idx_clients_portfolio ON clients (portfolio_id);
+CREATE INDEX IF NOT EXISTS idx_snapshots_portfolio ON weekly_snapshots (portfolio_id, week_start);
+`);
+
+// Migración: quién cerró el día. day_closes solo guardaba la hora; ahora
+// también guarda el usuario que cerró (id y nombre tal como se veía en ese
+// momento). Los cierres anteriores quedan en NULL: para mostrarlos se
+// busca al autor en la bitácora (ver cierreDelDia en stats.js).
+{
+  const cols = db.prepare('PRAGMA table_info(day_closes)').all().map(r => r.name);
+  if (!cols.includes('closed_by')) db.exec('ALTER TABLE day_closes ADD COLUMN closed_by INTEGER');
+  if (!cols.includes('closed_by_name')) db.exec('ALTER TABLE day_closes ADD COLUMN closed_by_name TEXT');
+}
+
+// Migración: bases creadas antes de la sección «Clientes por semana» no tienen
+// clients.created_at. Se agrega y se rellena con la fecha de desembolso, que es
+// la mejor referencia de cuándo entró el cliente a la cartera.
+{
+  const cols = db.prepare('PRAGMA table_info(clients)').all().map(r => r.name);
+  if (!cols.includes('created_at')) {
+    db.exec('ALTER TABLE clients ADD COLUMN created_at TEXT');
+  }
+  db.exec("UPDATE clients SET created_at = fecha_desembolso WHERE created_at IS NULL OR created_at = ''");
+}
+
+// Migración: datos de contacto del «Directorio de clientes». Se agregan la
+// dirección y la referencia (nombre y teléfono); el WhatsApp del cliente usa
+// la columna phone que ya existía. Quedan vacías (NULL) en los clientes que
+// ya estaban cargados: no se inventa ningún dato.
+{
+  const cols = db.prepare('PRAGMA table_info(clients)').all().map(r => r.name);
+  if (!cols.includes('direccion')) db.exec('ALTER TABLE clients ADD COLUMN direccion TEXT');
+  if (!cols.includes('referencia_nombre')) db.exec('ALTER TABLE clients ADD COLUMN referencia_nombre TEXT');
+  if (!cols.includes('referencia_telefono')) db.exec('ALTER TABLE clients ADD COLUMN referencia_telefono TEXT');
+}
+
+// Migración: foto del cliente, para identificarlo en su tarjeta y en el
+// Directorio. Se guarda como data URI (JPEG reducido desde el navegador
+// antes de subir); queda NULL en los clientes que aún no tienen foto.
+{
+  const cols = db.prepare('PRAGMA table_info(clients)').all().map(r => r.name);
+  if (!cols.includes('foto')) db.exec('ALTER TABLE clients ADD COLUMN foto TEXT');
+}
+
+// Migración: control de asesores. Los pagos guardan el punto GPS del celular
+// que los registró (lat/lng, NULL si el celular no dio ubicación) y cada
+// cliente puede guardar la ubicación de su domicilio tomada en la visita.
+// La tabla «actividad» es la bitácora que solo ve la cuenta maestra.
+{
+  const pcols = db.prepare('PRAGMA table_info(payments)').all().map(r => r.name);
+  if (!pcols.includes('lat')) db.exec('ALTER TABLE payments ADD COLUMN lat REAL');
+  if (!pcols.includes('lng')) db.exec('ALTER TABLE payments ADD COLUMN lng REAL');
+  const dcols = db.prepare('PRAGMA table_info(disbursements)').all().map(r => r.name);
+  if (!dcols.includes('created_at')) db.exec('ALTER TABLE disbursements ADD COLUMN created_at TEXT');
+  const ccols = db.prepare('PRAGMA table_info(clients)').all().map(r => r.name);
+  if (!ccols.includes('lat')) db.exec('ALTER TABLE clients ADD COLUMN lat REAL');
+  if (!ccols.includes('lng')) db.exec('ALTER TABLE clients ADD COLUMN lng REAL');
+  if (!ccols.includes('ubicacion_en')) db.exec('ALTER TABLE clients ADD COLUMN ubicacion_en TEXT');
+}
+db.exec(`
+CREATE TABLE IF NOT EXISTS actividad (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts TEXT NOT NULL DEFAULT (datetime('now')),
+  user_id INTEGER,
+  username TEXT,
+  portfolio_id INTEGER,
+  client_id INTEGER,
+  accion TEXT NOT NULL,
+  detalle TEXT,
+  lat REAL,
+  lng REAL
+);
+CREATE INDEX IF NOT EXISTS idx_actividad_ts ON actividad (ts);
+`);
+
+// Modo sin conexión: ids de las operaciones que el celular guardó sin
+// internet y ya se aplicaron al sincronizar. Si el lote se reenvía (la
+// respuesta se perdió), el servidor reconoce el id y NO aplica dos veces.
+db.exec(`
+CREATE TABLE IF NOT EXISTS sync_ops (
+  op_id TEXT PRIMARY KEY,
+  user_id INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
+
+// Migración: forma de pago de cada cobro («efectivo» o «transferencia»),
+// la marca el asesor al registrar. Los pagos anteriores quedan NULL y se
+// tratan como efectivo.
+{
+  const pcols = db.prepare('PRAGMA table_info(payments)').all().map(r => r.name);
+  if (!pcols.includes('metodo')) db.exec('ALTER TABLE payments ADD COLUMN metodo TEXT');
+  // Descripción opcional de cada pago (2026-12-01): el detalle que el
+  // asesor anota al registrarlo («pagó la mitad, completa el jueves»).
+  // Los pagos anteriores quedan NULL y se ven como siempre.
+  if (!pcols.includes('descripcion')) db.exec('ALTER TABLE payments ADD COLUMN descripcion TEXT');
+  // Aplicación inmediata del pago (2026-12-01): el saldo y las cuotas del
+  // cliente se actualizan al registrar el pago, y cada pago guarda el saldo
+  // y las cuotas de ANTES para poder revertirlo exacto si se quita el mismo
+  // día. Los pagos anteriores quedan en NULL: ya se aplicaron al cerrar su
+  // día (o están pendientes de su cierre, como antes).
+  if (!pcols.includes('saldo_antes_cents')) db.exec('ALTER TABLE payments ADD COLUMN saldo_antes_cents INTEGER');
+  if (!pcols.includes('cuotas_antes')) db.exec('ALTER TABLE payments ADD COLUMN cuotas_antes REAL');
+}
+
+// Notificaciones push: las claves VAPID del servidor (se generan una sola
+// vez y quedan en config), los celulares suscritos de cada usuario y la
+// marca de los avisos programados ya enviados, para no repetirlos si el
+// servidor se reinicia.
+db.exec(`
+CREATE TABLE IF NOT EXISTS config (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS push_subs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS avisos_enviados (
+  clave TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
+
+// Condonaciones de deuda (Víctor, 2026-12-01): cuando a un cliente se le
+// descuenta un pago o dos de su nuevo desembolso, la deuda baja o queda en
+// 0 sin que ese dinero haya entrado: NO es un pago, así que vive en su
+// propia tabla y nunca suma a lo recaudado, al desglose por forma de pago,
+// a la caja (Movimientos) ni a la conciliación. Cada renglón guarda el
+// saldo y las cuotas de ANTES, igual que los pagos, y quién la registró.
+// La columna clients.termino_motivo distingue cómo terminó un crédito:
+// NULL = terminó pagando; 'condonacion' = terminó porque se le condonó
+// el saldo que le quedaba (el estado se muestra «Crédito condonado»).
+db.exec(`
+CREATE TABLE IF NOT EXISTS condonaciones (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  day_key TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,
+  descripcion TEXT,
+  user_id INTEGER,
+  saldo_antes_cents INTEGER,
+  cuotas_antes REAL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_condonaciones_day ON condonaciones (portfolio_id, day_key);
+CREATE INDEX IF NOT EXISTS idx_condonaciones_client ON condonaciones (client_id);
+`);
+{
+  const ccols = db.prepare('PRAGMA table_info(clients)').all().map(r => r.name);
+  if (!ccols.includes('termino_motivo')) db.exec('ALTER TABLE clients ADD COLUMN termino_motivo TEXT');
+}
+
+// Adelantos (Víctor, 2026-12-02; modelo corregido el mismo día dos
+// veces): el adelanto es SOLO UNA MARCA DE CONTROL, sin dinero. Sirve
+// para anotar que a un cliente NO le toca pagar en el día de cobro de
+// la caja abierta, porque su pago ya se registró antes por otro lado
+// (el pago normal del día del desembolso, o un pago doble). Al
+// registrarlo no se captura monto ni forma de pago, no se mueve el
+// saldo ni las cuotas, no entra a la caja ni a ningún total, y el
+// cliente queda CUBIERTO DE INMEDIATO ese mismo día («Pagado con
+// adelanto»): su cuota sale de lo esperado de ese día y no cuenta como
+// sin registrar ni como no pago. La marca cubre SOLO su day_key de
+// registro (corrección final de Víctor: «el que no paga es el del día
+// que está abierto la caja, no el siguiente»): no se aplica en
+// aperturas futuras y pasado ese día queda como nota histórica. Las
+// columnas amount_cents, metodo, lat/lng, estado, applied_day_key y
+// saldo/cuotas antes de aplicar son de los modelos anteriores y ya NO
+// se usan: los renglones viejos se interpretan igual que las marcas
+// nuevas, por su puro day_key y como $0 (ver stats.js).
+db.exec(`
+CREATE TABLE IF NOT EXISTS adelantos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  day_key TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,
+  metodo TEXT,
+  descripcion TEXT,
+  user_id INTEGER,
+  lat REAL,
+  lng REAL,
+  estado TEXT NOT NULL DEFAULT 'pendiente',
+  applied_day_key TEXT,
+  saldo_antes_aplicar_cents INTEGER,
+  cuotas_antes_aplicar REAL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_adelantos_day ON adelantos (portfolio_id, day_key);
+CREATE INDEX IF NOT EXISTS idx_adelantos_client ON adelantos (client_id);
+CREATE INDEX IF NOT EXISTS idx_adelantos_estado ON adelantos (portfolio_id, estado);
+CREATE INDEX IF NOT EXISTS idx_adelantos_aplicados ON adelantos (portfolio_id, applied_day_key);
+`);
+
+// Mora semanal por cartera (para el «Resumen de ayer» del asesor): al
+// guardarse el corte de una semana se guarda también su % de mora (regla
+// del semáforo, por saldo) y sus conteos, para poder comparar semanas y
+// dibujar la gráfica de las últimas 5 semanas sin recalcular el pasado.
+db.exec(`
+CREATE TABLE IF NOT EXISTS mora_semanal (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  week_start TEXT NOT NULL,
+  pct_mora REAL NOT NULL,
+  clientes_mora INTEGER NOT NULL,
+  activos INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (portfolio_id, week_start)
+);
+`);
+
+// Personas (Víctor, 2026-12-01): la mayoría de los clientes nuevos son
+// RENOVACIONES — la misma persona ya registrada en alguna cartera. Para no
+// crear registros dobles por un error de dedo y para que los créditos de
+// una misma persona queden enlazados, cada cliente pertenece a una
+// «persona» con sus datos de contacto. La migración le crea a cada cliente
+// actual SU propia persona con sus datos tal cual están, sin fusionar a
+// nadie automáticamente (dos personas distintas pueden llamarse igual);
+// el enlace entre créditos de una misma persona se hace cuando Víctor
+// elige el registro existente en el alta de una renovación.
+db.exec(`
+CREATE TABLE IF NOT EXISTS personas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL,
+  phone TEXT,
+  direccion TEXT,
+  referencia_nombre TEXT,
+  referencia_telefono TEXT,
+  foto TEXT,
+  created_at TEXT
+);
+`);
+{
+  const ccols = db.prepare('PRAGMA table_info(clients)').all().map(r => r.name);
+  if (!ccols.includes('persona_id')) {
+    db.exec('ALTER TABLE clients ADD COLUMN persona_id INTEGER REFERENCES personas(id)');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_clients_persona ON clients (persona_id)');
+  // Relleno inicial (idempotente): solo los clientes que aún no tienen
+  // persona. Si el proceso se interrumpiera a la mitad, al siguiente
+  // arranque se completa lo que falte.
+  // Columnas nuevas (Víctor, 2026-12-02): una persona puede registrarse
+  // SIN crédito desde la lista «Clientes» de una cartera; portfolio_id la
+  // asocia a esa cartera (las personas que ya existían quedan en NULL) y
+  // tanto personas como clientes guardan una «referencia» libre, aparte
+  // del nombre y el teléfono de la persona de referencia.
+  const pcols = db.prepare('PRAGMA table_info(personas)').all().map(r => r.name);
+  if (!pcols.includes('portfolio_id')) db.exec('ALTER TABLE personas ADD COLUMN portfolio_id INTEGER REFERENCES portfolios(id)');
+  if (!pcols.includes('referencia')) db.exec('ALTER TABLE personas ADD COLUMN referencia TEXT');
+  if (!ccols.includes('referencia')) db.exec('ALTER TABLE clients ADD COLUMN referencia TEXT');
+  const sinPersona = db.prepare('SELECT * FROM clients WHERE persona_id IS NULL').all();
+  if (sinPersona.length) {
+    const insPersona = db.prepare(`INSERT INTO personas (nombre, phone, direccion, referencia_nombre, referencia_telefono, foto, created_at)
+                                   VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    const updCliente = db.prepare('UPDATE clients SET persona_id = ? WHERE id = ?');
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const c of sinPersona) {
+        const r = insPersona.run(c.name, c.phone, c.direccion, c.referencia_nombre, c.referencia_telefono, c.foto, c.created_at || c.fecha_desembolso);
+        updCliente.run(Number(r.lastInsertRowid), c.id);
+      }
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+}
+
+// Migración: última cartera que cada usuario abrió (2026-12-02). Al
+// entrar a la app se le abre directo esa cartera; NULL = todavía no
+// abre ninguna y entra a la primera de su lista.
+{
+  const ucols = db.prepare('PRAGMA table_info(users)').all().map(r => r.name);
+  if (!ucols.includes('last_portfolio_id')) db.exec('ALTER TABLE users ADD COLUMN last_portfolio_id INTEGER');
+}
+
+// Migración Crecimiento Futuro: tipo de crédito por cliente y por
+// desembolso. Cada crédito guarda su tipo ('diario' | 'semanal' |
+// '2x15'), su(s) día(s) de pago (1 = lunes … 5 = viernes; dia_pago2
+// solo lo usa el 2x15) y su nº total de pagos (25, 8 o 15). Los
+// registros anteriores quedan en NULL y se interpretan como semanales
+// de 8 pagos (ver tipoDe/totalPagosDe en util.js).
+{
+  const ccols = db.prepare('PRAGMA table_info(clients)').all().map(r => r.name);
+  if (!ccols.includes('tipo_credito')) db.exec('ALTER TABLE clients ADD COLUMN tipo_credito TEXT');
+  if (!ccols.includes('dia_pago')) db.exec('ALTER TABLE clients ADD COLUMN dia_pago INTEGER');
+  if (!ccols.includes('dia_pago2')) db.exec('ALTER TABLE clients ADD COLUMN dia_pago2 INTEGER');
+  if (!ccols.includes('total_pagos')) db.exec('ALTER TABLE clients ADD COLUMN total_pagos INTEGER');
+  const dcols = db.prepare('PRAGMA table_info(disbursements)').all().map(r => r.name);
+  if (!dcols.includes('tipo_credito')) db.exec('ALTER TABLE disbursements ADD COLUMN tipo_credito TEXT');
+  if (!dcols.includes('dia_pago')) db.exec('ALTER TABLE disbursements ADD COLUMN dia_pago INTEGER');
+  if (!dcols.includes('dia_pago2')) db.exec('ALTER TABLE disbursements ADD COLUMN dia_pago2 INTEGER');
+  // Tasa del crédito guardada POR crédito (factor = 1 + tasa), igual
+  // que su tipo: los créditos sin factor (NULL) usan el de su tipo.
+  // La estrenan los 7 créditos Semanal de Luis Nicida con tasa
+  // preferencial del 44% (factor 1.44), confirmada por Víctor el
+  // 2026-12-03; su atraso y su capital se calculan con SU factor.
+  if (!ccols.includes('factor')) db.exec('ALTER TABLE clients ADD COLUMN factor REAL');
+  if (!dcols.includes('factor')) db.exec('ALTER TABLE disbursements ADD COLUMN factor REAL');
+}
+
+module.exports = db;
+
+// Helper de transacción (node:sqlite no trae .transaction())
+db.tx = function (fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const r = fn();
+    db.exec('COMMIT');
+    return r;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+};
