@@ -462,6 +462,13 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   if (condonadaHoy) status = 'condonado';
   // Progreso del crédito, según el tipo del cliente (25, 8 o 15 pagos).
   const totalCredito = totalCreditoDe(c);
+  // El renglón bajo SALDO ACTUAL muestra el crédito SIN intereses: el
+  // monto otorgado (neto desembolsado), no el total con intereses
+  // (Víctor, 2026-12-04: «pon solamente por cuánto fue el crédito, no
+  // contando los intereses»). El total con intereses sigue mandando en
+  // saldo, pagado, progreso y mora; es solo lo que ese renglón dice.
+  // Misma fórmula del capital que en «Información de la venta».
+  const capitalCredito = c.monto_otorgado_cents != null ? c.monto_otorgado_cents : Math.round(totalCredito / tipoDe(c).factor);
   const pagadoTotal = Math.max(0, totalCredito - c.saldo_cents);
   const prog = progresoDe(c);
   const progreso = prog.hechas;
@@ -561,7 +568,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         </div>
         <div>
           <div class="cc-line"><span class="cc-label">SALDO ACTUAL</span><span class="cc-amount navy">${fmtMoney(c.saldo_cents)}</span></div>
-          <div class="cc-sub">Total del crédito: ${fmtMoney(totalCredito)}</div>
+          <div class="cc-sub">Crédito: ${fmtMoney(capitalCredito)}</div>
         </div>
       </div>
       <div class="progress cc-progress"><div class="fill" style="width:${pctProgreso.toFixed(1)}%"></div></div>

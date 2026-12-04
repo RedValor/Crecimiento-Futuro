@@ -468,7 +468,7 @@ details.card summary { cursor: pointer; }
 /* Celulares angostos (≤380px): en las columnas PAGO/SALDO la etiqueta
    y el monto ya no caben en un renglón y se envolvían, inflando la
    tarjeta; ahí la etiqueta va sobre el monto, apretada, y el sub baja
-   un paso para que «Total del crédito» no se parta. */
+   un paso para que «Crédito: $…» no se parta. */
 @media (max-width: 380px) {
   .container { padding-left: 10px; padding-right: 10px; }
   .client-card.cc { padding-left: 10px; padding-right: 10px; }

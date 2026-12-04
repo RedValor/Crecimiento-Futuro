@@ -697,6 +697,28 @@ día» apuntando al recibo recién creado (que se abre con su contenido
 y envíos de siempre), «Quitar pago» sigue en su grupo, y la asesora
 ve ambos botones en la hoja del que pagó. SW a **v10**.
 
+## Tarjeta de Ventas: el renglón es «Crédito: $ neto», sin intereses (2026-12-04)
+
+Pedido de Víctor en la misma entrega: el renglón bajo SALDO ACTUAL
+decía «Total del crédito: $X» con el total **con intereses**, y él
+quiere «solamente por cuánto fue el crédito, no contando los
+intereses». Ahora dice **«Crédito: $N»** con el **monto otorgado**
+(`monto_otorgado_cents`, el neto desembolsado; misma fórmula del
+capital que en «Información de la venta» por si faltara el dato). Es
+solo lo que el renglón muestra: saldo, pagado, progreso y mora siguen
+calculándose con el total con intereses, como siempre. Los 391
+clientes importados traen su monto otorgado (verificado: Denisse
+$5,000 —su total con intereses es $6,875—; Dora Simota $8,000 aun con
+su cuota anómala de $1,240).
+
+**No se tocó** el estado de cuenta ni los PDF (su desglose
+capital/interés va completo), ni el panel «Información de la venta»
+de la hoja: ahí el renglón «Total del crédito» es parte del desglose
+completo junto a «Monto otorgado (capital)» e «Interés», el mismo
+criterio con el que se respeta el estado de cuenta. Probado en local:
+41/41 tarjetas de Jennifer con «Crédito: $…», cero renglones viejos
+en tarjetas, y el estado de cuenta idéntico. SW a **v11**.
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es
