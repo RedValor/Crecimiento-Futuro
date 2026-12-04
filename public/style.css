@@ -232,7 +232,11 @@ details.card summary { cursor: pointer; }
    ningún dato: nombre, dirección, desembolso/teléfono, crédito,
    insignias de día/«Hoy»/semáforo, pago, saldo, total, progreso y el
    sello del día siguen todos en la tarjeta. */
-.client-card.cc { padding: 8px 12px; margin: 6px 0; border-left: 4px solid var(--vino-line); }
+/* Rebalance (Víctor, 2026-12-04): la compactación dejó la tarjeta
+   «muy pegada»; sube UN paso el aire (relleno, márgenes entre
+   renglones y un toque la letra chica) buscando el punto medio entre
+   la tarjeta original y la compacta, sin quitar ningún dato. */
+.client-card.cc { padding: 11px 14px; margin: 8px 0; border-left: 4px solid var(--vino-line); }
 /* Cabecera en dos pisos: la fila del nombre (con avatar y WhatsApp) y
    debajo los datos a ANCHO COMPLETO. Antes los datos compartían
    columna con el avatar y el botón, quedaban en ~230px y todo se iba
@@ -240,10 +244,10 @@ details.card summary { cursor: pointer; }
    tarjeta baja lo suficiente para que se vean dos completas. */
 .cc-toprow { display: flex; gap: 10px; align-items: flex-start; }
 .cc-name { flex: 1; min-width: 0; font-size: 1.05rem; font-weight: 800; color: var(--text); line-height: 1.2; }
-.cc-addr { color: var(--muted); font-size: .85rem; margin-top: 2px; display: flex; align-items: center; gap: 4px; line-height: 1.25; }
+.cc-addr { color: var(--muted); font-size: .87rem; margin-top: 3px; display: flex; align-items: center; gap: 4px; line-height: 1.25; }
 .cc-addr .pin { color: #b26a77; flex-shrink: 0; }
 .cc-fecha { color: var(--muted); font-size: .8rem; margin-top: 1px; line-height: 1.25; }
-.cc-badge { display: inline-block; margin-top: 3px; background: var(--gray-tint); color: var(--slate); font-size: .73rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+.cc-badge { display: inline-block; margin-top: 4px; background: var(--gray-tint); color: var(--slate); font-size: .73rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 .cc-avatar { width: 40px; height: 40px; border-radius: 11px; background: var(--gray-tint2); color: var(--slate); display: flex; align-items: center; justify-content: center; font-size: .95rem; font-weight: 800; letter-spacing: .5px; flex-shrink: 0; }
 .cc-avatar.foto { padding: 0; overflow: hidden; background: #dbe4f0; }
 .cc-avatar.foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -260,18 +264,18 @@ details.card summary { cursor: pointer; }
 .foto-actual.foto-vacia { background: var(--gray-tint2); color: var(--slate); display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; }
 .foto-acciones { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .foto-preview { max-width: 110px; border-radius: 12px; display: block; margin: 8px 0; }
-.cc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; }
+.cc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
 /* Etiqueta y monto en el MISMO renglón (antes la etiqueta iba arriba
    y comía un renglón entero por columna). */
 .cc-line { display: flex; align-items: baseline; gap: 7px; }
 .cc-label { font-size: .7rem; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
 .cc-amount { font-size: 1.22rem; font-weight: 800; color: var(--text); line-height: 1.15; }
 .cc-amount.navy { color: var(--navy); }
-.cc-sub { color: var(--muted); font-size: .82rem; line-height: 1.3; margin-top: 1px; }
-.cc-progress { height: 7px; margin: 5px 0 2px; }
-.cc-progress-txt { margin: 0; font-size: .85rem; color: var(--muted); line-height: 1.25; }
+.cc-sub { color: var(--muted); font-size: .84rem; line-height: 1.3; margin-top: 2px; }
+.cc-progress { height: 7px; margin: 7px 0 3px; }
+.cc-progress-txt { margin: 0; font-size: .87rem; color: var(--muted); line-height: 1.25; }
 .cc-progress-txt b { color: var(--text); }
-.cc-status { margin-top: 8px; text-align: center; font-weight: 700; padding: 8px 10px; border-radius: 9px; font-size: .92rem; }
+.cc-status { margin-top: 10px; text-align: center; font-weight: 700; padding: 8px 10px; border-radius: 9px; font-size: .92rem; }
 .cc-status.pagado { background: var(--ok-tint); color: var(--ok-dark); box-shadow: 0 0 14px rgba(23, 114, 69, .45), 0 0 36px rgba(23, 114, 69, .22); }
 /* «Venta saldada» (2026-12-03): el cliente liquidó hoy y su tarjeta se
    queda visible hasta el corte; sello en el mismo pastel verde suave
@@ -471,11 +475,11 @@ details.card summary { cursor: pointer; }
    un paso para que «Crédito: $…» no se parta. */
 @media (max-width: 380px) {
   .container { padding-left: 10px; padding-right: 10px; }
-  .client-card.cc { padding-left: 10px; padding-right: 10px; }
+  .client-card.cc { padding-left: 12px; padding-right: 12px; }
   .cc-line { flex-direction: column; align-items: flex-start; gap: 0; }
   .cc-label { font-size: .68rem; line-height: 1.15; }
   .cc-amount { font-size: 1.12rem; }
-  .cc-sub { font-size: .78rem; }
+  .cc-sub { font-size: .80rem; }
 }
 
 /* ---------- Menú lateral (drawer) ---------- */
@@ -582,7 +586,7 @@ a.drow-link:active { background: #f6f9fc; }
 
 /* ---------- Tarjeta limpia y hoja de opciones al tocar el cliente ---------- */
 .client-card.cc { cursor: pointer; }
-.cc-tap { text-align: center; color: #a7b2bf; font-size: .7rem; padding: 2px 0 0; }
+.cc-tap { text-align: center; color: #a7b2bf; font-size: .7rem; padding: 4px 0 0; }
 .sheet-overlay { position: fixed; inset: 0; background: rgba(13, 43, 82, .45); z-index: 68; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 69; background: var(--card); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(13, 43, 82, .25); padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); max-height: 86vh; overflow-y: auto; overflow-x: hidden; width: 100%; max-width: 100vw; animation: sheet-up .18s ease-out; }
 @keyframes sheet-up { from { transform: translateY(24px); opacity: .4; } to { transform: none; opacity: 1; } }
@@ -607,6 +611,88 @@ a.drow-link:active { background: #f6f9fc; }
 .sheet-btnrow { display: flex; gap: 8px; padding: 10px 0 2px; }
 .btn.sheet-mid { flex: 1 1 0; text-align: center; padding: 10px 6px; font-size: .95rem; font-weight: 700; border-radius: 11px; background: var(--vino-tint); border-color: var(--vino-line); color: var(--vino-dark); }
 .btn.sheet-mid:hover { background: var(--vino-tint2); }
+
+/* ============ Hoja del cliente en estilo «glass» (Víctor, 2026-12-04) ============
+   Al tocar un crédito, TODO lo accionable de la hoja va como botón de
+   cristal: fondo translúcido con desenfoque (backdrop-filter, también
+   -webkit- para el iPhone), borde suave, brillo interior y sombra
+   ligera, sobre la paleta suave actual. Jerarquía: los principales
+   («Registrar pago» verde, «Adelanto» naranja, «No dio pago» rojo)
+   conservan su tamaño .big y su color, en versión glass casi sólida
+   para que el texto blanco se lea como siempre; los demás (Recibo,
+   Estado de cuenta, Editar, WhatsApp, Más opciones, Información de
+   la venta, Condonar, Atrás y los «Quitar …» de los grupos) van como
+   botones glass chicos, en tintos claros con texto oscuro legible,
+   ordenados en su fila o su lista de siempre. Solo presentación:
+   funciones y destinos no cambian. Acotado a #client-sheet para no
+   tocar los botones del resto de la app. */
+#client-sheet .btn.sheet-mid {
+  background: linear-gradient(165deg, rgba(249, 236, 238, .88), rgba(243, 221, 225, .60));
+  border-color: rgba(223, 174, 182, .60);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .70), 0 2px 8px rgba(13, 43, 82, .08);
+  backdrop-filter: blur(8px) saturate(1.25);
+  -webkit-backdrop-filter: blur(8px) saturate(1.25);
+}
+#client-sheet .btn.sheet-mid:hover { background: linear-gradient(165deg, rgba(243, 221, 225, .92), rgba(238, 205, 212, .68)); }
+#client-sheet .btn.big {
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, .45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -10px 18px rgba(255, 255, 255, .07), 0 4px 14px rgba(13, 43, 82, .16);
+  backdrop-filter: blur(8px) saturate(1.30);
+  -webkit-backdrop-filter: blur(8px) saturate(1.30);
+}
+#client-sheet .btn.primary.abrir-pago,
+#client-sheet .btn.primary.pago-guardar,
+#client-sheet .pay-form .btn.primary {
+  background: linear-gradient(165deg, rgba(31, 128, 79, .94), rgba(20, 102, 58, .94));
+  border-color: rgba(255, 255, 255, .40);
+}
+#client-sheet .btn.adelanto {
+  background: linear-gradient(165deg, rgba(238, 146, 54, .94), rgba(217, 122, 0, .94));
+  border-color: rgba(255, 255, 255, .40);
+}
+#client-sheet .btn.nopago {
+  background: linear-gradient(165deg, rgba(192, 48, 40, .94), rgba(163, 30, 24, .94));
+  border-color: rgba(255, 255, 255, .40);
+}
+#client-sheet .btn.primary.condonar-guardar {
+  background: linear-gradient(165deg, rgba(169, 79, 95, .94), rgba(140, 53, 71, .94));
+  border-color: rgba(255, 255, 255, .40);
+}
+#client-sheet .btn.big.danger {
+  background: linear-gradient(165deg, rgba(253, 238, 236, .82), rgba(251, 233, 231, .66));
+  border-color: rgba(179, 38, 30, .32);
+  color: var(--bad-dark);
+}
+#client-sheet .sheet-opt,
+#client-sheet .sheet-opt-btn {
+  border: 1px solid rgba(195, 204, 214, .55);
+  border-radius: 13px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, .62), rgba(238, 241, 244, .55));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 2px 8px rgba(13, 43, 82, .07);
+  backdrop-filter: blur(8px) saturate(1.25);
+  -webkit-backdrop-filter: blur(8px) saturate(1.25);
+  padding: 11px 13px;
+  margin: 8px 0;
+  font-size: .97rem;
+  font-weight: 600;
+}
+#client-sheet .sheet-group .btn.small {
+  border-radius: 10px;
+  background: linear-gradient(165deg, rgba(253, 238, 236, .85), rgba(251, 233, 231, .65));
+  border: 1px solid rgba(179, 38, 30, .30);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .60), 0 2px 6px rgba(13, 43, 82, .07);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 6px 11px;
+}
+#client-sheet .sheet-cancel {
+  background: rgba(253, 232, 232, .78);
+  border: 1px solid rgba(179, 38, 30, .18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .60), 0 2px 8px rgba(13, 43, 82, .07);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
 .sheet-cancel { display: block; width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 12px; background: #fde8e8; color: #a02c22; font-weight: 800; font-size: 1rem; cursor: pointer; font-family: inherit; }
 .sheet-details { border-bottom: 1px solid var(--border); }
 .sheet-details summary { list-style: none; }

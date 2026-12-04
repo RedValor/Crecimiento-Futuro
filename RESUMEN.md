@@ -719,6 +719,58 @@ criterio con el que se respeta el estado de cuenta. Probado en local:
 41/41 tarjetas de Jennifer con «Crédito: $…», cero renglones viejos
 en tarjetas, y el estado de cuenta idéntico. SW a **v11**.
 
+## Tarjetas de Ventas: un paso más de aire (2026-12-04)
+
+Víctor: la compactación anterior dejó las tarjetas «muy pegadas».
+Sube un paso el aire, buscando el punto medio entre la tarjeta
+original y la compacta, sin quitar ningún dato (solo
+`public/style.css`): relleno de la tarjeta 8px 12px → **11px 14px**
+(el original era 12px 14px) y margen entre tarjetas 6px → 8px;
+márgenes internos un paso arriba (ubicación 2→3px, insignias 3→4px
+con relleno 1px 7px → 2px 8px, columnas PAGO/SALDO 5→8px con
+separación 8→10px, subrenglones 1→2px, barra de progreso 5px 0 2px →
+7px 0 3px, línea «Toca la tarjeta…» 2→4px, sello del día 8→10px) y
+un toque la letra chica (ubicación .85→.87rem, subrenglones
+.82→.84rem, texto de progreso .85→.87rem; en pantallas ≤380px el
+relleno lateral queda en 12px y el sub en .80rem). La tarjeta típica
+pasa de ~226px a ~244px de alto (la original medía 250px o más):
+respirable sin volver a tarjetas enormes. SW a **v12** (con la
+sección siguiente).
+
+## Hoja del cliente: todo en botones «glass» (2026-12-04)
+
+Víctor refinó la presentación de la hoja: al tocar un crédito, TODO
+lo accionable va como **botón estilo cristal** — fondo translúcido
+con desenfoque (`backdrop-filter`, también `-webkit-` para el
+iPhone), borde suave, brillo interior y sombra ligera, sobre la
+paleta suave. Reglas acotadas a `#client-sheet` en
+`public/style.css`; funciones y destinos no cambian:
+
+- **Principales (grandes, `.big`)**: «Registrar pago» verde,
+  «Adelanto» naranja y «No dio pago» rojo conservan tamaño y color,
+  en versión glass casi sólida (degradado al 94% + desenfoque) para
+  que el texto blanco se lea como siempre; con la misma lógica van
+  «Guardar pago» (verde), «Guardar adelanto» (naranja), «Guardar
+  condonación» (vino) y «Quitar marca» (glass claro rojizo).
+- **Chicos (glass)**: «🧾 Recibo del pago del día» y «📄 Estado de
+  cuenta» (la fila `.sheet-btnrow`, ahora en cristal vino suave) y
+  las demás acciones como botones glass grises claros con ícono:
+  «✏️ Editar», «💬 Enviar mensaje por WhatsApp» (la de la vista
+  principal ganó el 💬 que ya traía la de Más opciones), «⋮ Más
+  opciones», «‹ Atrás», «ℹ️ Información de la venta», «💙 Condonar
+  deuda», y los «🗑️ Quitar pago / adelanto / condonación» de los
+  grupos en glass rojizo chico. El botón «Cancelar» de la hoja
+  también quedó en glass suave.
+- Esto sustituye la presentación anterior de Recibo/Estado como
+  botones medianos tintos: ahora son dos botones chicos de la fila,
+  dentro del sistema glass de toda la hoja. En PC la hoja se ve
+  igual (las reglas son fluidas y el cristal se apoya en degradados
+  y sombras, no solo en el desenfoque del fondo).
+
+Verificado en local con la entrega completa: la hoja trae ambos
+botones con emoji y destinos de siempre, y el CSS servido trae el
+sistema glass y el nuevo aire de tarjetas. SW a **v12**.
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es

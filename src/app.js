@@ -503,7 +503,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // que la condonación dejó en $0; tampoco en modo consulta ni con el
   // día cerrado.
   const quitarPagoHtml = (condonadaHoy || soloLectura) ? '' : pagosHoy.map(p =>
-    (p.saldo_antes_cents != null || !p.applied) && !s.cerrado ? `<form method="post" action="/pago/${p.id}/eliminar" class="inline" onsubmit="return confirm('¿Quitar este pago? El saldo del cliente se regresa a como estaba.')">${csrfField(req)}<button class="btn small danger" type="submit">Quitar pago</button></form>` : ''
+    (p.saldo_antes_cents != null || !p.applied) && !s.cerrado ? `<form method="post" action="/pago/${p.id}/eliminar" class="inline" onsubmit="return confirm('¿Quitar este pago? El saldo del cliente se regresa a como estaba.')">${csrfField(req)}<button class="btn small danger" type="submit">🗑️ Quitar pago</button></form>` : ''
   ).join(' ');
   let statusBar = '';
   if (pagosHoy.length) statusBar = `<div class="cc-status pagado">✓ Pago: ${fmtMoney(totalPagadoHoy)}</div>`;
@@ -537,10 +537,10 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // día abierta y sin cerrar.
   const puedeQuitar = !soloLectura && !s.cerrado;
   const adelantoGrupoFilas = [
-    ...adelantosHoyCliente.map(a => `<span class="sheet-group-title">Adelanto de hoy:</span> cubierto, hoy no paga${puedeQuitar ? ` <form method="post" action="/adelanto/${a.id}/quitar" class="inline" onsubmit="return confirm('¿Quitar el adelanto de hoy? El cliente vuelve a contar como sin registrar hoy.')">${csrfField(req)}<button class="btn small danger" type="submit">Quitar adelanto</button></form>` : ''}`),
+    ...adelantosHoyCliente.map(a => `<span class="sheet-group-title">Adelanto de hoy:</span> cubierto, hoy no paga${puedeQuitar ? ` <form method="post" action="/adelanto/${a.id}/quitar" class="inline" onsubmit="return confirm('¿Quitar el adelanto de hoy? El cliente vuelve a contar como sin registrar hoy.')">${csrfField(req)}<button class="btn small danger" type="submit">🗑️ Quitar adelanto</button></form>` : ''}`),
   ];
   const adelantoSheetHtml = adelantoGrupoFilas.length ? `<div class="sheet-group">${adelantoGrupoFilas.join('<br>')}</div>` : '';
-  const condSheetHtml = condonacionesHoyCliente.length ? `<div class="sheet-group"><span class="sheet-group-title">Condonación de hoy:</span> ${condonacionesHoyCliente.map(cd => `${fmtMoney(cd.amount_cents)}${req.user.role === 'admin' && puedeQuitar ? ` <form method="post" action="/condonacion/${cd.id}/cancelar" class="inline" onsubmit="return confirm('¿Quitar esta condonación? El saldo del cliente sube de vuelta a como estaba.')">${csrfField(req)}<button class="btn small danger" type="submit">Quitar condonación</button></form>` : ''}`).join(' · ')}</div>` : '';
+  const condSheetHtml = condonacionesHoyCliente.length ? `<div class="sheet-group"><span class="sheet-group-title">Condonación de hoy:</span> ${condonacionesHoyCliente.map(cd => `${fmtMoney(cd.amount_cents)}${req.user.role === 'admin' && puedeQuitar ? ` <form method="post" action="/condonacion/${cd.id}/cancelar" class="inline" onsubmit="return confirm('¿Quitar esta condonación? El saldo del cliente sube de vuelta a como estaba.')">${csrfField(req)}<button class="btn small danger" type="submit">🗑️ Quitar condonación</button></form>` : ''}`).join(' · ')}</div>` : '';
   // «Nuevo» para el filtro de la lista: dado de alta hoy O con un desembolso
   // de hoy (un redesembolso es de un cliente ya registrado: su created_at no
   // es de hoy, pero su desembolso sí, y ahí se consulta ahora que la tarjeta
@@ -702,8 +702,8 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         ${quitarPagoHtml ? `<div class="sheet-group"><span class="sheet-group-title">Pago de hoy:</span> ${quitarPagoHtml}</div>` : ''}
         ${adelantoSheetHtml}
         ${condSheetHtml}
-        ${req.user.role !== 'coordinador' ? `<a class="sheet-opt" href="/cliente/${c.id}/editar">Editar</a>` : ''}
-        ${c.phone ? `<a class="sheet-opt" target="_blank" rel="noopener" href="${waMensajePagoLink(c)}">Enviar mensaje por WhatsApp</a>` : ''}
+        ${req.user.role !== 'coordinador' ? `<a class="sheet-opt" href="/cliente/${c.id}/editar">✏️ Editar</a>` : ''}
+        ${c.phone ? `<a class="sheet-opt" target="_blank" rel="noopener" href="${waMensajePagoLink(c)}">💬 Enviar mensaje por WhatsApp</a>` : ''}
         <button type="button" class="sheet-opt-btn abrir-mas">⋮ Más opciones</button>
         </div>
         <div class="sheet-view sheet-view-mas" hidden>
