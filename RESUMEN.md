@@ -251,7 +251,8 @@ principal. Revisión completa de instalabilidad:
   separado con `Promise.allSettled`) con cachés renombradas a **v2**
   (`crecimientofuturo-estaticos-v2` / `-paginas-v2`) para que el worker
   corregido llegue también a los celulares que ya traían el v1.
-- **Verificado en local y EN VIVO** tras el redespliegue: en
+- **Verificado en local y EN VIVO** tras el redespliegue (commit
+  `7cc8cb2ed1d22416eaba9b3dba7bca8156760072`, 48 archivos): en
   producción `/manifest.json` y `/manifest.webmanifest` responden 200
   con el manifiesto, los tres íconos 200, `/sw.js` sirve la v2 y el
   HTML de login trae el enlace al manifiesto y el registro en línea.
