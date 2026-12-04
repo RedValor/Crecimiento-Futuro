@@ -262,6 +262,116 @@ principal. Revisión completa de instalabilidad:
   y luego ⋮ → «Instalar app»; también aparece el botón «Instalar la
   app en este celular» en el menú lateral cuando Chrome ya la ofrece.
 
+## Registro único de pago por día y venta saldada visible (2026-12-03)
+
+Caso real del día: la asesora Mayra registró DOS VECES por error el
+pago de **Jorge Libert Torres Jimenez** (cartera de Mayra, Diario,
+cuota $275; su saldo era $550 = 2 pagos): capturó $275 a las 5:16 p.m.
+(pago #3486) y otros $275 a las 5:17 p.m. (pago #3488), el saldo quedó
+en $0, el crédito se dio por liquidado y el cliente salió de Ventas, así
+que Víctor ya no pudo corregirlo desde la lista. **Corrección en vivo
+(Parte A):** con la caja de Mayra abierta, desde la cuenta maestra se
+quitó el pago duplicado #3488 con el «Quitar pago» de la propia app:
+Jorge quedó con **saldo $275 y 1 pago por cobrar, activo de nuevo**, el
+recaudo del día de Mayra bajó de $6,490.00 a **$6,215.00** y la
+bitácora asentó «Pago eliminado: $275.00 (saldo revertido)» (7:02 p.m.).
+
+**Instrucción de Víctor (Parte B):** «sí puede dar más pagos pero
+solamente registrarlo en una sola, en un solo apartado» y «si la venta
+se salda no la quites automáticamente… que aparezca venta saldada y una
+vez cerrado el día desaparecerá de la lista». Quedó así:
+
+- **Un solo registro de pago por cliente por día** (`registrarPagoDelDia`
+  y `pagoFusionableDelDia` en `src/app.js`): si el cliente ya tiene un
+  pago en el día de la caja y se le registra otro, el monto se SUMA al
+  mismo registro. Un solo renglón en Ventas, Corte y Resumen, y un solo
+  «Quitar pago» que lo retira completo: el registro conserva el saldo y
+  las cuotas de ANTES de la primera captura del día, así que quitarlo
+  regresa al cliente a como amaneció. Aplica al pago en línea y a los
+  que llegan por sincronización sin conexión (la rama de sync usa la
+  misma función).
+- **Qué conserva el registro fusionado:** la hora, el GPS y la
+  descripción de la PRIMERA captura (si la primera no traía descripción
+  y una posterior sí, se adopta; si ambas traen, se concatenan con
+  « · »). El desglose efectivo/transferencia se acumula captura por
+  captura en las columnas nuevas `payments.efectivo_cents` /
+  `transferencia_cents` (migración en `src/db.js`), así que el desglose
+  del Corte sigue exacto aunque las capturas traigan métodos distintos
+  (la columna `metodo` conserva el de la primera captura; las vistas
+  muestran el desglose con `metodoDetallePago` / `metodoPagoTexto`).
+  Cada captura queda asentada por separado en la bitácora con su monto,
+  método, hora y autor (la línea de bitácora anota «sumado a su pago de
+  hoy» cuando fusiona), así que la trazabilidad de cada cobro no se
+  pierde aunque el registro sea uno.
+- **Cuándo NO se fusiona:** si después del último registro del día hubo
+  una condonación del mismo cliente, la captura nueva va en su propio
+  renglón (fusionarla rompería la reversión exacta de «Quitar pago» /
+  «Quitar condonación», porque el saldo de antes de la condonación ya
+  trae el pago aplicado). Los pagos del historial importado o del
+  modelo anterior (`saldo_antes` en NULL) nunca son destino de fusión.
+- **Protección contra doble envío del mismo registro:** el formulario
+  de pago trae un identificador único por captura (`reg_id`, nuevo en
+  cada pintura de la tarjeta) que al aplicarse queda guardado en
+  `sync_ops` —la misma tabla anti-duplicados de la sincronización—.
+  Un reenvío idéntico (doble toque, reintento del navegador, o la
+  respuesta que se perdió y el celular reenvió) se responde como éxito
+  SIN volver a registrarlo («Ese pago ya estaba registrado… no se
+  duplicó»). La cola sin conexión usa ese mismo identificador como
+  opId del pago (en `public/app.js`, `guardarPagoOffline`/`encolar`):
+  si el envío en línea sí llegó pero la respuesta se perdió y el pago
+  también quedó encolado, al sincronizar el servidor lo reporta
+  «duplicado» y no lo aplica dos veces. Una segunda captura intencional
+  usa el formulario nuevo que la interfaz pinta tras cada registro
+  (identificador nuevo) y sí entra, fusionándose. Cachés del service
+  worker subidas a v3 para que el `app.js` nuevo llegue a los celulares.
+- **Venta saldada visible hasta el cierre** (`vistaCartera` y
+  `clienteCardHtml` en `src/app.js`): cuando un pago deja el saldo en
+  $0, el cliente YA NO desaparece de Ventas: mientras el día está
+  abierto queda en la lista (cuenta en «Pagaron») con el sello verde
+  **«✅ Venta saldada · Liquidó con $X»** (X = lo que pagó hoy, el total
+  de su registro único) y su «Quitar pago» disponible en la hoja, igual
+  que los condonados de hoy con su «Venta condonada». Al cerrar la
+  caja/día sale de la lista y queda en «Ya terminaron», como siempre.
+  En «Ya terminaron» no se duplica mientras el día está abierto
+  (`idsOcultarTerminados` cubre condonados y saldados de hoy).
+- **Sin tocar** mora, esperado del día ni conciliación (el recaudado y
+  su desglose salen de los mismos renglones, ahora fusionados; el
+  conteo «Pagaron» de la lista se calcula sobre la lista completa con
+  el mismo predicado del navegador, incluyendo a los saldados).
+- **Verificado en local** (base fresca, caja de Mayra abierta el
+  2026-12-03, cliente Jorge Libert con su saldo importado de $550):
+  dos capturas de $275 (identificadores distintos) = **un registro de
+  $550** (`saldo_antes` $550, desglose efectivo $550); su tarjeta quedó
+  en Ventas con «Venta saldada · Liquidó con $550.00» y «Quitar pago»,
+  fuera de «Ya terminaron»; el Corte trae un solo renglón suyo por
+  $550; «Quitar pago» lo regresó a **saldo $550 y 2 pagos por cobrar**.
+  Doble envío con el MISMO identificador: respondido como ya
+  registrado, el saldo bajó una sola vez. Capturas mixtas ($100
+  transferencia + $100 efectivo a otra clienta): un registro de $200
+  con desglose $100/$100 y el Corte lo muestra «Efectivo $100.00 ·
+  Transferencia $100.00» con el desglose del día exacto. Sync: dos ops
+  distintas del mismo cliente se fusionan en un registro ($330) y el
+  reenvío del lote se reporta «duplicado» sin reaplicar; un op con el
+  identificador de un pago ya aplicado en línea también sale
+  «duplicado». Guarda de condonación: pago → condonación → pago crea
+  su propio renglón (saldos exactos en cada paso). Al cerrar el día, el
+  saldado sale de la lista y queda en «Ya terminaron». Mora de
+  Jennifer en local: 1.4% / $1,785, sin cambios.
+- **Despliegue y verificación en vivo (2026-12-03):** commit `2def639`
+  (48 archivos); Render redesplegó y el service worker v3 ya se sirve
+  en producción. La corrección de la Parte A quedó intacta tras el
+  redespliegue: Jorge Libert sigue con saldo $275.00, 1 pago por
+  cobrar, activo, con UN solo pago de hoy (#3486, $275, 5:16 p.m.), un
+  solo renglón en el Corte de Mayra y su tarjeta visible en Ventas con
+  saldo $275. **Arturo** entra como coordinador y abre el panel
+  «Resumen de carteras» (200) con el código nuevo. La mora de Jennifer
+  en vivo marca 0.5% ($610, solo Dulce) y NO es regresión: Jennifer
+  cobró $12,005 hoy (36 pagos) y Denisse pagó, saliendo de la mora (su
+  atraso era de solo $75); Dulce conserva exactas sus cifras ($610 de
+  saldo y de atraso, cuota $330) y la regla sigue midiendo al cierre de
+  ayer — en la base local fresca, sin actividad, la mora reproduce
+  1.4% / $1,785 exactos.
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es
