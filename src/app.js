@@ -18,6 +18,13 @@ const app = express();
 app.use(express.urlencoded({ extended: true, limit: '3mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
+// El manifiesto también se sirve como /manifest.json: algunas versiones
+// de Chrome/Android y herramientas de instalación buscan esa ruta y un
+// 404 ahí puede impedir que se ofrezca «Instalar app».
+app.get('/manifest.json', (req, res) => {
+  res.type('application/manifest+json');
+  res.sendFile(path.join(__dirname, '..', 'public', 'manifest.webmanifest'));
+});
 app.use(auth.attachUser);
 
 // ---------- CSRF sencillo (token derivado de la sesión) ----------
@@ -67,7 +74,16 @@ const PWA_HEAD = `
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Crecimiento Futuro">
 <link rel="apple-touch-icon" href="/icons/icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">`;
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<script>
+// Registro del service worker desde la PRIMERA página que abre el asesor
+// (incluida la de inicio de sesión): así la app ya es instalable cuando
+// entra, sin depender de que cargue completo el app.js de las pantallas
+// internas. Es el mismo registro que hace app.js; repetirlo es inocuo.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(function () {});
+}
+</script>`;
 
 // ---------- Menú lateral (se abre al tocar el logo de Crecimiento Futuro) ----------
 // Muestra el resumen del día de la cartera en pantalla (cuando la ruta lo

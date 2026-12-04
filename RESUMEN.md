@@ -219,6 +219,48 @@ algún cliente quiere adelantar».
   Arturo entra como coordinador y ve la lista completa en modo
   consulta, sin regresiones.
 
+## Instalación PWA en Chrome de Android (2026-12-03)
+
+Queja de los asesores (2026-12-03 por la tarde): en Chrome de Android
+NO les aparece la opción de instalar la app / añadirla a pantalla
+principal. Revisión completa de instalabilidad:
+
+- **Lo que ya estaba bien:** el HTML (login y pantallas internas) enlaza
+  `/manifest.webmanifest` (200, `application/manifest+json`, JSON
+  válido: name/short_name «Crecimiento Futuro», `start_url: /`,
+  `display: standalone`, theme `#571222`, fondo blanco) y los íconos
+  192, 512 y maskable 512 existen con sus dimensiones exactas y
+  responden 200. La estructura es la misma de la app hermana.
+- **Causa raíz (tres huecos):** (1) `/manifest.json` respondía **404**
+  (ya observado el día del lanzamiento): el manifiesto solo vivía en
+  `.webmanifest` y cualquier flujo de Chrome/Android que busca la ruta
+  `.json` lo daba por inexistente. (2) El service worker solo se
+  registraba desde `public/app.js`, que **no carga en la página de
+  inicio de sesión** — justo la primera que abre el asesor al tocar el
+  enlace — y solo tras el `load` de una pantalla interna; en la primera
+  visita Chrome no tenía worker activo/controlando al momento de
+  evaluar la instalación. (3) La instalación del worker usaba
+  `cache.addAll`: si UN estático fallaba en el celular del asesor (red
+  inestable), la instalación entera del worker fallaba en silencio
+  (el `.catch` vacío) y Chrome jamás ofrecía instalar.
+- **Corrección:** ruta nueva `GET /manifest.json` que sirve el mismo
+  manifiesto con su tipo correcto (`src/app.js`); registro del worker
+  en línea dentro de `PWA_HEAD`, presente en TODAS las páginas incluida
+  la de login, inmediato y sin depender de `app.js`; e instalación del
+  worker resiliente en `public/sw.js` (cada estático se cachea por
+  separado con `Promise.allSettled`) con cachés renombradas a **v2**
+  (`crecimientofuturo-estaticos-v2` / `-paginas-v2`) para que el worker
+  corregido llegue también a los celulares que ya traían el v1.
+- **Verificado en local y EN VIVO** tras el redespliegue: en
+  producción `/manifest.json` y `/manifest.webmanifest` responden 200
+  con el manifiesto, los tres íconos 200, `/sw.js` sirve la v2 y el
+  HTML de login trae el enlace al manifiesto y el registro en línea.
+  Nota para los asesores: el enlace debe abrirse en el Chrome completo
+  (si lo abren dentro de WhatsApp u otra app, ese navegador interno no
+  ofrece instalar; ahí es ⋮ → «Abrir en Chrome»), entrar con su cuenta
+  y luego ⋮ → «Instalar app»; también aparece el botón «Instalar la
+  app en este celular» en el menú lateral cuando Chrome ya la ofrece.
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es

@@ -9,8 +9,8 @@
 //   servidor hasta que llega la sincronización.
 // - Notificaciones push: muestra los avisos que manda el servidor (cierre
 //   del día y recordatorio de cobranza) y al tocarlos abre la página.
-const CACHE = 'crecimientofuturo-estaticos-v1';
-const PAGINAS = 'crecimientofuturo-paginas-v1';
+const CACHE = 'crecimientofuturo-estaticos-v2';
+const PAGINAS = 'crecimientofuturo-paginas-v2';
 const ESTATICOS = [
   '/style.css',
   '/app.js',
@@ -23,8 +23,14 @@ const ESTATICOS = [
 ];
 
 self.addEventListener('install', (event) => {
+  // Cada estático se cachea por separado: con addAll, si UN archivo falla
+  // (red inestable en el celular del asesor), la instalación ENTERA del
+  // service worker falla y Chrome nunca ofrece «Instalar app». Aquí un
+  // fallo individual no impide que el worker se instale y se active.
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ESTATICOS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then((cache) => Promise.allSettled(ESTATICOS.map((url) => cache.add(url))))
+      .then(() => self.skipWaiting())
   );
 });
 
