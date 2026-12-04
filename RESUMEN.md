@@ -1453,3 +1453,53 @@ armonía con la paleta suave. Cambio solo en `public/style.css`:
   (8:00–12:00) la alerta real de esas dos carteras llegará a Víctor
   y a Arturo: es la función trabajando con datos reales, no una
   prueba (de noche no se disparó nada: la revisión es matutina).
+
+## La ubicación ya no se pide al navegar; el coordinador, nunca (2026-12-04)
+
+Víctor reportó que a **Antonio (coordinador)** la app le pedía la
+ubicación **cada que entraba a un apartado**. Diagnóstico: en
+`public/app.js`, `pedirUbicacion()` se llamaba **sin condiciones al
+cargar el script**, y el script va en TODAS las páginas (layout), así
+que cada navegación disparaba `getCurrentPosition` — para quien no ha
+concedido el permiso (o cuyo navegador vuelve a preguntar), eso es un
+aviso en cada pantalla. El coordinador ni siquiera registra pagos:
+para él la petición no tenía ningún sentido.
+
+Corrección (solo cambia CUÁNDO y A QUIÉN se pide; el dato que guarda
+un pago no cambió):
+
+- **Fuera la llamada al cargar la página.** La ubicación ahora se pide
+  únicamente desde donde ya se pedía «cuando hace falta»:
+  `pintarGpsEstado()` al abrir la vista «Nuevo pago» y el envío de
+  `.pay-form` si el cache está vacío o viejo (>5 min).
+- **El layout marca el rol** (`<body data-rol="…">`, en `src/app.js`)
+  y `pedirUbicacion()` **regresa de inmediato para el rol
+  coordinador**: navegando como coordinador no se hace ni una sola
+  llamada a geolocalización en ninguna pantalla.
+- **Se respeta el estado del permiso** con la Permissions API:
+  concedido → la posición se lee en silencio, sin preguntar; negado →
+  no se vuelve a llamar en toda la sesión (marca
+  `sessionStorage.cfGeoPreguntado`); sin resolver (`prompt`) → se
+  pregunta **como máximo una vez por sesión** y solo desde el flujo de
+  pago. Sin Permissions API (Safari antiguo), la misma marca de sesión
+  limita la pregunta a una por sesión.
+- `pintarGpsEstado()` repinta el estado del GPS a los 700 ms además de
+  a los 2.6 s de siempre: como ya no se «precalienta» la posición al
+  abrir la app, el «✅ Ubicación GPS lista» de la primera vista de
+  pago de la sesión aparece en cuanto el GPS responde.
+- El botón explícito «Guardar mi ubicación actual como la del
+  cliente» (formulario de Editar) NO se tocó: es una acción que el
+  usuario pide a propósito (y el coordinador ni ve ese formulario).
+- SW a **v14**.
+
+**Probado en local** (base fresca conciliada, navegador headless
+contando las llamadas reales a `getCurrentPosition`): coordinador
+navegando Carteras, Resumen de carteras, Mora de la semana, Bitácora,
+Ventas, detalle del resumen y la hoja de un cliente = **0 llamadas**;
+asesora navegando = 0, al abrir «Nuevo pago» con permiso concedido =
+1 llamada, el estado pasa a «✅ Ubicación GPS lista» y **el pago
+guardó su GPS** (lat/lng exactos del GPS de prueba en la base);
+asesora con permiso negado = 0 llamadas incluso en la vista de pago;
+asesora con permiso sin resolver = 0 navegando, exactamente 1 en la
+primera vista de pago y ninguna más en la segunda vista de la misma
+sesión.

@@ -698,14 +698,53 @@
   })();
 
   // ---------- Ubicación (GPS) para los pagos ----------
+  // La ubicación SOLO se pide cuando hace falta de verdad: al abrir la
+  // vista «Nuevo pago» o al enviar un pago (ver pintarGpsEstado y el
+  // envío de .pay-form). NUNCA al cargar una página: antes se pedía al
+  // abrir cualquier apartado y el navegador le preguntaba al usuario en
+  // cada navegación (a Antonio, coordinador, le pasaba en todas).
+  // El coordinador es solo consulta y jamás registra pagos: para su rol
+  // no se pide ubicación en NINGUNA pantalla.
   var geoCache = null; // última posición conocida del celular: { lat, lng, t }
-  function pedirUbicacion() {
-    if (!navigator.geolocation) return;
+  var rolActual = document.body ? document.body.getAttribute('data-rol') : null;
+  var geoBloqueada = rolActual === 'coordinador' || !navigator.geolocation;
+  function geoYaPreguntado() {
+    try { return sessionStorage.getItem('cfGeoPreguntado') === '1'; } catch (e) { return false; }
+  }
+  function geoMarcarPreguntado() {
+    try { sessionStorage.setItem('cfGeoPreguntado', '1'); } catch (e) {}
+  }
+  function geoPedirAhora() {
     navigator.geolocation.getCurrentPosition(function (pos) {
       geoCache = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || null, t: Date.now() };
     }, function () {}, { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 });
   }
-  pedirUbicacion();
+  function pedirUbicacion() {
+    if (geoBloqueada) return;
+    // Si el navegador ya resolvió el permiso, se respeta su estado:
+    // concedido = la posición se lee en silencio, sin preguntar; negado
+    // = no se vuelve a preguntar nunca. Sin resolver ('prompt'), se
+    // pregunta como máximo una vez por sesión, y solo desde el flujo de
+    // pago que llama a esta función.
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'geolocation' }).then(function (st) {
+        if (st.state === 'granted') { geoPedirAhora(); return; }
+        if (st.state === 'denied') { geoMarcarPreguntado(); return; }
+        if (geoYaPreguntado()) return;
+        geoMarcarPreguntado();
+        geoPedirAhora();
+      }).catch(function () {
+        if (geoYaPreguntado()) return;
+        geoMarcarPreguntado();
+        geoPedirAhora();
+      });
+      return;
+    }
+    // Sin Permissions API (Safari antiguo): una sola pregunta por sesión.
+    if (geoYaPreguntado()) return;
+    geoMarcarPreguntado();
+    geoPedirAhora();
+  }
 
   // ---------- Hoja de opciones del cliente (al tocar su tarjeta) ----------
   var sheetEl = document.getElementById('client-sheet');
@@ -780,6 +819,9 @@
     } else {
       el.textContent = 'Buscando ubicación… se guardará con el pago si el celular la comparte.';
       pedirUbicacion();
+      // La posición puede llegar en milisegundos (permiso ya concedido):
+      // se repinta pronto y otra vez a los 2.6 s por si el GPS tardó.
+      setTimeout(function () { if (geoCache) pintarGpsEstado(form); }, 700);
       setTimeout(function () { if (geoCache) pintarGpsEstado(form); }, 2600);
     }
   }

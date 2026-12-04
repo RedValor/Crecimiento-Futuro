@@ -216,7 +216,7 @@ function layout(req, title, body, extra = '') {
 ${PWA_HEAD}
 ${extra}
 </head>
-<body>
+<body${user ? ` data-rol="${user.role}"` : ''}>
 ${nav}
 <main class="container">
 ${msg}${err}

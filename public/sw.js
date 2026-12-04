@@ -9,8 +9,8 @@
 //   servidor hasta que llega la sincronización.
 // - Notificaciones push: muestra los avisos que manda el servidor (cierre
 //   del día y recordatorio de cobranza) y al tocarlos abre la página.
-const CACHE = 'crecimientofuturo-estaticos-v13';
-const PAGINAS = 'crecimientofuturo-paginas-v13';
+const CACHE = 'crecimientofuturo-estaticos-v14';
+const PAGINAS = 'crecimientofuturo-paginas-v14';
 const ESTATICOS = [
   '/style.css',
   '/app.js',
