@@ -1,6 +1,6 @@
 'use strict';
 const db = require('./db');
-const { todayKey, weekStartKey, addDaysKey, tocaPagar, tipoDe, factorDe, atrasoPagos, enAtraso } = require('./util');
+const { todayKey, weekStartKey, addDaysKey, tocaPagar, tipoDe, factorDe, atrasoPagos, enAtraso, desglosePago } = require('./util');
 
 // Clientes activos al inicio del día: no terminaron antes de ese día.
 function clientesActivosAlInicio(portfolioId, dayKey) {
@@ -200,8 +200,12 @@ function statsCartera(portfolio, dayKey) {
 
   const recaudado = pagos.reduce((s, p) => s + p.amount_cents, 0);
   // Desglose por forma de pago: cuánto del día entró en efectivo y cuánto
-  // por transferencia (los pagos sin dato se cuentan como efectivo).
-  const recaudadoTransferencia = pagos.filter(p => p.metodo === 'transferencia').reduce((s, p) => s + p.amount_cents, 0);
+  // por transferencia. Sale del desglose guardado en cada registro
+  // (efectivo_cents / transferencia_cents), porque un registro fusionado
+  // puede sumar capturas de ambos métodos (registro único por día,
+  // Víctor 2026-12-03); los registros sin desglose guardado se deducen
+  // de su metodo, como siempre.
+  const recaudadoTransferencia = pagos.reduce((s, p) => s + desglosePago(p).transferencia, 0);
   const recaudadoEfectivo = recaudado - recaudadoTransferencia;
   const desembolsado = desembolsos.reduce((s, d) => s + d.monto_cents, 0);
 

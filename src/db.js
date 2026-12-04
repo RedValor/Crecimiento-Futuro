@@ -236,6 +236,15 @@ CREATE TABLE IF NOT EXISTS sync_ops (
   // día (o están pendientes de su cierre, como antes).
   if (!pcols.includes('saldo_antes_cents')) db.exec('ALTER TABLE payments ADD COLUMN saldo_antes_cents INTEGER');
   if (!pcols.includes('cuotas_antes')) db.exec('ALTER TABLE payments ADD COLUMN cuotas_antes REAL');
+  // Un solo registro de pago por cliente y día (Víctor, 2026-12-03): las
+  // capturas posteriores del mismo día se SUMAN al registro del día, y
+  // el registro guarda el desglose exacto de cuánto entró en efectivo y
+  // cuánto por transferencia (las capturas fusionadas pueden traer
+  // métodos distintos y el desglose del Corte debe seguir exacto). Los
+  // pagos anteriores quedan en NULL y su desglose se deduce de su
+  // columna metodo, como siempre.
+  if (!pcols.includes('efectivo_cents')) db.exec('ALTER TABLE payments ADD COLUMN efectivo_cents INTEGER');
+  if (!pcols.includes('transferencia_cents')) db.exec('ALTER TABLE payments ADD COLUMN transferencia_cents INTEGER');
 }
 
 // Notificaciones push: las claves VAPID del servidor (se generan una sola

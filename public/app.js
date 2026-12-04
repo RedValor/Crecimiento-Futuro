@@ -1228,7 +1228,13 @@
     return 'op-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
   }
   function encolar(op) {
-    op.opId = nuevoOpId();
+    // Si la operación nació de un formulario con identificador de
+    // captura (reg_id del pago en línea), ese identificador ES su
+    // opId: si el envío en línea sí llegó al servidor pero la respuesta
+    // se perdió y el pago terminó también en esta cola, al sincronizar
+    // el servidor lo reconoce como el mismo registro y no lo aplica
+    // dos veces (registro único y anti-duplicados, 2026-12-03).
+    op.opId = (op.regId && /^[A-Za-z0-9-]{8,64}$/.test(op.regId)) ? op.regId : nuevoOpId();
     op.ts = Date.now();
     var cola = leerCola();
     cola.push(op);
@@ -1256,6 +1262,7 @@
   function guardarPagoOffline(form, datos, card) {
     encolar({
       tipo: 'pago',
+      regId: (datos.get('reg_id') || '').trim() || null,
       clientId: Number(form.getAttribute('data-cliente') || (card && card.getAttribute('data-client-id')) || 0),
       clientName: nombreDeTarjeta(card),
       modo: datos.get('modo') === 'monto' ? 'monto' : 'cuota',

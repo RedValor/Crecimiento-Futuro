@@ -1,7 +1,7 @@
 'use strict';
 const path = require('path');
 const PDFDocument = require('pdfkit');
-const { fmtMoney, fmtCuotas, fmtFechaCorta, fmtFechaLarga, fmtFechaHora, tipoDe, totalPagosDe, etiquetaCredito, fmtAtrasoPesos, nivelAtraso } = require('./util');
+const { fmtMoney, fmtCuotas, fmtFechaCorta, fmtFechaLarga, fmtFechaHora, tipoDe, totalPagosDe, etiquetaCredito, fmtAtrasoPesos, nivelAtraso, metodoPagoTexto } = require('./util');
 
 // Logo oficial de Crecimiento Futuro (sin fondo, azul marino y vino):
 // en el encabezado va sobre una pastilla blanca, porque su azul marino
@@ -89,7 +89,10 @@ function reciboPDF({ clientName, fechaPago, montoCents, pagosLleva, pagosRestan,
   doc.moveDown(0.8);
   fila(doc, 'Pagos que lleva', String(pagosLleva));
   fila(doc, 'Pagos que le restan', fmtCuotas(pagosRestan));
-  fila(doc, 'Forma de pago', metodo === 'transferencia' ? 'Transferencia' : 'Efectivo');
+  // «metodo» llega ya como texto desde la ruta del recibo (incluye
+  // «Efectivo y transferencia» si el registro del día fusionó capturas
+  // de ambos métodos); las claves crudas se traducen por compatibilidad.
+  fila(doc, 'Forma de pago', metodo === 'transferencia' ? 'Transferencia' : metodo === 'efectivo' ? 'Efectivo' : (metodo || 'Efectivo'));
   doc.moveDown(1.2);
   doc.font('Helvetica-Bold').fontSize(14).fillColor(NAVY).text('¡Muchas gracias por su pago!', 48, doc.y);
   doc.moveDown(0.3);
@@ -365,7 +368,7 @@ function estadoPDF({ c, portfolio, pagos, marcas, desembolsos, condonaciones = [
   doc.x = 48;
   seccion(doc, 'Historial de pagos y no pagos');
   const eventos = [];
-  for (const p of pagos) eventos.push({ fecha: p.day_key, concepto: `Pago · ${p.metodo === 'transferencia' ? 'Transferencia' : 'Efectivo'}`, monto: p.amount_cents, orden: 0, descripcion: p.descripcion || null });
+  for (const p of pagos) eventos.push({ fecha: p.day_key, concepto: `Pago · ${metodoPagoTexto(p)}`, monto: p.amount_cents, orden: 0, descripcion: p.descripcion || null });
   for (const m of marcas) {
     eventos.push({ fecha: m.day_key, concepto: m.reason === 'sin_pago' ? 'No dio pago' : 'Desembolsó de nuevo', monto: null, orden: 1 });
   }

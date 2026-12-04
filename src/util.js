@@ -314,4 +314,30 @@ function metodoPagoLabel(m) {
   return m === 'transferencia' ? 'Transferencia' : 'Efectivo';
 }
 
-module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, normalizarTexto, TIPOS_CREDITO, tipoCredito, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diaPagoCorto, diasPagoDe, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };
+// Desglose de un registro de pago: cuánto de su monto entró en efectivo
+// y cuánto por transferencia. Desde el registro único por día (Víctor,
+// 2026-12-03) el renglón guarda el desglose en sus columnas
+// efectivo_cents / transferencia_cents, porque un registro fusionado
+// puede sumar capturas de ambos métodos; los registros anteriores (sin
+// desglose guardado) se deducen de su columna metodo, como siempre.
+function desglosePago(p) {
+  if (!p) return { efectivo: 0, transferencia: 0 };
+  if (p.efectivo_cents != null || p.transferencia_cents != null) {
+    return { efectivo: p.efectivo_cents || 0, transferencia: p.transferencia_cents || 0 };
+  }
+  return p.metodo === 'transferencia'
+    ? { efectivo: 0, transferencia: p.amount_cents }
+    : { efectivo: p.amount_cents, transferencia: 0 };
+}
+
+// Texto de la forma de pago de un registro, ya con su desglose: si el
+// registro fusionado suma capturas de ambos métodos, lo dice («Efectivo
+// y transferencia»); si es de un solo método, el de siempre.
+function metodoPagoTexto(p) {
+  const d = desglosePago(p);
+  if (d.efectivo > 0 && d.transferencia > 0) return 'Efectivo y transferencia';
+  if (d.transferencia > 0) return 'Transferencia';
+  return 'Efectivo';
+}
+
+module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto, TIPOS_CREDITO, tipoCredito, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diaPagoCorto, diasPagoDe, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };

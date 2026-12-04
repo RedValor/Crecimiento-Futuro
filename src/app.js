@@ -9,7 +9,7 @@ const pdfs = require('./pdf');
 const push = require('./push');
 const {
   fmtMoney, parsePesosToCents, fmtCuotas, todayKey,
-  fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, normalizarTexto,
+  fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto,
   TIPOS_CREDITO, tipoCredito, tipoDe, totalPagosDe, diaPagoNombre, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar,
   atrasoPagos, nivelAtraso, fmtAtrasoPesos,
 } = require('./util');
@@ -434,6 +434,16 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // la cartera). Si la condonación fue parcial, solo va una nota discreta.
   const condonadoHoyCents = (s.condonaciones || []).filter(cd => cd.client_id === c.id).reduce((a, cd) => a + cd.amount_cents, 0);
   const condonadaHoy = c.termino_day_key === day && c.termino_motivo === 'condonacion';
+  // Venta saldada hoy: el cliente liquidó su saldo con pagos hoy y su
+  // crédito terminó hoy, pero NO sale de la lista mientras el día sigue
+  // abierto (Víctor, 2026-12-03: «si la venta se salda no la quites
+  // automáticamente… que aparezca venta saldada y una vez cerrado el
+  // día desaparecerá de la lista»): su tarjeta se queda en el apartado
+  // de pagados con el sello «Venta saldada» y su «Quitar pago» a la
+  // mano, para corregir errores como un pago duplicado. Al cerrar el
+  // día sale de Ventas como cliente terminado, igual que siempre (ver
+  // vistaCartera, que solo la incluye en la lista con el día abierto).
+  const saldadaHoy = c.termino_day_key === day && c.termino_motivo !== 'condonacion';
   const condonacionesHoyCliente = (s.condonaciones || []).filter(cd => cd.client_id === c.id);
   // Adelantos del cliente (marca de control, sin dinero): la marca
   // cubre EL MISMO DÍA en que se registra, así que si tiene una marca
@@ -491,6 +501,12 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   } else if (condonadoHoyCents > 0) {
     condNota = `<div class="cc-cond-nota">💙 Condonación hoy: ${fmtMoney(condonadoHoyCents)}</div>`;
   }
+  // Barra de la venta saldada: manda sobre la de pago normal (el cliente
+  // ya no debe nada) y muestra el monto con que liquidó (lo que pagó
+  // hoy, que es el total de su registro único del día).
+  if (saldadaHoy) {
+    statusBar = `<div class="cc-status saldada">✅ Venta saldada · Liquidó con ${fmtMoney(totalPagadoHoy)}</div><p class="cc-leyenda">Después del corte del día ya no aparecerá en esta lista.</p>`;
+  }
   // Nota naranja del adelanto, bajo la barra de estado: si su marca es
   // de hoy, hoy no paga (la cobertura es del mismo día del registro).
   let adelantoNota = '';
@@ -539,7 +555,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
       </div>
       <div class="progress cc-progress"><div class="fill" style="width:${pctProgreso.toFixed(1)}%"></div></div>
       <p class="cc-progress-txt">Progreso: <b>${progresoTxt}/${prog.total}</b> (${pctProgreso}%) · Pagado: <b>${fmtMoney(pagadoTotal)}</b></p>
-      <div class="cc-tap">${soloLectura ? 'Toca la tarjeta para ver su información' : condonadaHoy ? 'Toca la tarjeta para ver sus opciones' : 'Toca la tarjeta para registrar el pago u otras opciones'}</div>
+      <div class="cc-tap">${soloLectura ? 'Toca la tarjeta para ver su información' : (condonadaHoy || saldadaHoy) ? 'Toca la tarjeta para ver sus opciones' : 'Toca la tarjeta para registrar el pago u otras opciones'}</div>
       ${statusBar}
       ${condNota}
       ${adelantoNota}
@@ -547,6 +563,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         <div class="sheet-view sheet-view-pago" hidden>
         <form method="post" action="/cliente/${c.id}/pago" class="pay-form sheet-pay" data-cliente="${c.id}" data-cuota-cents="${c.cuota_cents}" data-saldo-cents="${c.saldo_cents}">
           ${csrfField(req)}
+          <input type="hidden" name="reg_id" value="${crypto.randomUUID()}">
           <input type="hidden" name="lat" class="pago-lat">
           <input type="hidden" name="lng" class="pago-lng">
           <div class="pago-resumen">
@@ -655,7 +672,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         </div>
         <div class="sheet-view sheet-view-opciones">
         ${soloLectura ? (req.user.role === 'coordinador' ? `<p class="muted">👁️ Estás en modo consulta: el coordinador puede ver todo, pero no registrar pagos ni marcas.</p>` : `<p class="muted">🔒 Caja cerrada: esta cartera está en modo de consulta. Víctor debe abrir la caja para registrar pagos o marcas.</p>`)
-        : condonadaHoy ? `<p class="muted">💙 Venta condonada hoy por ${fmtMoney(condonadoHoyCents)}. Después del corte del día ya no aparecerá en la lista.</p>` : `<button type="button" class="btn primary big abrir-pago">💵 Registrar pago</button>
+        : condonadaHoy ? `<p class="muted">💙 Venta condonada hoy por ${fmtMoney(condonadoHoyCents)}. Después del corte del día ya no aparecerá en la lista.</p>` : saldadaHoy ? `<p class="muted">✅ <b>Venta saldada</b>: liquidó hoy con ${fmtMoney(totalPagadoHoy)} y su saldo quedó en $0. Si fue un error, quita el pago de hoy aquí abajo y el cliente vuelve a estar activo con su saldo. Después del corte del día ya no aparecerá en esta lista.</p>` : `<button type="button" class="btn primary big abrir-pago">💵 Registrar pago</button>
         ${tocaHoy ? '<button type="button" class="btn adelanto big abrir-adelanto">🟠 Adelanto</button>' : ''}
         ${marca ? `<form method="post" action="/cliente/${c.id}/quitar-nopago">${csrfField(req)}<button class="btn big danger" type="submit">Quitar marca</button></form>`
           : tocaHoy ? `<form method="post" action="/cliente/${c.id}/nopago">${csrfField(req)}<input type="hidden" name="reason" value="sin_pago"><button class="btn big nopago" type="submit">No dio pago</button></form>` : ''}
@@ -982,6 +999,20 @@ function vistaCartera(portfolio) {
   // terminado; su estado de cuenta sigue accesible desde ahí.
   const condonadosHoy = s.cerrado ? [] : s.terminadosHoy.filter(c => c.termino_motivo === 'condonacion');
   const idsCondonadosHoy = new Set(condonadosHoy.map(c => c.id));
+  // Los que LIQUIDARON hoy con pagos (venta saldada) también se quedan
+  // visibles en la lista mientras el día está abierto, con su sello
+  // «Venta saldada» y su «Quitar pago» a la mano (Víctor, 2026-12-03:
+  // «si la venta se salda no la quites automáticamente… que aparezca
+  // venta saldada y una vez cerrado el día desaparecerá de la lista»).
+  // Antes, al llegar el saldo a $0 el cliente salía de Ventas en el
+  // acto y un pago duplicado ya no se podía corregir desde la lista
+  // (el caso de Jorge Libert en la cartera de Mayra). Al cerrar el día
+  // salen de la lista y quedan en «Ya terminaron», como siempre.
+  const saldadosHoy = s.cerrado ? [] : s.terminadosHoy.filter(c => c.termino_motivo !== 'condonacion');
+  const idsSaldadosHoy = new Set(saldadosHoy.map(c => c.id));
+  // Terminados de hoy que NO se repiten en «Ya terminaron» porque ya
+  // van en la lista principal (condonados y saldados de hoy).
+  const idsOcultarTerminados = new Set([...idsCondonadosHoy, ...idsSaldadosHoy]);
   // Crecimiento Futuro: la lista de Ventas muestra a TODOS los clientes
   // activos de la cartera (instrucción de Víctor, 2026-12-03 por la
   // tarde: «quiero que aparezcan todos, pero marcados los días que les
@@ -1016,10 +1047,15 @@ function vistaCartera(portfolio) {
     if (ga !== gb) return ga - gb;
     if (ga === 1) return diasHastaProximoPago(a) - diasHastaProximoPago(b);
     return 0;
-  }).concat(condonadosHoy);
+  }).concat(condonadosHoy, saldadosHoy);
   const idsPagaron = new Set(s.pagos.map(p => p.client_id));
   const idsPagaronAdelanto = new Set(s.pagadosConAdelanto || []);
-  const nPagaron = activos.filter(c => idsPagaron.has(c.id) || idsPagaronAdelanto.has(c.id)).length;
+  // «Pagaron» se cuenta sobre la lista completa con el mismo predicado
+  // que el navegador aplica a las tarjetas (data-status «pagado»: pagó
+  // o quedó cubierto por adelanto, y no es un condonado de hoy, cuya
+  // tarjeta lleva estado «condonado»): así cuentan también los
+  // saldados de hoy, que ya no están en activos.
+  const nPagaron = listaClientes.filter(c => (idsPagaron.has(c.id) || idsPagaronAdelanto.has(c.id)) && !idsCondonadosHoy.has(c.id)).length;
   const nNoPagaron = s.sinPago.length;
   // Conteo del chip «Sin registrar» de la lista: las tarjetas cuyo
   // estado de hoy es «sin-registrar» (sin pago, sin marca, sin
@@ -1057,13 +1093,14 @@ function vistaCartera(portfolio) {
   // pendientes de registrar, les toque pagar hoy o no.
   const nPendientes = listaClientes.filter(c => !idsPagaron.has(c.id) && !idsPagaronAdelanto.has(c.id) && !idsMarcasHoy.has(c.id) && !idsCondonacionesHoy.has(c.id) && !idsCondonadosHoy.has(c.id)).length;
   return {
-    caja, day, s, soloLectura, activos, porVisitarHoy, condonadosHoy, idsCondonadosHoy, listaClientes,
+    caja, day, s, soloLectura, activos, porVisitarHoy, condonadosHoy, idsCondonadosHoy, saldadosHoy, idsSaldadosHoy, idsOcultarTerminados, listaClientes,
     conteos: { nPagaron, nNoPagaron, nSinRegistrar, nCriticos, nNuevos, nCondonaciones, nAdelantos, nPendientes },
   };
 }
 
-// Sección «Ya terminaron» de la página de la cartera (sin los condonados
-// de hoy, que mientras el día está abierto van en la lista principal).
+// Sección «Ya terminaron» de la página de la cartera (sin los terminados
+// de hoy —condonados y saldados— que mientras el día está abierto van
+// en la lista principal).
 function terminadosHtmlDe(s, idsCondonadosHoy) {
   const terminadosLista = s.terminados.filter(c => !idsCondonadosHoy.has(c.id));
   return terminadosLista.length ? `
@@ -1085,7 +1122,7 @@ function selloVistaCartera(v, cuadre) {
     day: v.day,
     cerrado: s.cerrado ? 1 : 0,
     caja: v.caja ? [v.caja.id, v.caja.day_key, v.caja.opened_at] : null,
-    pagos: s.pagos.map(p => [p.id, p.client_id, p.amount_cents, p.metodo || '', p.applied, p.saldo_antes_cents == null ? 0 : 1]),
+    pagos: s.pagos.map(p => [p.id, p.client_id, p.amount_cents, p.metodo || '', p.applied, p.saldo_antes_cents == null ? 0 : 1, p.efectivo_cents || 0, p.transferencia_cents || 0]),
     marcas: s.marcas.map(m => [m.id, m.client_id, m.reason]),
     desembolsos: s.desembolsos.map(d => [d.id, d.client_id, d.monto_cents, d.cuota_cents]),
     condonaciones: s.condonaciones.map(cd => [cd.id, cd.client_id, cd.amount_cents]),
@@ -1112,7 +1149,7 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
   }
   stats.ensureWeeklySnapshots();
   const v = vistaCartera(portfolio);
-  const { caja, day, s, soloLectura, idsCondonadosHoy, listaClientes } = v;
+  const { caja, day, s, soloLectura, idsCondonadosHoy, idsOcultarTerminados, listaClientes } = v;
   const { nPagaron, nNoPagaron, nSinRegistrar, nCriticos, nNuevos, nCondonaciones, nAdelantos, nPendientes } = v.conteos;
   req.drawerData = { portfolio, s };
   // La lista se muestra completa: el buscador y los filtros de estado de hoy
@@ -1213,9 +1250,10 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
         <button class="btn primary big" type="button" id="crear-guardar-2">Guardar y seleccionar</button>
       </form>
     </div>`;
-  // Los condonados de hoy no se repiten aquí: mientras el día está abierto
-  // van en la lista principal con su leyenda (ver listaClientes).
-  const terminadosHtml = terminadosHtmlDe(s, idsCondonadosHoy);
+  // Los condonados y los saldados de hoy no se repiten aquí: mientras el
+  // día está abierto van en la lista principal con su leyenda (ver
+  // listaClientes).
+  const terminadosHtml = terminadosHtmlDe(s, idsOcultarTerminados);
 
   res.send(layout(req, portfolio.name, `
     <p><a href="/carteras">← Carteras</a></p>
@@ -1337,7 +1375,7 @@ app.get('/cartera/:id/estado', auth.requireLogin, (req, res) => {
     cajaAbierta: !!v.caja,
     totalClientes: v.listaClientes.length,
     cardsHtml: v.listaClientes.map(c => clienteCardHtml(req, c, s, v.soloLectura || req.user.role === 'coordinador')).join('') || '<p class="muted">Sin clientes.</p>',
-    terminadosHtml: terminadosHtmlDe(s, v.idsCondonadosHoy),
+    terminadosHtml: terminadosHtmlDe(s, v.idsOcultarTerminados),
     // Mismos totales que la respuesta en vivo del registro de pago: la
     // tira de efectivo/transferencia, las bandas «DINERO DEL DÍA» del
     // menú lateral y la barra de avance se repintan con actualizarTotales.
@@ -1793,6 +1831,81 @@ function aplicarPagoAlCliente(c, amount, dayKey) {
 // para que el estado lo muestre «Crédito condonado» y no «terminó de
 // pagar». Devuelve el saldo y las cuotas de ANTES, que se guardan en el
 // renglón de la condonación.
+// ============ Un solo registro de pago por cliente y día (Víctor, 2026-12-03) ============
+// Caso real que lo motivó: la asesora Mayra registró DOS VECES el pago
+// de Jorge Libert Torres Jimenez ($275 + $275 sobre un saldo de $550);
+// los dos registros lo liquidaron, el cliente salió de Ventas como
+// terminado y ya no se podía corregir desde la lista. Instrucción de
+// Víctor: «sí puede dar más pagos pero solamente registrarlo en una
+// sola, en un solo apartado». Desde ahora, si el cliente ya tiene un
+// pago registrado en el día de la caja y se le registra otro ese mismo
+// día, el monto se SUMA al mismo registro:
+// - Un solo renglón en Ventas, en el Corte y en el Resumen, y un solo
+//   «Quitar pago» que retira el registro completo y revierte el efecto
+//   total: el registro conserva el saldo y las cuotas de ANTES de la
+//   primera captura del día, así que quitarlo regresa al cliente a
+//   como amaneció.
+// - El registro conserva la hora, el GPS y la descripción de la PRIMERA
+//   captura (si la primera no traía descripción y una posterior sí, se
+//   adopta; si ambas traen, se concatenan). Cada captura queda además
+//   asentada por separado en la bitácora (monto, método, hora y quién
+//   la registró), así que la trazabilidad de cada cobro no se pierde
+//   aunque el registro sea uno.
+// - El desglose efectivo/transferencia del registro se acumula captura
+//   por captura en sus columnas efectivo_cents / transferencia_cents,
+//   así que el desglose del Corte sigue exacto aunque las capturas
+//   traigan métodos distintos (la columna metodo del registro queda
+//   con el método de la primera captura).
+// Solo NO se fusiona cuando fusionar rompería la reversión exacta: si
+// después del último registro del día hubo una condonación del mismo
+// cliente (su saldo de antes ya trae el pago aplicado), la captura
+// nueva va en su propio renglón, con las reglas de siempre. Los pagos
+// del historial importado o del modelo anterior (saldo_antes en NULL)
+// nunca son destino de fusión.
+// Devuelve el registro destino de fusión, o null si la captura debe
+// crear su propio renglón.
+function pagoFusionableDelDia(clientId, dayKey) {
+  const p = db.prepare(`SELECT * FROM payments WHERE client_id = ? AND day_key = ?
+                        AND applied = 1 AND saldo_antes_cents IS NOT NULL
+                        ORDER BY id DESC LIMIT 1`).get(clientId, dayKey);
+  if (!p) return null;
+  const condPosterior = db.prepare('SELECT 1 AS ok FROM condonaciones WHERE client_id = ? AND day_key = ? AND created_at >= ?')
+    .get(clientId, dayKey, p.created_at);
+  return condPosterior ? null : p;
+}
+
+// Registra un pago del día del cliente: lo aplica al saldo en el momento
+// (aplicarPagoAlCliente) y lo guarda fusionándolo con el registro que
+// el cliente ya tenga hoy, si lo hay (ver la regla de arriba). createdAt
+// solo lo pasa la sincronización sin conexión (la hora de campo); en
+// línea el registro nace con la hora del servidor. Devuelve
+// { pagoId, fusionado, total } con el total del registro del día.
+function registrarPagoDelDia(c, dayKey, amount, metodo, coords, descripcion, createdAt) {
+  const existente = pagoFusionableDelDia(c.id, dayKey);
+  const antes = aplicarPagoAlCliente(c, amount, dayKey);
+  if (existente) {
+    const desg = desglosePago(existente);
+    const ef = desg.efectivo + (metodo === 'efectivo' ? amount : 0);
+    const tr = desg.transferencia + (metodo === 'transferencia' ? amount : 0);
+    let desc = existente.descripcion || null;
+    if (descripcion) desc = !desc ? descripcion : (desc === descripcion ? desc : `${desc} · ${descripcion}`.slice(0, 200));
+    db.prepare('UPDATE payments SET amount_cents = ?, efectivo_cents = ?, transferencia_cents = ?, descripcion = ? WHERE id = ?')
+      .run(existente.amount_cents + amount, ef, tr, desc, existente.id);
+    return { pagoId: existente.id, fusionado: true, total: existente.amount_cents + amount };
+  }
+  const ef0 = metodo === 'efectivo' ? amount : 0;
+  const tr0 = metodo === 'transferencia' ? amount : 0;
+  let info;
+  if (createdAt) {
+    info = db.prepare('INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, lat, lng, created_at, metodo, saldo_antes_cents, cuotas_antes, descripcion, efectivo_cents, transferencia_cents) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(c.id, c.portfolio_id, dayKey, amount, coords.lat, coords.lng, createdAt, metodo, antes.saldoAntes, antes.cuotasAntes, descripcion, ef0, tr0);
+  } else {
+    info = db.prepare('INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, lat, lng, metodo, saldo_antes_cents, cuotas_antes, descripcion, efectivo_cents, transferencia_cents) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(c.id, c.portfolio_id, dayKey, amount, coords.lat, coords.lng, metodo, antes.saldoAntes, antes.cuotasAntes, descripcion, ef0, tr0);
+  }
+  return { pagoId: Number(info.lastInsertRowid), fusionado: false, total: amount };
+}
+
 function aplicarCondonacionAlCliente(c, amount, dayKey) {
   const saldoAntes = c.saldo_cents;
   const cuotasAntes = c.cuotas_restantes;
@@ -1920,34 +2033,12 @@ app.post('/cliente/:id/pago', auth.requireLogin, (req, res) => {
   // no se registra nada. La hora real del registro queda en created_at.
   const day = stats.diaDeTrabajo(c.portfolio_id);
   if (!day) return fail(MSJ_SIN_CAJA);
-  if (c.termino_day_key) return fail('Este cliente ya terminó de pagar.');
-  let amount;
-  if (req.body.modo === 'cuota') amount = Math.min(c.cuota_cents, c.saldo_cents);
-  else amount = parsePesosToCents(req.body.monto);
-  if (!amount || amount <= 0) return fail('Escribe el monto del pago o usa Cuota completa.');
-  const coords = coordsDe(req);
-  const metodo = req.body.metodo === 'transferencia' ? 'transferencia' : 'efectivo';
-  // Descripción opcional del pago: cualquier detalle que anote el asesor.
-  // Nunca bloquea el registro; sin texto queda NULL.
-  const descripcion = String(req.body.descripcion || '').trim().slice(0, 200) || null;
-  // El pago se aplica al saldo del cliente en este momento (applied = 1) y
-  // guarda el saldo/cuotas anteriores para poder revertirlo si se quita.
-  let info;
-  db.tx(() => {
-    const antes = aplicarPagoAlCliente(c, amount, day);
-    info = db.prepare('INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, lat, lng, metodo, saldo_antes_cents, cuotas_antes, descripcion) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)')
-      .run(c.id, c.portfolio_id, day, amount, coords.lat, coords.lng, metodo, antes.saldoAntes, antes.cuotasAntes, descripcion);
-  });
-  logActividad(req.user, 'Pago registrado', `${c.name}: ${fmtMoney(amount)}${metodo === 'transferencia' ? ' · Transferencia' : ''}`, { portfolioId: c.portfolio_id, clientId: c.id, lat: coords.lat, lng: coords.lng });
-  // Aviso push a la cuenta maestra: Víctor sigue en vivo los pagos que
-  // registran los asesores (sin bloquear la respuesta).
-  const carteraPago = db.prepare('SELECT name FROM portfolios WHERE id = ?').get(c.portfolio_id);
-  push.avisarPago({ portfolioId: c.portfolio_id, portfolioNombre: carteraPago ? carteraPago.name : 'Cartera', clienteNombre: c.name, monto: amount, metodo, usuarioQuePago: req.user }).catch(() => {});
-  // Registrar un pago quita la marca de no pago de ese día
-  db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(c.id, day);
-  if (wantsJson) {
-    // Respuesta para la interfaz en vivo: totales del día y la tarjeta del
-    // cliente ya actualizada, sin recargar la página.
+  // Respuesta de éxito (la comparten el registro normal y el aviso de
+  // duplicado): para la interfaz en vivo trae los totales del día y la
+  // tarjeta del cliente ya actualizada, sin recargar la página; sin
+  // AJAX lleva al recibo del registro del día.
+  const responderOk = (pagoId, msgAjax, msgRecibo) => {
+    if (!wantsJson) return res.redirect(`/pago/${pagoId}/recibo?msg=${encodeURIComponent(msgRecibo)}`);
     const portfolio = db.prepare('SELECT * FROM portfolios WHERE id = ?').get(c.portfolio_id);
     const s = stats.statsCartera(portfolio, day);
     // Cuadre de caja del día: alimenta las bandas «DINERO DEL DÍA» del menú
@@ -1956,8 +2047,8 @@ app.post('/cliente/:id/pago', auth.requireLogin, (req, res) => {
     const actualizado = db.prepare('SELECT * FROM clients WHERE id = ?').get(c.id);
     return res.json({
       ok: true,
-      pagoId: Number(info.lastInsertRowid),
-      msg: `¡Pago registrado! ${c.name}: ${fmtMoney(amount)}`,
+      pagoId,
+      msg: msgAjax,
       cardHtml: clienteCardHtml(req, actualizado, s),
       stats: {
         recaudado: s.recaudado, esperado: s.esperado, desembolsado: s.desembolsado,
@@ -1970,8 +2061,60 @@ app.post('/cliente/:id/pago', auth.requireLogin, (req, res) => {
         moraSaldoCents: s.moraSaldoCents, pctMoraSaldo: s.pctMoraSaldo, moraClientes: s.moraClientes,
       },
     });
+  };
+  // Protección contra el doble envío del mismo registro (Víctor,
+  // 2026-12-03): el formulario de pago trae un identificador único por
+  // captura (reg_id, generado al pintar la tarjeta). Si ese identificador
+  // ya quedó registrado en sync_ops —la misma tabla que usa la
+  // sincronización sin conexión para no aplicar dos veces una
+  // operación—, este envío es el mismo registro repetido (doble toque,
+  // reintento del navegador o la respuesta que se perdió y el celular
+  // reenvió): se responde como éxito SIN volver a registrarlo. Una
+  // segunda captura intencional usa el formulario nuevo que la interfaz
+  // pinta tras cada registro, con un identificador nuevo, y sí entra
+  // (fusionándose con el registro del día, ver registrarPagoDelDia).
+  const regId = String(req.body.reg_id || '');
+  const regKey = /^[A-Za-z0-9-]{8,64}$/.test(regId) ? regId : null;
+  if (regKey && db.prepare('SELECT 1 FROM sync_ops WHERE op_id = ?').get(regKey)) {
+    const existente = db.prepare('SELECT * FROM payments WHERE client_id = ? AND day_key = ? ORDER BY id DESC LIMIT 1').get(c.id, day);
+    if (!existente) return res.redirect(back(`/cartera/${c.portfolio_id}`, { msg: 'Ese pago ya estaba registrado; no se duplicó.' }));
+    return responderOk(existente.id,
+      `Ese pago ya estaba registrado: ${c.name} (no se duplicó).`,
+      'Ese pago ya estaba registrado; no se duplicó.');
   }
-  res.redirect(`/pago/${info.lastInsertRowid}/recibo?msg=${encodeURIComponent('Pago registrado: ' + fmtMoney(amount))}`);
+  if (c.termino_day_key) return fail('Este cliente ya terminó de pagar.');
+  let amount;
+  if (req.body.modo === 'cuota') amount = Math.min(c.cuota_cents, c.saldo_cents);
+  else amount = parsePesosToCents(req.body.monto);
+  if (!amount || amount <= 0) return fail('Escribe el monto del pago o usa Cuota completa.');
+  const coords = coordsDe(req);
+  const metodo = req.body.metodo === 'transferencia' ? 'transferencia' : 'efectivo';
+  // Descripción opcional del pago: cualquier detalle que anote el asesor.
+  // Nunca bloquea el registro; sin texto queda NULL.
+  const descripcion = String(req.body.descripcion || '').trim().slice(0, 200) || null;
+  // El pago se aplica al saldo del cliente en este momento y se guarda
+  // en el registro único del día del cliente (fusionado si ya tenía uno
+  // hoy). El identificador de la captura queda en sync_ops dentro de la
+  // misma transacción, para que un reenvío idéntico no lo duplique.
+  let reg;
+  db.tx(() => {
+    reg = registrarPagoDelDia(c, day, amount, metodo, coords, descripcion, null);
+    if (regKey) db.prepare('INSERT INTO sync_ops (op_id, user_id) VALUES (?, ?)').run(regKey, req.user.id);
+  });
+  logActividad(req.user, 'Pago registrado', `${c.name}: ${fmtMoney(amount)}${metodo === 'transferencia' ? ' · Transferencia' : ''}${reg.fusionado ? ` (sumado a su pago de hoy: ${fmtMoney(reg.total)})` : ''}`, { portfolioId: c.portfolio_id, clientId: c.id, lat: coords.lat, lng: coords.lng });
+  // Aviso push a la cuenta maestra: Víctor sigue en vivo los pagos que
+  // registran los asesores (sin bloquear la respuesta).
+  const carteraPago = db.prepare('SELECT name FROM portfolios WHERE id = ?').get(c.portfolio_id);
+  push.avisarPago({ portfolioId: c.portfolio_id, portfolioNombre: carteraPago ? carteraPago.name : 'Cartera', clienteNombre: c.name, monto: amount, metodo, usuarioQuePago: req.user }).catch(() => {});
+  // Registrar un pago quita la marca de no pago de ese día
+  db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(c.id, day);
+  return responderOk(reg.pagoId,
+    reg.fusionado
+      ? `¡Pago registrado! ${c.name}: ${fmtMoney(amount)} (se sumó a su pago de hoy: ${fmtMoney(reg.total)})`
+      : `¡Pago registrado! ${c.name}: ${fmtMoney(amount)}`,
+    reg.fusionado
+      ? `Pago registrado: ${fmtMoney(amount)} (sumado a su pago de hoy: ${fmtMoney(reg.total)})`
+      : 'Pago registrado: ' + fmtMoney(amount));
 });
 app.post('/pago/:id/eliminar', auth.requireLogin, (req, res) => {
   const p = db.prepare('SELECT * FROM payments WHERE id = ?').get(Number(req.params.id));
@@ -2210,14 +2353,20 @@ app.post('/sync-offline', auth.requireLogin, (req, res) => {
         const createdAt = fecha.toISOString().slice(0, 19).replace('T', ' ');
         const metodoSync = op.metodo === 'transferencia' ? 'transferencia' : 'efectivo';
         const descripcionSync = String(op.descripcion || '').trim().slice(0, 200) || null;
+        // El pago sincronizado entra al registro único del día del
+        // cliente, igual que el pago en línea: si el cliente ya tenía un
+        // pago hoy, esta captura se suma al mismo renglón (ver
+        // registrarPagoDelDia). La anti-duplicación del reenvío sigue
+        // siendo el opId en sync_ops (marcarAplicada, en esta misma
+        // transacción): un lote reenviado se reporta «duplicado» y no
+        // se aplica dos veces.
+        let regSync;
         db.tx(() => {
-          const antes = aplicarPagoAlCliente(c, amount, dayKey);
-          db.prepare('INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, lat, lng, created_at, metodo, saldo_antes_cents, cuotas_antes, descripcion) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)')
-            .run(c.id, c.portfolio_id, dayKey, amount, coords.lat, coords.lng, createdAt, metodoSync, antes.saldoAntes, antes.cuotasAntes, descripcionSync);
+          regSync = registrarPagoDelDia(c, dayKey, amount, metodoSync, coords, descripcionSync, createdAt);
           db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(c.id, dayKey);
           marcarAplicada();
         });
-        logActividad(req.user, 'Pago registrado (sin conexión)', `${c.name}: ${fmtMoney(amount)}${metodoSync === 'transferencia' ? ' · Transferencia' : ''}`, { portfolioId: c.portfolio_id, clientId: c.id, lat: coords.lat, lng: coords.lng });
+        logActividad(req.user, 'Pago registrado (sin conexión)', `${c.name}: ${fmtMoney(amount)}${metodoSync === 'transferencia' ? ' · Transferencia' : ''}${regSync.fusionado ? ` (sumado a su pago de hoy: ${fmtMoney(regSync.total)})` : ''}`, { portfolioId: c.portfolio_id, clientId: c.id, lat: coords.lat, lng: coords.lng });
         const accSync = pagosSync.get(c.portfolio_id) || { cantidad: 0, total: 0 };
         accSync.cantidad++; accSync.total += amount;
         pagosSync.set(c.portfolio_id, accSync);
@@ -2579,11 +2728,19 @@ function secCard(titulo, conteo, cuerpo, opts = {}) {
     ${opts.nota ? `<p class="sec-nota">${opts.nota}</p>` : ''}
   </div>`;
 }
+// Detalle de la forma de pago de un registro: su método, o el desglose
+// con montos cuando el registro fusionado del día suma capturas en
+// efectivo y por transferencia (registro único por día, 2026-12-03).
+function metodoDetallePago(p) {
+  const d = desglosePago(p);
+  if (d.efectivo > 0 && d.transferencia > 0) return `Efectivo ${fmtMoney(d.efectivo)} · Transferencia ${fmtMoney(d.transferencia)}`;
+  return metodoPagoTexto(p);
+}
 // Detalle de un pago en las secciones: método · hora · «Ver ubicación»
 // y la nota 📝 si trae descripción. Es la misma información que antes
 // salía revuelta en la misma línea del nombre y el monto.
 function pagoDetalleHtml(p) {
-  const partes = [metodoPagoLabel(p.metodo)];
+  const partes = [metodoDetallePago(p)];
   const hora = fmtHora(p.created_at);
   if (hora) partes.push(hora);
   let det = esc(partes.join(' · '));
@@ -3337,13 +3494,15 @@ app.get('/cliente/:id/estado', auth.requireLogin, (req, res) => {
     if (ev.tipo === 'pago') {
       const p = ev.p;
       const hora = fmtHora(p.created_at);
+      const desgTl = desglosePago(p);
+      const iconoTl = desgTl.efectivo > 0 && desgTl.transferencia > 0 ? '💳' : desgTl.transferencia > 0 ? '🏦' : '💵';
       return `<div class="tl-item">
-        <div class="tl-node pago">${p.metodo === 'transferencia' ? '🏦' : '💵'}</div>
+        <div class="tl-node pago">${iconoTl}</div>
         <div class="tl-card">
           <div class="tl-row"><b>Pago</b><span class="tl-monto">${fmtMoney(p.amount_cents)}</span></div>
           <div class="tl-sub">${fmtFechaCorta(p.day_key)}${hora ? ` · ${hora}` : ''} · #${p.id}</div>
           <div class="tl-div"></div>
-          <div class="tl-row"><span class="muted">Forma de pago</span><b>${metodoPagoLabel(p.metodo)}</b></div>
+          <div class="tl-row"><span class="muted">Forma de pago</span><b>${metodoDetallePago(p)}</b></div>
           ${p.descripcion ? `<div class="tl-row"><span class="muted">Descripción</span><span>${esc(p.descripcion)}</span></div>` : ''}
         </div>
       </div>`;
@@ -3496,7 +3655,7 @@ function reciboTexto(payment) {
     `Cliente: ${c.name}`,
     `Fecha del pago: ${fmtFechaLarga(payment.day_key)}`,
     `Monto del pago: ${fmtMoney(payment.amount_cents)}`,
-    `Forma de pago: ${metodoPagoLabel(payment.metodo)}`,
+    `Forma de pago: ${metodoDetallePago(payment)}`,
     `Nuevo saldo: ${fmtMoney(saldoDespues)}`,
     'Gracias por su pago.',
   ].join('\n');
@@ -3514,7 +3673,7 @@ app.get('/pago/:id/recibo', auth.requireLogin, (req, res) => {
       <div class="drow"><span>Cliente</span><b>${esc(c.name)}</b></div>
       <div class="drow"><span>Fecha del pago</span><b>${esc(fmtFechaLarga(p.day_key))}</b></div>
       <div class="drow"><span>Monto del pago</span><b>${fmtMoney(p.amount_cents)}</b></div>
-      <div class="drow"><span>Forma de pago</span><b>${metodoPagoLabel(p.metodo)}</b></div>
+      <div class="drow"><span>Forma de pago</span><b>${metodoDetallePago(p)}</b></div>
       <div class="drow"><span>Nuevo saldo</span><b>${fmtMoney(saldoDespues)}</b></div>
       <div class="drow"><span>Pagos que lleva</span><b>${lleva}</b></div>
       <div class="drow"><span>Pagos que le restan</span><b>${fmtCuotas(restan)}</b></div>
@@ -3532,7 +3691,7 @@ app.get('/pago/:id/recibo.pdf', auth.requireLogin, async (req, res) => {
   if (!p) return res.status(404).send('Pago no encontrado');
   if (!auth.canAccessPortfolio(req.user, p.portfolio_id)) return res.status(403).send(auth.forbiddenPage());
   const { c, lleva, restan } = reciboDatos(p);
-  const buf = await pdfs.reciboPDF({ clientName: c.name, fechaPago: p.day_key, montoCents: p.amount_cents, pagosLleva: lleva, pagosRestan: restan, metodo: p.metodo });
+  const buf = await pdfs.reciboPDF({ clientName: c.name, fechaPago: p.day_key, montoCents: p.amount_cents, pagosLleva: lleva, pagosRestan: restan, metodo: metodoPagoTexto(p) });
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="recibo-${p.id}.pdf"`);
   res.send(buf);
