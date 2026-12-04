@@ -1441,3 +1441,15 @@ armonía con la paleta suave. Cambio solo en `public/style.css`:
   tarjetas de Jennifer en la base fresca salen con
   `data-status="sin-registrar"`. SW a **v13** (con la sección
   anterior).
+- **Publicación de esta entrega**: commit `50a6b53b35d68ca3fdecd44c5001a04db259658f`
+  (51 archivos, sobre `c02a6fc`). Verificado en vivo tras el
+  redespliegue (solo lectura): `sw.js` sirve **v13**, el CSS trae la
+  regla gris de «Sin registrar», `/mora-semana` responde 200 con la
+  cuenta maestra y con la del coordinador, y el panel «Resumen de
+  carteras» trae el botón «📈 Mora de la semana». La pantalla en
+  producción muestra los datos reales de la semana 23–29 nov:
+  Nathanael 15.9% (▲ +9.9) y Luis 14.8% (▲ +3.1) van arriba; las dos
+  cruzan el umbral de 3.0, así que en la primera ventana de revisión
+  (8:00–12:00) la alerta real de esas dos carteras llegará a Víctor
+  y a Arturo: es la función trabajando con datos reales, no una
+  prueba (de noche no se disparó nada: la revisión es matutina).
