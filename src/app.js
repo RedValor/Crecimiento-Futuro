@@ -531,6 +531,10 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // de hoy (un redesembolso es de un cliente ya registrado: su created_at no
   // es de hoy, pero su desembolso sí, y ahí se consulta ahora que la tarjeta
   // de «Desembolsos de hoy» salió de la página).
+  // Bajo el nombre de la tarjeta solo va la ubicación (Víctor, 2026-12-04):
+  // el teléfono ya tiene su botón de WhatsApp en la tarjeta, y el renglón
+  // de desembolso y el de «Crédito: … · N pagos · día» sobran porque abajo
+  // ya vienen las cuotas («Le faltan X pagos», «Progreso: n/N»).
   return `<div class="card client-card cc" data-client-id="${c.id}" data-name="${esc(c.name.toLowerCase())}" data-status="${status}" data-faltas="${nivelSem}" data-nuevo="${c.created_at === day || desembolsoHoy ? '1' : '0'}" data-cond="${condonadoHoyCents > 0 ? '1' : '0'}" data-adelanto="${pagadoConAdelanto ? '1' : '0'}" data-hoy="${tocaHoy ? '1' : '0'}" data-resumen="Cuota ${fmtMoney(c.cuota_cents)} · Saldo ${fmtMoney(c.saldo_cents)}">
       <div class="cc-head">
         <div class="cc-toprow">
@@ -539,8 +543,6 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
           ${c.phone ? `<a class="cc-wa" target="_blank" rel="noopener" href="${waMensajePagoLink(c)}" title="Enviar mensaje por WhatsApp" aria-label="Enviar mensaje por WhatsApp a ${esc(c.name)}">${WA_SVG}</a>` : ''}
         </div>
         <div class="cc-addr">${PIN_SVG}<span>${c.direccion ? esc(c.direccion) : 'Sin registrar'}</span></div>
-        <div class="cc-fecha">Desembolso: ${fmtFechaCorta(c.fecha_desembolso)}${c.phone ? ` · Tel: ${esc(c.phone)}` : ''}</div>
-        <div class="cc-fecha">Crédito: ${esc(etiquetaCredito(c))}</div>
         ${tocaHoy ? '<span class="cc-badge hoy">● Hoy</span>' : ''} <span class="cc-badge dias">${esc(marcaDiasPago(c))}</span>
         ${marca && marca.reason === 'nuevo_desembolso' ? '<span class="cc-badge">Desembolsó de nuevo</span>' : ''}
         ${semaforo}

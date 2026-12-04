@@ -633,6 +633,33 @@ personas «Sin crédito» de los directorios visibles en Clientes, mora
 de Jennifer reproduciendo $1,785 / 1.41% al corte del 03-dic). SW a
 **v8** por los cambios en `public/app.js` y `public/style.css`.
 
+## Tarjeta de Ventas: bajo el nombre solo la ubicación (2026-12-04)
+
+Pedido de Víctor: en la letra pequeña de las tarjetas de cliente de
+Ventas sobraban cosas. De los tres renglones que iban bajo el nombre
+(📍 ubicación, «Desembolso: dd/mm/aaaa · Tel: 922…» y «Crédito:
+Semanal · 8 pagos · Lunes») queda **solo la ubicación**:
+
+- **Fuera el teléfono** de la tarjeta: ya está el botón de WhatsApp a
+  un costado. El teléfono sigue guardado y funcionando igual en la
+  ficha del cliente, en el botón y en el estado de cuenta.
+- **Fuera la fecha de desembolso** completa.
+- **Fuera el renglón «Crédito: … · N pagos · día»**: abajo ya vienen
+  las cuotas («Le faltan X pagos» y «Progreso: n/N»).
+
+Lo demás de la tarjeta no cambia (nombre, avatar, botón de WhatsApp,
+insignias «● Hoy»/día/semáforo en pesos, PAGO, SALDO ACTUAL, total del
+crédito, barra y progreso), y la hoja del cliente, la lista de
+Clientes, el estado de cuenta y los PDF conservan todos sus datos:
+el cambio es solo la cabecera de la tarjeta en `src/app.js` (se
+quitaron los dos `div.cc-fecha`; la regla CSS `.cc-fecha` quedó sin
+uso en `public/style.css`). Probado en local con base fresca
+conciliada ($1,369,806): Jennifer (Diario), Luis y Rafaela (Semanal y
+2x15) muestran una sola línea de ubicación por tarjeta —o «Sin
+registrar»—, cero renglones de desembolso/teléfono/crédito, y los
+botones de WhatsApp coinciden con los clientes con teléfono (36/59/58).
+SW a **v9**.
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es
