@@ -1,0 +1,5615 @@
+{
+ "carteras": [
+  {
+   "clave": "rafaela",
+   "cartera": "Rafaela Ficachi",
+   "archivo": "Clientes_Cartera_2-Mina_-_Semanal_y_2x15_2026-12-04.xlsx",
+   "contactos": [
+    {
+     "nombre": "Alvaro Alor",
+     "phone": "9221398134",
+     "direccion": "Juarez 141, Mapachapa, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Alvaro Alor Santos"
+    },
+    {
+     "nombre": "Amelia Soto Rodriguez",
+     "phone": "9222013364",
+     "direccion": "Sonora 17, Emiliano Zapata, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Angelica Rosaldo Martinez",
+     "phone": "9221237729",
+     "direccion": "Allende M44, Lote 5, Fracc.42, Cerro Alto, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Arminda Martinez Vela",
+     "phone": "9212579863",
+     "direccion": "Allende M44, L5, Cerro Alto, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Azucena Abad Montalvo",
+     "phone": "5583912396",
+     "direccion": "Magnolias 147, Lomas de San Agustin, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Beatriz Hernandez Lopez",
+     "phone": "9211026330",
+     "direccion": "Rio Panamá 32, Jardines de Tlacualeya, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Beatriz Velazquez Reyes",
+     "phone": "9222560073",
+     "direccion": "Juan de dios Peza 23 A, La Obrera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Blanca Cecilia Mata Martinez",
+     "phone": "9221770044",
+     "direccion": "Guadalajara 23, Emiliano Zapata, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Cecilia Isabel Trapala Diaz",
+     "phone": "9221856928",
+     "direccion": "Rio Uxpanapan 20, Santa Clara, Minatitlán",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Claudia Orozco Ramirez",
+     "phone": "9222661347",
+     "direccion": "Benito Juarez 4, Carrizal, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Claudia Ivette Lazaro Torres",
+     "phone": "9221851703",
+     "direccion": "Agustin Melgar 75, Rancho nuevo Carrizal, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Consuelo Alor Marquez",
+     "phone": "9222097611",
+     "direccion": "Halcones 15, Villas de Sol, inatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Damaris Jael Gomez Dominguez",
+     "phone": "9221159841",
+     "direccion": "3er Callejo Reforma 28, Gravera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Eladia Gonzalez Gonzalez",
+     "phone": "5554668107",
+     "direccion": "Gra. Chariz 2, Ejido Tacoteno, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Enriqueta Torres Martinez",
+     "phone": "9211923353",
+     "direccion": null,
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Erick Gonzalo Vargas Ramirez",
+     "phone": "9221020444",
+     "direccion": "28 de Enero 21, El palnar, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Gabriela Estefania Vargas Ramirez",
+     "phone": "9221951147",
+     "direccion": "Juarez 45, La Bomba, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Gilberto Torres Hernandez",
+     "phone": "2284102160",
+     "direccion": "Valparaiso 3, Chapala, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Guadalupe Ibañes Absalon",
+     "phone": "9222275364",
+     "direccion": "Manuel M Ponce 4, Cerro Alto, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Guadalupe Ibañez Absalon"
+    },
+    {
+     "nombre": "Guadalupe de Carmen Mendez Rodriguez",
+     "phone": "9222051515",
+     "direccion": "Tuxpan 7, Ejido Tacoteno, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Guadalupe del Carmen Mendez Rodriguez"
+    },
+    {
+     "nombre": "Hiram Jair Chavez Bravo",
+     "phone": "9221122727",
+     "direccion": "Pipila 46, Oaxaqueña, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Idalia Dominguez Mauricio",
+     "phone": "9221166883",
+     "direccion": "Francisco Sarabia 56, Insurgentes Norte, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Ignacio Gutierrez Jimenez",
+     "phone": "9222127963",
+     "direccion": "Jose Maria la Fragua 813, Ejido Tacoteno, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Irving Alberto Ortiz Vazquez",
+     "phone": null,
+     "direccion": "Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Israel de la Torre Hernandez",
+     "phone": "9221029320",
+     "direccion": "Luis Pauling 1 2B, Oaxaqueña, Miantitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jessica de Carmen Leon Patiño",
+     "phone": "9221742616",
+     "direccion": "Rio Panamá 32, Fracc. Jardines de Tlalcualeya, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Jessica del Carmen Leon Patiño"
+    },
+    {
+     "nombre": "Jesus Benjamin Linarez Ramirez",
+     "phone": "9618270659",
+     "direccion": "Ruiz Cortines 15 M 37, 8 de Mayo, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Jesus Benjamin Linares Ramirez"
+    },
+    {
+     "nombre": "Juan Vicente Mateo Ortiz",
+     "phone": "9221048921",
+     "direccion": "Altamira 25, La Bomba, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Juan Vicente Mateo Orriz"
+    },
+    {
+     "nombre": "Judith Del Carmen Dominguez Posada",
+     "phone": "9221150505",
+     "direccion": "Hidalgo 65, Insurgentes Norte, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Juneisi Sarai Pacheco Gonzalez",
+     "phone": null,
+     "direccion": "Cakke 31, 26B, Naranjito, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Karla Karina Arriaga Oseguera",
+     "phone": "9222171362",
+     "direccion": "Tenochitltan 4, Obrera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Lidia Toledo Cordova",
+     "phone": null,
+     "direccion": "Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Lidia Toledo Toledo Cordova"
+    },
+    {
+     "nombre": "Lorena Mateos Garcia",
+     "phone": "9225683136",
+     "direccion": "Leonardo Daina 14A, Chapala, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Luz Edith Solano Lara",
+     "phone": "9222104036",
+     "direccion": "Mariano Escobedo 23, 16 de septiembre, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Manuel Segovia Aleman",
+     "phone": "9221645457",
+     "direccion": "5 de Febrero, Mapachapa, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Margarita Cervantes Chala",
+     "phone": "9221566809",
+     "direccion": "Jose Maria Morelos 3, Mapachapa, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Antonia Ortiz Martinez",
+     "phone": "9222030712",
+     "direccion": "Guillermo Prieto 13, 20 de Noviembre, Minatitlán",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria del Rosario Montillo Gan",
+     "phone": "9221740572",
+     "direccion": "Albamex 18B, Insurgentes Norte, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Esther Rodriguez Ordaz",
+     "phone": "9221408845",
+     "direccion": "Carlos. A madrazo 28, Insurgentes Norte, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Maria Esther Rdriguez Ordaz"
+    },
+    {
+     "nombre": "Maria Esther Santos Lopez",
+     "phone": "9222142294",
+     "direccion": "Guamito 188, Lomas de San agustin, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Magdalena Pantoja Ixtepan",
+     "phone": "9223573452",
+     "direccion": "Cuahutemoc 11, Chapala, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Maria Magdelana Pantoja Ixtepan"
+    },
+    {
+     "nombre": "Martha Rosario Diaz",
+     "phone": "9617512991",
+     "direccion": "Miguel Aleman 42, Carlos Salinas de Gortari, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Martha Patricia Hernandez Lara",
+     "phone": "9221958550",
+     "direccion": "Hidalgo 91, Centro, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maximiliano Gaspar Torres",
+     "phone": "9221270905",
+     "direccion": "28 de Enero 21, Ruiz Cortines, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Miriam Guzman Ramon",
+     "phone": "9221139945",
+     "direccion": "Niños héroes 110, Agustin Melgar 2da seccion, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Natividad Mauricio Antonio",
+     "phone": "9223697054",
+     "direccion": "Agustin de Iturbide 45, Veracruz, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Nayeli del Carmen Guatemala Perez",
+     "phone": "9211634253",
+     "direccion": "Carlos Salinas de Gortari 50, Carrizal, Minatitlán",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Nora Patricia Torres Izquiero",
+     "phone": "9221606369",
+     "direccion": "18 de Marzo 34, Rancho nuevo carrizal, Minatitlám, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Nora Patricia Torres Izquierdo"
+    },
+    {
+     "nombre": "Rafael Perez Hernandez",
+     "phone": "9221090232",
+     "direccion": "Rio Panuco 4, Palmar, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Rafel Perez Hernandez"
+    },
+    {
+     "nombre": "Rocio Cruz Torres",
+     "phone": "9221736952",
+     "direccion": "Rio Parama 10, Jardines de tlalcualeya, Minatitlán",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rosa Sanchez Castillo",
+     "phone": "9221744970",
+     "direccion": "Arroyo Chacalapa, Melchor Ocampo 401, Las Tinas, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rosa Alicia Herrera Cobos",
+     "phone": "9212349929",
+     "direccion": "Calle 33 48, Naranjito, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Ruth Viridiana Resendiz Altamirano",
+     "phone": "9221219917",
+     "direccion": "Benito Juarez 141, Mapachapa, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Silvia Velazquez Arbona",
+     "phone": "9221997745",
+     "direccion": "Constitución 86, 20 de Noviembre, Minatiltán, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Silvia Salvador Rodriguez",
+     "phone": "9221543610",
+     "direccion": "4to Callejon Reforma 13, Gravera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Teresa Sanchez Villalobos",
+     "phone": "9221848934",
+     "direccion": "Correos 23, Martin Lancero, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Teresa Sancehz Villalobos"
+    },
+    {
+     "nombre": "Teresa Ramirez Condado",
+     "phone": "2941291727",
+     "direccion": "Morelos 8, Agricola, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Teresa Ramirez Candado"
+    },
+    {
+     "nombre": "Wendy Valderrabano Islas",
+     "phone": "9221924335",
+     "direccion": "Calle 36, 18b, El Naranjito, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Xachiel Torres Bernabe",
+     "phone": null,
+     "direccion": "5 de Febrero 65, Miguel Hidalgo, Mapachapa, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Xachiel Arlette Torres Bernabe"
+    },
+    {
+     "nombre": "Yesenia Patricia Gomez Garcia",
+     "phone": "9221229826",
+     "direccion": "Cisne 1016, Fracc. Los Prados, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Yolanda Martinez Torres",
+     "phone": "9221071568",
+     "direccion": "Correos 46, Martin Lancero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Dora Simota",
+     "phone": "9221576618",
+     "direccion": "Gaviotas 6, Villas del sol, Minatitlán",
+     "fuente": "especial-cartera1",
+     "nombreDirectorio": "Dora Simota Sanchez (Cartera 1)"
+    }
+   ],
+   "personas": [
+    {
+     "nombre": "Aide Guzman Cornelio",
+     "phone": "9222123667",
+     "direccion": "Vicente Guerrero 62, Carrizal, Minatitlan"
+    },
+    {
+     "nombre": "Alexis Monserrat Vazquez Alamina",
+     "phone": "9221064911",
+     "direccion": "Guerrero 28, El Palmar, Minatitlan"
+    },
+    {
+     "nombre": "Amalia Edith Enriquez Rosas",
+     "phone": null,
+     "direccion": "Minatitlan"
+    },
+    {
+     "nombre": "Amparo Zetina Rios",
+     "phone": "9221628453",
+     "direccion": "Pericles L91, Mz 1015, Cuauhtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Ana Miriam Zarate Miguel",
+     "phone": "9222829316",
+     "direccion": "Vicente Guerrero 32, Gustavo Diaz Ordaz, Cosoleacaque"
+    },
+    {
+     "nombre": "Angelica Cruz Sanchez",
+     "phone": "9221026591",
+     "direccion": "Miguel Aleman 68, Gustavo Diaz Ordaz, Minatitlan"
+    },
+    {
+     "nombre": "Araceli Palacios Lambarena",
+     "phone": "9212058986",
+     "direccion": "Ilhuilcamina 1, Azteca, Minatitlán"
+    },
+    {
+     "nombre": "Arely Temich Mijagos",
+     "phone": "9221757982",
+     "direccion": "Floresta 31, Azteca, Minatitlan"
+    },
+    {
+     "nombre": "Beatriz Carmona Carrillo",
+     "phone": "9221295797",
+     "direccion": "Tierra y libertad 110, Agustin Melgar 2da sección, Cosoleacaque"
+    },
+    {
+     "nombre": "Berenice Nayeli Alor Zarate",
+     "phone": "9841320305",
+     "direccion": "Francisco I Madero 80, Playon Sur, Minatitlán"
+    },
+    {
+     "nombre": "Blanca Santos Hernandez",
+     "phone": "9221845204",
+     "direccion": "Diaz Miron 33B, Diaz Ordaz, Minatitlan"
+    },
+    {
+     "nombre": "Christian Antonio Gomez Roblez",
+     "phone": "9221234725",
+     "direccion": "7 de septiembre 15, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Clara Leticia Mendoza Flores",
+     "phone": "9222940281",
+     "direccion": "Virgilio Uribe 96 A, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Claudia Luria Roman",
+     "phone": "9221064335",
+     "direccion": "Vicente Guerrero 35, Hidalgo, Minatitlan"
+    },
+    {
+     "nombre": "Daniel Avendaño Madrigal",
+     "phone": "9231128057",
+     "direccion": "Sonora 14, Emiliano Zapata, Minatitlan"
+    },
+    {
+     "nombre": "Danna Karina Gutierrez Guerrero",
+     "phone": null,
+     "direccion": "Olmos 67, El Palmar, Minatitlan"
+    },
+    {
+     "nombre": "Diana Patricia Sanchez Velazquez",
+     "phone": "9221215458",
+     "direccion": "Constitución 86, 20 de noviembre, Minatitlan"
+    },
+    {
+     "nombre": "Eduardo Gabriel Jimenez Aguilar",
+     "phone": "9214016061",
+     "direccion": "Rafael flores 85, Soto Ines, Minatitla"
+    },
+    {
+     "nombre": "Edwin Moises Antonio Vado",
+     "phone": null,
+     "direccion": "av 18 de Marzo 2, Obrera, Miantitlan"
+    },
+    {
+     "nombre": "Elda Aurora Lino Hernandez",
+     "phone": "9221017452",
+     "direccion": "Rio de la plata 50, Tlacualeya, Minatitlán"
+    },
+    {
+     "nombre": "Elidia Roblero Lopez",
+     "phone": "9221635565",
+     "direccion": "Jose Arenas 97, Rancho nuevo, Minatitlan"
+    },
+    {
+     "nombre": "Elizabeth Osorio Felix",
+     "phone": "9221974377",
+     "direccion": "18 de Marzo, 113, Rancho Nuevo Carrizal, Minatitlan"
+    },
+    {
+     "nombre": "Elizabeth Torres Bernabe",
+     "phone": "9221048944",
+     "direccion": "C. 5 De Febrero 65, Ej mapachapa, Minatitlan"
+    },
+    {
+     "nombre": "Elizabeth Orozco Ramirez",
+     "phone": "9222661347",
+     "direccion": "Benito Juarez 4, Carrizal, Minatitlan"
+    },
+    {
+     "nombre": "Elsa Alor Perez",
+     "phone": "9221522699",
+     "direccion": "Rio Panuco 39, El Palmar, Minatitlan"
+    },
+    {
+     "nombre": "Enemesio Gaspar Gapis",
+     "phone": "9222099399",
+     "direccion": "5 de Febrero 3, Mapachapa, Minatitlan"
+    },
+    {
+     "nombre": "Erika Guadalupe Lopez Zarate",
+     "phone": "9221277793",
+     "direccion": "Abel Raul Perez 1, Gustavo Diaz Ordaz, Cosoleacaque"
+    },
+    {
+     "nombre": "Esmeralda Ocelot Ribbon",
+     "phone": "9222332206",
+     "direccion": "12 de Octubre 46, 10 de Mayo, Cosoleacaque"
+    },
+    {
+     "nombre": "Felipa Maria Ramirez Cortes",
+     "phone": "9221405269",
+     "direccion": "Guanajuato 37,México, Cosoleacaque"
+    },
+    {
+     "nombre": "Felipe de Jesus Gonzalez Martinez",
+     "phone": "9221760270",
+     "direccion": "Dante Delgado 72, Buena Vista Norte, Minatitlan"
+    },
+    {
+     "nombre": "Francisco Domínguez Acua",
+     "phone": "9222208231",
+     "direccion": "Revolución 20 Mapachapa, Minatitlán"
+    },
+    {
+     "nombre": "Guadalupe Victoria Ramos Zetina",
+     "phone": "9211163295",
+     "direccion": "Ortiz Rubio 4, Congreso, Minatitlan"
+    },
+    {
+     "nombre": "Heidi Zarate Miguel",
+     "phone": "9221588668",
+     "direccion": "Abadía 11B, Los Arcos, Cosoleacaque"
+    },
+    {
+     "nombre": "Heron Nava Arguelles",
+     "phone": "9221584845",
+     "direccion": "Gaviotas 2, Fracc. Villas del Sol, Minatitlan"
+    },
+    {
+     "nombre": "Iris Ibarra Ramirez",
+     "phone": "9222063523",
+     "direccion": "Antonio Ortiz 3, Santa Clara, Minatitlan"
+    },
+    {
+     "nombre": "Irma Sanchez Murrieta",
+     "phone": "9221289950",
+     "direccion": "Mariano Escobedo 4, 16 de septiembre, Minatitlan"
+    },
+    {
+     "nombre": "Isabel Gomez Diaz",
+     "phone": "9221016817",
+     "direccion": "Rio Panuco 4, Ampliación Palmar, Mintitlán, Minatitlan"
+    },
+    {
+     "nombre": "Jade Victoria Carballo Gomez",
+     "phone": "9222831743",
+     "direccion": "Division de norte 40, Azteca, Cosoleacaque, Minatitlan"
+    },
+    {
+     "nombre": "Jessica Gutierrez Vazquez",
+     "phone": null,
+     "direccion": "Miguel Aleman 73, Gustavo Diaz Ordaz, Minatitlan"
+    },
+    {
+     "nombre": "Jesus Rolando Trinidad Ramos",
+     "phone": "9221908490",
+     "direccion": "Ortiz Rubio 4L1, 41, Congreso, Minatitlán"
+    },
+    {
+     "nombre": "Jhony Antony Hernandez Espinoza",
+     "phone": "9222044379",
+     "direccion": "Roman 4, Agustin Melgar 2da secci贸n, Minatitlan"
+    },
+    {
+     "nombre": "Jose Francisco Guzman Perez",
+     "phone": "9222556344",
+     "direccion": "Altamira 7, La bomba, Minatitlan"
+    },
+    {
+     "nombre": "Jose Luis Santiago Gonzalez",
+     "phone": "9221348461",
+     "direccion": "G. Zapata s/n, Barrio Primero, Coacotla, Cosoleacaque"
+    },
+    {
+     "nombre": "Jose Luis Olivera De la Fuente",
+     "phone": "6461033460",
+     "direccion": "Cuahtemoc 2, Col Azteca, Minatitlán"
+    },
+    {
+     "nombre": "Jose Luis Perez Santiago",
+     "phone": "9221026543",
+     "direccion": "Tampico 11, El palmar, Minatitlán"
+    },
+    {
+     "nombre": "Jose Manuel Diaz Pavon",
+     "phone": "9222092161",
+     "direccion": "Leandro Valle 15, Insurgentes Norte, Minatitlan"
+    },
+    {
+     "nombre": "Jose Rivelino Aquino Cruz",
+     "phone": "2292239467",
+     "direccion": "Venustiano Carranza 118, Playon Sur, Minatitlán"
+    },
+    {
+     "nombre": "Juan Carlos Martinez Jimenez",
+     "phone": "9214053607",
+     "direccion": "Segovia 6G, Los Arcos, Minatitlán"
+    },
+    {
+     "nombre": "Juan Carlos Lara Aldama",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Juana Hernandez Cruz",
+     "phone": "9222833508",
+     "direccion": "Abel R Perez 58, Diaz Ordaz, Cosoleacaque"
+    },
+    {
+     "nombre": "Juana Madai Alonso Marquez",
+     "phone": "9221994723",
+     "direccion": "Lázaro Cardenas 1, Miguel Hidalgo, Minatitlán"
+    },
+    {
+     "nombre": "Laura Nancy Lopez Alvarez",
+     "phone": null,
+     "direccion": "Mza 10 Olmos 186 Lomas de San Agustin, Cosoleacaque"
+    },
+    {
+     "nombre": "Leonardo Ramos Contreras",
+     "phone": "9223648101",
+     "direccion": "Doncelles Obrera 6, Minatitlan"
+    },
+    {
+     "nombre": "Leydi Hermila Rodriguez Soto",
+     "phone": "9221343771",
+     "direccion": "Seccion 23 96, H.J Aldana, Cosoleacaque"
+    },
+    {
+     "nombre": "Lizeth Perez Santiago",
+     "phone": null,
+     "direccion": "Minatitlan"
+    },
+    {
+     "nombre": "Lorena Yoselin Castellanos Mendez",
+     "phone": "9616701669",
+     "direccion": "Veracruz 46, 10 de Mayo, Cosoleacaque"
+    },
+    {
+     "nombre": "Luis Alberto Hernandez Gonzalez",
+     "phone": null,
+     "direccion": "Vicente Guerrero 128, Barrio Cuarto, Cosoleacaque"
+    },
+    {
+     "nombre": "Luis Angel Ignacio Perez",
+     "phone": "9221359310",
+     "direccion": "Callejón niño Perdido 1, Rancho Alegre, Oteapan"
+    },
+    {
+     "nombre": "Magali Ramos Cardenas",
+     "phone": "9222280992",
+     "direccion": "Cjon doncelles 6, Obrera, Minatitltán, Minatitlan"
+    },
+    {
+     "nombre": "Makiko Hebali Jandrez Lopez",
+     "phone": "9222103260",
+     "direccion": "Revolucion 2A, Mapachapa, Minatitlan"
+    },
+    {
+     "nombre": "Marco Antonio Calvente Ortiz",
+     "phone": "9222144740",
+     "direccion": "Prol. Puerto México 32, Ejido Tacoteno, Minatitlan"
+    },
+    {
+     "nombre": "Margarita Perez Hernandez",
+     "phone": "9221452435",
+     "direccion": "Francisco I Madero 78, PLayon Sur, Minatitlán"
+    },
+    {
+     "nombre": "Margarita Garcia Martinez",
+     "phone": "9221972002",
+     "direccion": "Vicente Guerrero 147, Barrio Cuarto, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria Araceli Luria Reyes",
+     "phone": "9221235996",
+     "direccion": "Miguel Hidalgo 196F, Centro, Minatitlán"
+    },
+    {
+     "nombre": "Maria de Lourdes Poumian Munguia",
+     "phone": "9212496513",
+     "direccion": "Jose Mario Morelos 4, Mapachapa, Minatilán"
+    },
+    {
+     "nombre": "Maria de Rosario Franco Fe",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Maria del Rosario Torres Gonzalez",
+     "phone": "9221048504",
+     "direccion": "Puebla lt 9, mz 27, Emiliano Zapata, Minatitlan"
+    },
+    {
+     "nombre": "Maria Esther Mauricio Shimabuko",
+     "phone": null,
+     "direccion": "Minatitlan"
+    },
+    {
+     "nombre": "Maria Laura Moreno Martinez",
+     "phone": "9221148040",
+     "direccion": "Niños Heroes 17, F. Gutierrez, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria Teresa Belmontes Lozoya",
+     "phone": "9223687455",
+     "direccion": "Abadia 113, Los Arcos, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria Teresa Lambarena Ruiz",
+     "phone": "9222225250",
+     "direccion": "Floresta 4, Azteca, Minatitlán"
+    },
+    {
+     "nombre": "Maribel Hernandez Gomez",
+     "phone": "9221648144",
+     "direccion": "Ursulo Galvan 3, El palmar, Minatitlán"
+    },
+    {
+     "nombre": "Maribel Montiel Linares",
+     "phone": "9221853953",
+     "direccion": "Ilhuilcamina 29, Cuauhtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Martha Araceli Mahe Lopez",
+     "phone": null,
+     "direccion": "Minatitlan"
+    },
+    {
+     "nombre": "Martha Isabel Farrera Gomez",
+     "phone": null,
+     "direccion": "Constitución 94B, 20 de Noviembre, Minatitlán"
+    },
+    {
+     "nombre": "Mauricia Mahe Lopez",
+     "phone": "9221283807",
+     "direccion": "Rio Parana 11, Jardines de tlalcualeya, Cosoleacaque, Minatitlan"
+    },
+    {
+     "nombre": "Mercedes Jimenez Martin",
+     "phone": "9933832986",
+     "direccion": "Minatitlan"
+    },
+    {
+     "nombre": "Miguel Angel Ortiz Velazquez",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Miguel Angel Sanchez Ricardez",
+     "phone": "9221024711",
+     "direccion": "Guadalupe Victoria 1, Oaxaqueña, Minatitlan"
+    },
+    {
+     "nombre": "Monserrat Figueroa Ortiz",
+     "phone": "9222554667",
+     "direccion": "Guillermo prieto 13, 20 de noviembre, Minatitlan"
+    },
+    {
+     "nombre": "Nahum de la Torres Hernandez",
+     "phone": "9221832907",
+     "direccion": "Pauling 2, La oaxaqueña, Cosoleacaque"
+    },
+    {
+     "nombre": "Noraliney Cortes Torres",
+     "phone": "9221998307",
+     "direccion": "18 de Marzo 34, Carrizal, Minatitlan"
+    },
+    {
+     "nombre": "norma angelica Cruz Torres",
+     "phone": "9221767041",
+     "direccion": "Uruguay 51, Nieva Mika, minatitlan"
+    },
+    {
+     "nombre": "Norma Azucena Gomez Vasco",
+     "phone": "9222177928",
+     "direccion": "Salvador Diaz Miron 33, Diaz Ordaz, Cosoleacaque"
+    },
+    {
+     "nombre": "Rebeca Dominguez Perez",
+     "phone": null,
+     "direccion": "Cuauhtemoc 5, Azteca, Minatitlan"
+    },
+    {
+     "nombre": "Regina Rodriguez Ordaz",
+     "phone": "9221099531",
+     "direccion": "Leandro Valle 70, 16 de septiembre, Minatitlan"
+    },
+    {
+     "nombre": "Roberto Piña Xaltenco",
+     "phone": null,
+     "direccion": "Rio Atoyac 37, Las Fuentes, Minatitlán"
+    },
+    {
+     "nombre": "Rosa Rueda Hernandez",
+     "phone": "9222060055",
+     "direccion": "Guanajuato 30, Mexico, Cosoleacaque, Minatitlan"
+    },
+    {
+     "nombre": "Rosalba De la Fuente Cadena",
+     "phone": null,
+     "direccion": "Minatitlan"
+    },
+    {
+     "nombre": "Rosario Gomez Sosa",
+     "phone": "9221928286",
+     "direccion": "División del norte 40, Azteca, Minatitlán"
+    },
+    {
+     "nombre": "Ruben Adrian Rodriguez Milagro",
+     "phone": "9221137123",
+     "direccion": "Priv. Gladiola 7, Jardines del Bosque, Cosoleacaque"
+    },
+    {
+     "nombre": "Santiago Montejo Ventura",
+     "phone": "9221147207",
+     "direccion": "Felipe Carrillo Puerto Lote 12, un paso a la gloria, Minatitlan"
+    },
+    {
+     "nombre": "Sara Trujillo Ricardez",
+     "phone": "9221141277",
+     "direccion": "nd. Capulines 10C, Naranjito, Cosolecaque"
+    },
+    {
+     "nombre": "Sarai Bravo Hipolitp",
+     "phone": "9222061201",
+     "direccion": "Prov. Crisantemos 27, Jardines de Bosque, Cosoleacaque"
+    },
+    {
+     "nombre": "Saul Bravo Diaz",
+     "phone": "9842084275",
+     "direccion": "Niños héroes 102, Agustin Melgar, Minatitlán"
+    },
+    {
+     "nombre": "Selene Rivon Mateos",
+     "phone": "9221281637",
+     "direccion": "Manuel Peña 2, Eduardo Soto Ines, Minatitlán"
+    },
+    {
+     "nombre": "Sugey Guadalupe Belmontes Zarate",
+     "phone": "9223687455",
+     "direccion": "Abadia 11B, Los Arcos, Minatitlan"
+    },
+    {
+     "nombre": "Tomasa Martinez Revolledo",
+     "phone": "9221133354",
+     "direccion": "Morelos 66, Diaz Ordaz, Cosoleacaque"
+    },
+    {
+     "nombre": "Tomasa Torres Fernandez",
+     "phone": "9222233252",
+     "direccion": "Venustiano Carranza 118, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Valeria Steffi Ruiz Cardenas",
+     "phone": "9222421519",
+     "direccion": "Miguel Aleman 30,Diaz Ordaz, Minatitlan"
+    },
+    {
+     "nombre": "Victor Manuel Hernández Torres",
+     "phone": "9221090367",
+     "direccion": "Rio Panuco 4, Ampliaci贸n Palmar, Minatitlan"
+    },
+    {
+     "nombre": "William Cherrington",
+     "phone": null,
+     "direccion": "Lerdo 67 Depto 10A, Minatitlan"
+    },
+    {
+     "nombre": "William Fernando Vivas Gallegos",
+     "phone": "9221982625",
+     "direccion": "Lisboa Sur 14, Ruiz Cortinez, Minatitlán"
+    },
+    {
+     "nombre": "Xitlaly Perez Mauricio",
+     "phone": "9221466403",
+     "direccion": "Minatitlan"
+    },
+    {
+     "nombre": "Yesenia Hernandez Palacios",
+     "phone": "6633223178",
+     "direccion": "Cjon. Guillermo Prieto, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Yokzimara Vazquez Rodriguez",
+     "phone": "9223659726",
+     "direccion": "Calle 24, 96, Naranjito, Cosoleacaque"
+    },
+    {
+     "nombre": "Yolanda García Fernández",
+     "phone": "9221844669",
+     "direccion": "Belisario Dominguez 2, Insurgentes Norte, Minatitlan"
+    },
+    {
+     "nombre": "Zaydel dominguez santiago",
+     "phone": "9221739261",
+     "direccion": "Melchor Ocampo 5, Barrio topulan, Oteapan"
+    }
+   ],
+   "resumen": {
+    "registrosDirectorio": 173,
+    "duplicadosEnDirectorio": 1,
+    "exactos": 47,
+    "alias": 14,
+    "especiales": 1,
+    "contactos": 62,
+    "personasNuevas": 108,
+    "sinDatos": [
+     "Reyna Hipolito Alvarado"
+    ],
+    "otraCartera": [
+     {
+      "nombreDirectorio": "Beatriz Ramon Sanchez",
+      "clienteDe": "Beatriz Ramon Sanchez",
+      "nombreApp": "luis"
+     }
+    ],
+    "noCargadas": [],
+    "variantesOmitidas": [
+     {
+      "nombreDirectorio": "Dora Simota Sanchez",
+      "parecidoA": "Dora Simota",
+      "carteraDelParecido": "rafaela"
+     },
+     {
+      "nombreDirectorio": "Martha Patricia Hernnade zLara",
+      "parecidoA": "Martha Patricia Hernandez Lara",
+      "carteraDelParecido": "rafaela"
+     },
+     {
+      "nombreDirectorio": "Reyna Alvarado Hipólito",
+      "parecidoA": "Reyna Hipolito Alvarado",
+      "carteraDelParecido": "rafaela"
+     }
+    ],
+    "telefonosInvalidos": [
+     {
+      "nombre": "Amalia Edith Enriquez Rosas",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "Danna Karina Gutierrez Guerrero",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Edwin Moises Antonio Vado",
+      "celular": "00000000"
+     },
+     {
+      "nombre": "Irving Alberto Ortiz Vazquez",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "Jessica Gutierrez Vazquez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Juan Carlos Lara Aldama",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "Juneisi Sarai Pacheco Gonzalez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Laura Nancy Lopez Alvarez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Lidia Toledo Cordova",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "Lizeth Perez Santiago",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "Luis Alberto Hernandez Gonzalez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Maria de Rosario Franco Fe",
+      "celular": "1111111"
+     },
+     {
+      "nombre": "Maria Esther Mauricio Shimabuko",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "Martha Araceli Mahe Lopez",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "Martha Isabel Farrera Gomez",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "Miguel Angel Ortiz Velazquez",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "Rebeca Dominguez Perez",
+      "celular": "922-14-2252"
+     },
+     {
+      "nombre": "Roberto Piña Xaltenco",
+      "celular": "922-22-87-06"
+     },
+     {
+      "nombre": "Rosalba De la Fuente Cadena",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "William Cherrington",
+      "celular": "111111111"
+     },
+     {
+      "nombre": "Xachiel Torres Bernabe",
+      "celular": "0000000"
+     }
+    ]
+   }
+  },
+  {
+   "clave": "mayra",
+   "cartera": "Mayra Isabel",
+   "archivo": "Clientes_Cartera_3-Cosolea_-_Diario_1_2026-12-04.xlsx",
+   "contactos": [
+    {
+     "nombre": "Adrian Torres Hernandez",
+     "phone": "9221021033",
+     "direccion": "El Mangal 4, Barrio Primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Carolina Torres Arguelles",
+     "phone": "7296196033",
+     "direccion": "Cjon 5 de Febrero s/n, Barrio Primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Dulce Amairany Lorenzo Hernandez",
+     "phone": "9721099742",
+     "direccion": "Emiliano Zapata 11, Barrio Tercero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Edessa Gomez Martinez",
+     "phone": "2211499374",
+     "direccion": "vicente guerrero 41, barrio cuarto, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Eladio Perez Francisco",
+     "phone": "9221249876",
+     "direccion": "Morelos 205, Centro, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Estefana Gonzalez Sanchez",
+     "phone": "9221778692",
+     "direccion": "Martin Alor 27, Barrio cuarto, Cosoleacaque",
+     "fuente": "alias+alias",
+     "nombreDirectorio": "Esefania Gonzalez Sanchez"
+    },
+    {
+     "nombre": "Ezequiel Santiago Martinez",
+     "phone": "9222047705",
+     "direccion": "Correos 104, Barrio Segundo, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Flor Selene Torres Jimenez",
+     "phone": "9212457211",
+     "direccion": "correos 69, barrio cuarto, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Gabriela Sanchez Rodriguez",
+     "phone": "9221955878",
+     "direccion": "Morelos 220, San Roman, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Gerardo Reyes Martinez",
+     "phone": "9221770540",
+     "direccion": "C.Transitmica 24, Barrio Primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Idalia Yazadeth Romero de la Cruz",
+     "phone": "9221850526",
+     "direccion": "Transitmica 24, Barrio Primero, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Idalia Yazadeth Romero Cruz"
+    },
+    {
+     "nombre": "Jorge Libert Torres Jimenez",
+     "phone": "9222118448",
+     "direccion": "Simon Bolivar 337, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Karla Mariana Antonio Gonzalez",
+     "phone": "9222002680",
+     "direccion": "Jose MAria Morelos s/n, Barrio San Roman, Oteapan",
+     "fuente": "alias",
+     "nombreDirectorio": "Karla Maria Antonio Gonzalez"
+    },
+    {
+     "nombre": "Katy Yareli Hernandez Lopez",
+     "phone": "9222560966",
+     "direccion": "Jose Maria Morelos 144, San Roman, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Landy Guadalupe Peraza Alcocer",
+     "phone": "9221094792",
+     "direccion": "Emiliano Zapata 3, Barrio Cuarto, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Manuel Martinez Mayo",
+     "phone": "9222566167",
+     "direccion": "16 de septiembre 128, Barrio Cruz Verde, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Joaquin Perez",
+     "phone": "9222262860",
+     "direccion": "Niños héroes 6, Adolfo Lopez Mateo, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Candelaria Martinez Gomez",
+     "phone": null,
+     "direccion": "Leona Vicario 2, Barrio Primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Martha Angelica Blanco Juarez",
+     "phone": "9222332062",
+     "direccion": "Simon Bolivar 337 Int, Barrio Cuarto, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Mayra Isabel Antonio",
+     "phone": "9221908748",
+     "direccion": "J. Morelos 3, San Roman, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Patricia Martinez Jimenez",
+     "phone": "9222079665",
+     "direccion": "16 de septiembre 01 B, Barrio Primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Raul Lopez Dominguez",
+     "phone": "9221141268",
+     "direccion": "Ignacio Allende 56, Barrio Zapotal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rosa Luna Antonio",
+     "phone": "9211187369",
+     "direccion": "5 de Mayo, Barrio Segundo, Cosolecaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rosalba Gonzalez Luna",
+     "phone": "9222075971",
+     "direccion": "Fernando L Arias 19, Barrio Primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Sergio Alor Martinez",
+     "phone": "9221127302",
+     "direccion": "La ceiba 08, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Sheila Iracema Martinez Reyes",
+     "phone": "3339333324",
+     "direccion": "Miguel Hidalgo 57, Barrio Primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Valentin Lara Pacheco",
+     "phone": "9221203320",
+     "direccion": "Lazaro Cardenas 118, Barrio Naranjal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Virginio Martinez Alfonso",
+     "phone": "9221052231",
+     "direccion": "Lopez Arias 16, Barrio primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Zoila Martinez Cuellar",
+     "phone": "9221720954",
+     "direccion": "Fernando G s/n, Barrio. Jose F Gutierrez, Cosoleacaque",
+     "fuente": "exacto"
+    }
+   ],
+   "personas": [
+    {
+     "nombre": "Adilene Guadalupe Reyes Dominguez",
+     "phone": "9223538727",
+     "direccion": "Miguel Hidalgo, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Adriana Rodriguez Cordoba",
+     "phone": "9221969315",
+     "direccion": "Francisco I Madero 651, Centro, Oteapan"
+    },
+    {
+     "nombre": "Alfreda Hernandez Lara",
+     "phone": "9223534223",
+     "direccion": "Las Flores 18, Barrio segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Alfredo Takama Francisco",
+     "phone": "9221217368",
+     "direccion": "Centenario 128, Barrio El Rincón, Oteapan"
+    },
+    {
+     "nombre": "Ana Laura Mayo Alonso",
+     "phone": "9222093531",
+     "direccion": "Emiliano Zapata 17, Cosoleacaque"
+    },
+    {
+     "nombre": "Angel Martinez Rodriguez",
+     "phone": "9221905893",
+     "direccion": "18 de octubre 6, Cosoleacaque"
+    },
+    {
+     "nombre": "Antonio Ramirez Martinez",
+     "phone": "9221611121",
+     "direccion": "Nacional 471, Naranjal, Oteapan"
+    },
+    {
+     "nombre": "Ariana Arieta Pastrana",
+     "phone": "9223683695",
+     "direccion": "c14 10 mzn 18, Loc. Predio Viveros, Oteapan"
+    },
+    {
+     "nombre": "Augusto Mateo Martinez",
+     "phone": "9221750569",
+     "direccion": "Correos s/n, Barrio Tercero, Cosoleacaque"
+    },
+    {
+     "nombre": "Beatriz Zamora Luria",
+     "phone": "9222081847",
+     "direccion": "Simon Bolivar 40, Barrio San Roman, Oteapan"
+    },
+    {
+     "nombre": "Beatriz Martinez Rodriguez",
+     "phone": null,
+     "direccion": "Correos s/n, Barrio Tercero, Cosoleacaque"
+    },
+    {
+     "nombre": "Bernardina Martinez Torres",
+     "phone": "9223401456",
+     "direccion": "5 de mayo 23, Cosoleacaque"
+    },
+    {
+     "nombre": "Brigida Lara Torres",
+     "phone": "9222094063",
+     "direccion": "Marco Antonio Muños 29, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Carlos Lopez Domingunez",
+     "phone": "9221238493",
+     "direccion": "Prol. Campesino s/n, Naranjal, Oteapan"
+    },
+    {
+     "nombre": "Carlos Alberto Morales Sanchez",
+     "phone": "9221831584",
+     "direccion": "Jesus Reyes Heroles 18, Barrio primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Carlos Ivan Dominguez Luria",
+     "phone": null,
+     "direccion": "Manuel Avila Camacho 307, Barrio 5 de mayo, Oteapan"
+    },
+    {
+     "nombre": "Diana Karina Prieto Victoriano",
+     "phone": "9223660815",
+     "direccion": "Simon Bolivar 72, Cosoleacaque"
+    },
+    {
+     "nombre": "Eleazar Cruz Torres",
+     "phone": "9221532888",
+     "direccion": "luis donaldo colosio 2, barrio primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Elia Ramirez Santiago",
+     "phone": null,
+     "direccion": "Ignacio Allende 03, Centro, Oteapan"
+    },
+    {
+     "nombre": "Eliazar Martinez Martinez",
+     "phone": "9221041676",
+     "direccion": "Simon Bolivar 514, Barrio Naranjal, Oteapan"
+    },
+    {
+     "nombre": "Elizabeth Hernandez Gonzalez",
+     "phone": null,
+     "direccion": "Pino Suarez 258, Centro, Oteapan"
+    },
+    {
+     "nombre": "Erendira Mendez Paredes",
+     "phone": "9221395175",
+     "direccion": "Mariano Escobedo s/n, Centro, Chinameca"
+    },
+    {
+     "nombre": "Erik Iglesias Antonio",
+     "phone": "9221575728",
+     "direccion": "Luis Donaldo Colosio s/n, San Roman, Chinameca"
+    },
+    {
+     "nombre": "Ernesto Reyes Montalvo",
+     "phone": "9223538727",
+     "direccion": "Miguel Hidalgo s/n, barrio primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Fani Leidy Jimenez Jimenez",
+     "phone": "9222300703",
+     "direccion": "C. Insurgentes s/n, Cosoleacaque"
+    },
+    {
+     "nombre": "Fanny del Carmen Dominguez Lopez",
+     "phone": "9222078220",
+     "direccion": "20 de noviembre s/n, Zapotal, Oteapan"
+    },
+    {
+     "nombre": "Florencia Luria Ignacio",
+     "phone": "9222833269",
+     "direccion": "Adolfo L. Mateo s/n, La Tina, Chinameca"
+    },
+    {
+     "nombre": "Florencio Lopez Luria",
+     "phone": "9221735636",
+     "direccion": "Nacional 326, La Cruz, Oteapan"
+    },
+    {
+     "nombre": "Francisca Reyes Martinez",
+     "phone": "9223722405",
+     "direccion": "C. Insurgentes 148, Barrio Cuarto, Cosoleacaque"
+    },
+    {
+     "nombre": "Fransica Macario Lopez",
+     "phone": "9222206087",
+     "direccion": "Luis Donaldo Colosio s/n, Las Lomas, Chinameca"
+    },
+    {
+     "nombre": "Gabriela Abigail Fraga Ake",
+     "phone": "9221529344",
+     "direccion": "Miguel Aleman 20, Cosoleacaque"
+    },
+    {
+     "nombre": "Irma Reyes Jimenez",
+     "phone": "9222031822",
+     "direccion": "5 de Mayo 3, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Isidora Torres Mayo",
+     "phone": "9221213767",
+     "direccion": "5 de Febrero s/n Arenal, Chinameca"
+    },
+    {
+     "nombre": "Jarely Santiago Sanchez",
+     "phone": "9223764454",
+     "direccion": "Ignacio Allende 72, Barrio Zapotal, Oteapan"
+    },
+    {
+     "nombre": "Javier Martinez Martinez",
+     "phone": "8685404013",
+     "direccion": "Corregidora 30, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Jessica Yesenia Luna Rodriguez",
+     "phone": "9222116116",
+     "direccion": "Lázaro Cardenas 104, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Joaquina Gonzalez Alor",
+     "phone": "5527388707",
+     "direccion": "Marco Antonio Muñoz s/n, Cosoleacaque"
+    },
+    {
+     "nombre": "Jorge Alberto Gonzalez Martinez",
+     "phone": "9221272682",
+     "direccion": "Simon Blanco 3, Tierra Colorada, Oteapan"
+    },
+    {
+     "nombre": "Jorge Manuel Francisco Pacheco",
+     "phone": "9221932527",
+     "direccion": "Ignacio Allender 253, Rancho Alegre, Oteapan"
+    },
+    {
+     "nombre": "Josefina Gomez Cruz",
+     "phone": "9222004685",
+     "direccion": "C. Faisanes 158, Barrio Cuarto, Cosoleacaque"
+    },
+    {
+     "nombre": "Juan Carlos Villaseca Cruz",
+     "phone": "9221960933",
+     "direccion": "Cordoba 30, La Tina, Chinameca"
+    },
+    {
+     "nombre": "Judith Dominguez Gonzalez",
+     "phone": "9221769442",
+     "direccion": "Lazaro Cardenas 51, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Leticia Concepcion Pino Gonzalez",
+     "phone": "9221165854",
+     "direccion": "La Ceiba 26, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Lilia Sosa Garcia",
+     "phone": "9223697501",
+     "direccion": "Eulalio Vela, 30, Cosoleacaque"
+    },
+    {
+     "nombre": "Lizzeth Berenice Garcia Rodriguez",
+     "phone": "9618881958",
+     "direccion": "5 de mayo 25, Cosoleacaque"
+    },
+    {
+     "nombre": "Luis Alberto Ramirez Ramirez",
+     "phone": "9222829484",
+     "direccion": "16 de septiembre 1B, Cosoleacaque"
+    },
+    {
+     "nombre": "Luis Enrique Morales Sanchez",
+     "phone": "9222076977",
+     "direccion": "Z. Cuahutemoc 273, Las Palomas., Oteapan"
+    },
+    {
+     "nombre": "Luz Maria Martinez Perez",
+     "phone": null,
+     "direccion": "ignacio allende 10, centro, Oteapan"
+    },
+    {
+     "nombre": "Luz Nayeli Martinez Martinez",
+     "phone": "9222176771",
+     "direccion": "Fortin de las Flores 17, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Magdaleno Gonzalez Montalvo",
+     "phone": "9221857607",
+     "direccion": "Correos 67, Barrio Tercero, Cosoleacaque"
+    },
+    {
+     "nombre": "Marcelina Domínguez",
+     "phone": "9221018014",
+     "direccion": "adolfo López mateo 81, barrio primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Marcos Palacios Gallardo",
+     "phone": "9212019968",
+     "direccion": "El Mirador 20, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria Bautista Martinez",
+     "phone": "9221400024",
+     "direccion": "Nacional 45, La cruz, Oteapan"
+    },
+    {
+     "nombre": "Maria Reyes Ramirez",
+     "phone": "9211424872",
+     "direccion": "Veracruz 26, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria Lourdez Perez Santiago",
+     "phone": "9221253872",
+     "direccion": "Jose Maria Morelos 225, Barrio San Roman, Oteapan"
+    },
+    {
+     "nombre": "Mayra Cristel Martinez Martinez",
+     "phone": "9241338974",
+     "direccion": "16 de septiembre s/n, Cosoleacaque"
+    },
+    {
+     "nombre": "Miriam Arres Pacheco",
+     "phone": "9222664888",
+     "direccion": "Dante Delgado s/n, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Nanci Jael Alfonso Baruch",
+     "phone": "9222138868",
+     "direccion": "Veracruz 54, Barrio segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Nayeli Hernandez Bautista",
+     "phone": "9222090566",
+     "direccion": "Nacional 415, Centro, Oteapan"
+    },
+    {
+     "nombre": "Neyda Isabel Ramirez Hernandez",
+     "phone": "9222812608",
+     "direccion": "Atenas, La Cruz, Oteapan"
+    },
+    {
+     "nombre": "Olga Lilia Rodriguez Torres",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Omar Montalvo Torres",
+     "phone": "9221628398",
+     "direccion": "Adolfo Lopez Mateos 184, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Pablo Ignacio Ignacio",
+     "phone": "9221405465",
+     "direccion": "Rodriguez Malpica, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Rene Trejo Medina",
+     "phone": "9221770748",
+     "direccion": "Bugambilia Manzana #3, Lote 71, Minatitlan"
+    },
+    {
+     "nombre": "Rosa Edith Mateo Martinez",
+     "phone": "9211475981",
+     "direccion": "Correos s/n, Barrio Tercero, Cosoleacaque"
+    },
+    {
+     "nombre": "Rosa Isela Hernandez Martinez",
+     "phone": "9221897682",
+     "direccion": "La Ceiba, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Sandy Josefina Mateo Rivas",
+     "phone": "9222037760",
+     "direccion": "Capitan Ariza 25, Cosoleacaque"
+    },
+    {
+     "nombre": "Virgilio Perez Gonzalez",
+     "phone": "9221869130",
+     "direccion": "Pino Suarez 146, Zapotal, Oteapan"
+    },
+    {
+     "nombre": "Zuleyma del Carmen Marquez Alfonso",
+     "phone": "9221566690",
+     "direccion": "Juam Malpica 25, Cosoleacaque"
+    }
+   ],
+   "resumen": {
+    "registrosDirectorio": 100,
+    "duplicadosEnDirectorio": 0,
+    "exactos": 26,
+    "alias": 3,
+    "especiales": 0,
+    "contactos": 29,
+    "personasNuevas": 69,
+    "sinDatos": [
+     "Manuel Alejandro Pineda Trujillo"
+    ],
+    "otraCartera": [],
+    "noCargadas": [],
+    "variantesOmitidas": [
+     {
+      "nombreDirectorio": "Manuel Pineda Trujillo",
+      "parecidoA": "Manuel Alejandro Pineda Trujillo",
+      "carteraDelParecido": "mayra"
+     }
+    ],
+    "telefonosInvalidos": [
+     {
+      "nombre": "Beatriz Martinez Rodriguez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Carlos Ivan Dominguez Luria",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Elia Ramirez Santiago",
+      "celular": "2222222222"
+     },
+     {
+      "nombre": "Elizabeth Hernandez Gonzalez",
+      "celular": "1111111111"
+     },
+     {
+      "nombre": "Luz Maria Martinez Perez",
+      "celular": "4444444444"
+     },
+     {
+      "nombre": "Maria Candelaria Martinez Gomez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Olga Lilia Rodriguez Torres",
+      "celular": "3333333333"
+     }
+    ]
+   }
+  },
+  {
+   "clave": "nathanael",
+   "cartera": "Nathanael Candelario",
+   "archivo": "Clientes_Cartera_4-Cosolea_-_Diario_2_2026-12-04.xlsx",
+   "contactos": [
+    {
+     "nombre": "Adiel Reyes Hipolito",
+     "phone": "9221117129",
+     "direccion": "Adolfo Ruiz Cortinez s/n, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Alejandra Juarez Hernandez",
+     "phone": null,
+     "direccion": "Reforma 10, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Alicia del Carmen Hernandez de la Cruz",
+     "phone": "9221759611",
+     "direccion": "Vicente Guerrero 11, Ejido F Gutierrez, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Apolonia Santiago Torres",
+     "phone": "9221999989",
+     "direccion": "Niño Perdido 39, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Aurora Gomez Hernandez",
+     "phone": "9221142910",
+     "direccion": "Lázaro Cardenas 64, Barrio Primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Bella Rosenda Martinez Hernandez",
+     "phone": "9223333947",
+     "direccion": "Nicolas Bravo 1, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Cristina Antonio Hernandez",
+     "phone": "9221224488",
+     "direccion": "Morelos 80, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Cynthia Paola Sanchez Cruz",
+     "phone": "9221215616",
+     "direccion": "Emiliano Zapata 1A, Ejido F Gutierrez, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Cynthia Paol Sanchez Cruz"
+    },
+    {
+     "nombre": "Dalia Abigail Gonzalez Gonzalez",
+     "phone": "9222078153",
+     "direccion": "Emiliano Zapata 49, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Elizabeth Tepox Camacho",
+     "phone": "9221834672",
+     "direccion": "Francisco I Madero 28, La esperanza, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Eufemia Molina Cadena",
+     "phone": "9221743428",
+     "direccion": "Correos Revolución, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Francisca Hernandez Fernandez",
+     "phone": "9221741728",
+     "direccion": "Fernando Gutierrez Barrios 3, Ejido F. Gutierrez, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Gabriel Antonio Antonio",
+     "phone": "9221039507",
+     "direccion": "Venustiano Carranza 25, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Haylin Castillo Tores",
+     "phone": null,
+     "direccion": "Ignacio Allende 41, Barrio Primero, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Haylin Castillo Torres"
+    },
+    {
+     "nombre": "Himelda Antonio Martinez",
+     "phone": "9222121381",
+     "direccion": "Nicolas Bravi 19, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Isabel Salome Reyes",
+     "phone": "9222821162",
+     "direccion": "Justo Sierra 36, Barrio Cuarto, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jairo Ivan Diaz Lara",
+     "phone": "9221746673",
+     "direccion": "Ignacio Allende 41, Barrio Primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jorge Alberto Pacheco Bautista",
+     "phone": null,
+     "direccion": "Moctezuma 5int, loc bajo grande, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jose Angel Ramirez Gonzalez",
+     "phone": "9211517144",
+     "direccion": "La ceiba 01, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Juana Luz Ramos Mejia",
+     "phone": "9221568516",
+     "direccion": "Mariano Abasolo 3, Centro, Zaragoza",
+     "fuente": "alias",
+     "nombreDirectorio": "Juana Luz Ramis Mejia"
+    },
+    {
+     "nombre": "Julia Cinthia Jimenez Rodriguez",
+     "phone": "9221115324",
+     "direccion": "Miguel Hidalgo s/n, 312, Coacotla",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Leonila Hernandez Hernandez",
+     "phone": "9221998824",
+     "direccion": "Fernando Gutierrez Barrios 7, Ejido F. Gutierrez, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Leonila Hernandez Fernandez"
+    },
+    {
+     "nombre": "Lessly America Garcia Dominguez",
+     "phone": "9221977954",
+     "direccion": "Francisco I Madero 28, La Esperanza, Cosolecaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Luis Fernando Zeferino Reyes",
+     "phone": "8125820485",
+     "direccion": "Hidalgo 07, Barrio Primero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Macrina Jimenez Hernandez",
+     "phone": "9221237513",
+     "direccion": "Francisco Villa 199, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Marco Antonio Facundo Flores",
+     "phone": "9601324733",
+     "direccion": "Benito Juarez 62, La Esperanza, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Margarita Ignacio Ramirez",
+     "phone": "9222033200",
+     "direccion": "Tepejilote 16, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Carlos Cruz",
+     "phone": "9222943404",
+     "direccion": "Niños héroes 29, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Alejandro Santiago",
+     "phone": "9171033436",
+     "direccion": "Miguel Hidalgo 377, Coacotla, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Martinez Hernandez",
+     "phone": "9223517407",
+     "direccion": "Rafael Hernandez Ochoa 10, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Martinez Martinez",
+     "phone": "9223517407",
+     "direccion": "Rafael Hernandez Ochoa 10, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria del Carmen Avelino Florentino",
+     "phone": "9221724121",
+     "direccion": "Centenario 6, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria de Rosario Jimenez Gomez",
+     "phone": "9221869432",
+     "direccion": "Vicente Guerrero 14, Centro, Zaragoza",
+     "fuente": "alias",
+     "nombreDirectorio": "Maria del Rosario Jimenez Gomez"
+    },
+    {
+     "nombre": "Maria Elena Velazquez Ramirez",
+     "phone": "9221139108",
+     "direccion": "Centenario 14, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Isabel Cinta Santiago",
+     "phone": "9221999989",
+     "direccion": "Niño Perdido 39, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Veronica Antonio",
+     "phone": "6635918763",
+     "direccion": "Nacional 46, Centro, Zaragoza",
+     "fuente": "alias",
+     "nombreDirectorio": "Maria Veronica Antonio Martinez"
+    },
+    {
+     "nombre": "Mayra Torres Ramirez",
+     "phone": "9221917149",
+     "direccion": "Vicente Guerrero 77,Barrio Primero, Coacotla, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Miguel Angel Gonzalez Rodriguez",
+     "phone": "9221201741",
+     "direccion": "Correos sn, Barrio Segundo, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Mireya Moreno Giron",
+     "phone": "9221096852",
+     "direccion": "Correos 78, Barrio Cuarto, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Neri Pacheco Rodriguez",
+     "phone": "9222342754",
+     "direccion": "Francisco Villa 30, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Nicasio Ramirez Cruz",
+     "phone": "9221860301",
+     "direccion": "16 de septiembre 2, Col Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Ofelia Hernandez Jimenez",
+     "phone": "9221918852",
+     "direccion": "Nacioanal 3, Francisco Villa, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Omar Reyes Hipolito",
+     "phone": "9223661812",
+     "direccion": "Adolfo Ruiz Cortinez 5, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Petrona Lazaro Mateo",
+     "phone": null,
+     "direccion": "Correos 212, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Ramon Martinez Ignacio",
+     "phone": "9221900154",
+     "direccion": "5 de Mayo 48, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rigoberto Bautista Lara",
+     "phone": "9222063662",
+     "direccion": "El Salto s/n, Centro, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rosa Santiago Lazaro",
+     "phone": null,
+     "direccion": "Correos 112, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Samuel Martinez Hernandez",
+     "phone": "9223589812",
+     "direccion": "Vicente Guerrero 393, Centro, Zaragoza",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Sandra Ramirez Jeronimo",
+     "phone": "2204982587",
+     "direccion": "Martin Alor 80, Barrio Segundo, Coacotla",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Victoria Sanchez de la Cruz",
+     "phone": "9221859176",
+     "direccion": "Caimito 11, Los Limones, Cosoleacaque",
+     "fuente": "exacto"
+    }
+   ],
+   "personas": [
+    {
+     "nombre": "Alessandro Martinez Torres",
+     "phone": "9221288367",
+     "direccion": "Juan de la Barrera, sn, Barrio segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Ana Martinez Martinez",
+     "phone": "9223525369",
+     "direccion": "Insurgentes 3, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Ana Delia Pacheco Perez",
+     "phone": "9221141232",
+     "direccion": "Nacional s/n, Barrio naranjal, Oteapan"
+    },
+    {
+     "nombre": "Ana Gabriela Espinoza Ledesma",
+     "phone": "9221841402",
+     "direccion": "Eulalio Vela 82, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Angel Espinosa Lopez",
+     "phone": null,
+     "direccion": "Hermenegildo Galeana 10, Francisco Villa, Zaragoza"
+    },
+    {
+     "nombre": "Beatriz Hernandez Jimenez",
+     "phone": "9221094468",
+     "direccion": "Nicolas Bravo 13, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Carlos Santiago Jimenez",
+     "phone": "9221902079",
+     "direccion": "Francisco I Madero 2, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Carolina Lazaro Torres",
+     "phone": "9222820666",
+     "direccion": "Ruiz Cortinez 76, Cosoleacaque"
+    },
+    {
+     "nombre": "Cintia Isabel Rodriguez de la Cruz",
+     "phone": "9221042706",
+     "direccion": "Correos 261, Barrio Cuarto, Cosoleacaque"
+    },
+    {
+     "nombre": "Cirilo Antonio Zetina",
+     "phone": "9221346310",
+     "direccion": "18 de Marzo 46, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Concepcion Gonzalez Pavon",
+     "phone": "9221913490",
+     "direccion": "c. Correos 195, Cosoleacaque"
+    },
+    {
+     "nombre": "Cristina Jimenez Santiago",
+     "phone": "9221046407",
+     "direccion": "Martin Alor 33, Cosoleacaque"
+    },
+    {
+     "nombre": "Elizabeth Gonzalez Ramirez",
+     "phone": "9221861967",
+     "direccion": "Madero 3, Barrio Segundo, Coacotla, Cosoleacaque"
+    },
+    {
+     "nombre": "Erika Berenice Lázaro Alonso",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Esther Gonzalez Torres",
+     "phone": "9222002880",
+     "direccion": "Emiliano Zapata 10,Barrio Segundo, Coacotla, Cosoleacaque"
+    },
+    {
+     "nombre": "Flor Mariela Francisco Cruz",
+     "phone": "9222004655",
+     "direccion": "Miguel Hidalgo 58, Barrio Segundo, Coacotla"
+    },
+    {
+     "nombre": "francisca rosaldo ramirez",
+     "phone": "9221969678",
+     "direccion": "ruis cortinez, cosoleacaque"
+    },
+    {
+     "nombre": "Francisco Cruz Domingo",
+     "phone": "9221049234",
+     "direccion": "Correos 78, Barrio Cuarto, Cosoleacaque"
+    },
+    {
+     "nombre": "Gabriel Meto Gonzalez",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Gregoria Hipolito de la Cruz",
+     "phone": "9222102014",
+     "direccion": "Adolfo Ruiz Cortinez s/n, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Hugo Enrique Reyes Martinez",
+     "phone": "9222225529",
+     "direccion": "Rosales 200, Lomas de San Agustin, Cosoleacaque"
+    },
+    {
+     "nombre": "Iridiana del Carmen Dominguez Gomez",
+     "phone": "9221354415",
+     "direccion": "Lázaro Cardenas, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Itzel Guadalupe Rodriguez Reyes",
+     "phone": "9222140604",
+     "direccion": "Francisco Villa s/n, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Ivonne Guadalupe Martinez Montalvo",
+     "phone": "9221520104",
+     "direccion": "Carretera transistmica 12, Cosoleacaque"
+    },
+    {
+     "nombre": "Jacinta Mateo Martinez",
+     "phone": "9222144338",
+     "direccion": "Capitan Ariza sn, Cosoleacaque"
+    },
+    {
+     "nombre": "Jesus Alberto Guillen Nolasco",
+     "phone": "9221155250",
+     "direccion": "Cjon. Temex 2, Ejido F Gutierrez, Cosoleacaque"
+    },
+    {
+     "nombre": "Josefina Gerardo Ayodoro",
+     "phone": "9222301113",
+     "direccion": "5 de Mayo 8, Coacotla, Cosoleacaque"
+    },
+    {
+     "nombre": "Juana Hernandez Garcia",
+     "phone": "9221354665",
+     "direccion": "Ignacio de la llave 3, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Leticia Alfonso Torres",
+     "phone": null,
+     "direccion": "Benito Fentanes 14, Cosoleacaque"
+    },
+    {
+     "nombre": "Liliana Alfonso Torres",
+     "phone": "9221894505",
+     "direccion": "Carretera transistmica s/n, Cosoleacaque"
+    },
+    {
+     "nombre": "Linda Gloria Rodriguez Mateo",
+     "phone": "9222229302",
+     "direccion": "Juan de la barrera, Cosoleacaque"
+    },
+    {
+     "nombre": "Luciana Hernandez Santiago",
+     "phone": "9221866183",
+     "direccion": "Vicente Guerrero s/n, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Lucinda Cruz Vazquez",
+     "phone": "9221402257",
+     "direccion": "Niños Heroes, Adolfo Lopez Mateos, Oteapan"
+    },
+    {
+     "nombre": "Manuel Lara Martinez",
+     "phone": "9222206871",
+     "direccion": "Revolucion 1B, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria Jimenez Hernandez",
+     "phone": null,
+     "direccion": "Callejon sin nombre 17, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Maria de Carmen Vera Martinez",
+     "phone": "9222640959",
+     "direccion": "Juan de la Barrera 135, Barrio Tercero, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria del Rosario Cruz Torres",
+     "phone": "9222005231",
+     "direccion": "Ejercito Mexicano 38, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria Guadalupe Pino Cruz",
+     "phone": "9221020137",
+     "direccion": "La Ceiba 26, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria Josefa Reyes",
+     "phone": "9222140604",
+     "direccion": "Belisario Dominguez 14, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Marisol Izquierdo Cruz",
+     "phone": "9221350627",
+     "direccion": "Correos B, Cosoleacaque"
+    },
+    {
+     "nombre": "Marlene Torres Ramirez",
+     "phone": "9222075841",
+     "direccion": "Vicente Guerrero 54, Barrio Primero, Coacotla"
+    },
+    {
+     "nombre": "Martha Montalvo Nuñez",
+     "phone": "9222078394",
+     "direccion": "Carretera transistmica 12, Cosoleacaque"
+    },
+    {
+     "nombre": "Martha Gabriela Lopez Lara",
+     "phone": null,
+     "direccion": "Rosales 200, Lomas de San Agustin, Cosoleacaque"
+    },
+    {
+     "nombre": "Miguel Angel Lopez Mateos",
+     "phone": "9834109977",
+     "direccion": "Niño Perdido 16, Cosoleacaque"
+    },
+    {
+     "nombre": "Nicanora Santiago Gonzalez",
+     "phone": "9221124407",
+     "direccion": "Correos 109, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Norberta Gonzalez Luna",
+     "phone": "9221090756",
+     "direccion": "Emiliano Zapata 62, Cosoleacaque"
+    },
+    {
+     "nombre": "Raquel Gonzalez Martinez",
+     "phone": "9221389816",
+     "direccion": "Vicente Guerrero 11, Barrio Primero, Coacotla"
+    },
+    {
+     "nombre": "Rubicelia Lopez Gomez",
+     "phone": null,
+     "direccion": "Lerdo 9, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Samuel Gonzalez Ramirez",
+     "phone": null,
+     "direccion": "Juan Escutia 40, Roberto Murillo Vidal, Jaltipan"
+    },
+    {
+     "nombre": "Sandra Itzel Gonzalez Ramirez",
+     "phone": "9222126963",
+     "direccion": "Ruiz Cortinez 20, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Sergia Ramirez Rodriguez",
+     "phone": "9212083193",
+     "direccion": "Miguel Hidalgo 16, Coacotla, Cosoleacaque"
+    },
+    {
+     "nombre": "Sergio Martinez Candelario",
+     "phone": "9221842645",
+     "direccion": "Sergio Martinez Mendoza 13, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Silvia Ramirez Torres",
+     "phone": null,
+     "direccion": "Rincon de la Colmena 17, Cosoleacaque"
+    },
+    {
+     "nombre": "Tani Lizbeth Ramirez Corzo",
+     "phone": "9222085477",
+     "direccion": "18 de Marzo 32B, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Teresa Dominguez Castillo",
+     "phone": "9222823936",
+     "direccion": "Av 16 de septiembre sn, El naranjal, Chinameca"
+    },
+    {
+     "nombre": "Veronica Santiago Perez",
+     "phone": "9223632746",
+     "direccion": "Pino Suarez 10,Barrio segundo, Coacotla"
+    },
+    {
+     "nombre": "Virginia Ramirez Martinez",
+     "phone": "9221860719",
+     "direccion": "Niños héroes 55, Barrio Zapotal, Oteapan"
+    },
+    {
+     "nombre": "Viridiana Dominguez Morales",
+     "phone": "9221595760",
+     "direccion": "Toronjas 2, Fracc. Los Limones, Cosoleacaque"
+    },
+    {
+     "nombre": "Yucunda Dominguez Gomez",
+     "phone": "9223538727",
+     "direccion": "Miguel Hidalgo 8, Barrio Primero, Cosoleacaque"
+    }
+   ],
+   "resumen": {
+    "registrosDirectorio": 126,
+    "duplicadosEnDirectorio": 2,
+    "exactos": 44,
+    "alias": 6,
+    "especiales": 0,
+    "contactos": 50,
+    "personasNuevas": 59,
+    "sinDatos": [],
+    "otraCartera": [
+     {
+      "nombreDirectorio": "Carolina Torres Arguelles",
+      "clienteDe": "Carolina Torres Arguelles",
+      "nombreApp": "mayra"
+     },
+     {
+      "nombreDirectorio": "Ezequiel Santiago Martinez",
+      "clienteDe": "Ezequiel Santiago Martinez",
+      "nombreApp": "mayra"
+     },
+     {
+      "nombreDirectorio": "Gerardo Reyes Martinez",
+      "clienteDe": "Gerardo Reyes Martinez",
+      "nombreApp": "mayra"
+     },
+     {
+      "nombreDirectorio": "Manuel Martinez Mayo",
+      "clienteDe": "Manuel Martinez Mayo",
+      "nombreApp": "mayra"
+     },
+     {
+      "nombreDirectorio": "Maria Esther Santos Lopez",
+      "clienteDe": "Maria Esther Santos Lopez",
+      "nombreApp": "rafaela"
+     },
+     {
+      "nombreDirectorio": "Yessica Jimenez Cruz",
+      "clienteDe": "Yessica Jimenez Cruz",
+      "nombreApp": "luis"
+     }
+    ],
+    "noCargadas": [],
+    "variantesOmitidas": [
+     {
+      "nombreDirectorio": "Adilene Reyes Dominguez",
+      "parecidoA": "Adilene Guadalupe Reyes Dominguez",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Adrian Torres Herandez",
+      "parecidoA": "Adrian Torres Hernandez",
+      "carteraDelParecido": "mayra"
+     },
+     {
+      "nombreDirectorio": "Alfredo Takama Francisco Pacheco",
+      "parecidoA": "Alfredo Takama Francisco",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Ernesto Reyes Montalvo",
+      "parecidoA": "Ernesto Reyes Montalvo",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Idalia Yazadeth Romero Cruz",
+      "parecidoA": "Idalia Yazadeth Romero de la Cruz",
+      "carteraDelParecido": "mayra"
+     },
+     {
+      "nombreDirectorio": "Jessica Yesenia Luna Rodriguez",
+      "parecidoA": "Jessica Yesenia Luna Rodriguez",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Leticia Concepción Pino Gonzalez",
+      "parecidoA": "Leticia Concepcion Pino Gonzalez",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Luz Nayeli Martinez Martinez",
+      "parecidoA": "Luz Nayeli Martinez Martinez",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Magdaleno Gonzalez Montalvo",
+      "parecidoA": "Magdaleno Gonzalez Montalvo",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Maria Candelaria Martinez Rodriguez",
+      "parecidoA": "Maria Candelaria Martinez Gomez",
+      "carteraDelParecido": "mayra"
+     },
+     {
+      "nombreDirectorio": "Rosa Isela Hernandez Martinez",
+      "parecidoA": "Rosa Isela Hernandez Martinez",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     }
+    ],
+    "telefonosInvalidos": [
+     {
+      "nombre": "Alejandra Juarez Hernandez",
+      "celular": "8888888888"
+     },
+     {
+      "nombre": "Angel Espinosa Lopez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Erika Berenice Lázaro Alonso",
+      "celular": "3333333333"
+     },
+     {
+      "nombre": "Gabriel Meto Gonzalez",
+      "celular": "7777777777"
+     },
+     {
+      "nombre": "Haylin Castillo Tores",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Jorge Alberto Pacheco Bautista",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Leticia Alfonso Torres",
+      "celular": "1111111111"
+     },
+     {
+      "nombre": "Maria Jimenez Hernandez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Martha Gabriela Lopez Lara",
+      "celular": "9999999999"
+     },
+     {
+      "nombre": "Petrona Lazaro Mateo",
+      "celular": "5555555555"
+     },
+     {
+      "nombre": "Rosa Santiago Lazaro",
+      "celular": "6666666666"
+     },
+     {
+      "nombre": "Rubicelia Lopez Gomez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Samuel Gonzalez Ramirez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Silvia Ramirez Torres",
+      "celular": "0000000"
+     }
+    ]
+   }
+  },
+  {
+   "clave": "jorge",
+   "cartera": "Jorge Borvonio",
+   "archivo": "Clientes_Cartera_5-Jaltipan_-_Diario_2026-12-04.xlsx",
+   "contactos": [
+    {
+     "nombre": "Alejandra Hernandez Hernandez",
+     "phone": null,
+     "direccion": "harriman sotomayor 124, san miguel, jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Ana Otilia Anastacio Morales",
+     "phone": "2831153252",
+     "direccion": "Francisco Villa 511, San Cristobal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Benita Imelda Garcia Lopez",
+     "phone": "2371143306",
+     "direccion": "Nicolas Bravo 4, Centro, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Carlos Andres Perez Hernandez",
+     "phone": "9221772679",
+     "direccion": "Hilario Salas s/n, Agraria, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Claudia Vazquez Leon",
+     "phone": "9221898538",
+     "direccion": "Chinameca, Jose Maria Guillen s/n, Barrio La estacion",
+     "fuente": "alias",
+     "nombreDirectorio": "Claudia Vasquez Leon"
+    },
+    {
+     "nombre": "Dulce Alejandra Mundo de la Cruz",
+     "phone": "9222067489",
+     "direccion": "Revolucion s/n, Deportiva, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Dulce Maria de la Cruz Regueira",
+     "phone": null,
+     "direccion": "C 5 s/n, Col. Deportiva, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Elias Baeza Lopez",
+     "phone": "9512011110",
+     "direccion": "Nacional 506, San Cristobal, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Fernando David Albino Ortiz",
+     "phone": null,
+     "direccion": "Benito Juarez 105, Barrio Isleta, Chinamca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Guadalupe Trejo Rivera",
+     "phone": "9222810156",
+     "direccion": "16 de septiembre s/n, Ferrocarrilera, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Guadalupe Hernandez Antonio",
+     "phone": "9221070988",
+     "direccion": "Ursulo Galvan 107, Agraria, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Isidro Rodriguez Aguilar",
+     "phone": null,
+     "direccion": "Adolfo Lopez Mateos 709 A, Centro, Jaltipn",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Ivan Martinez Dominguez",
+     "phone": null,
+     "direccion": "15 de septiembre 216, San Cristobal, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jorge Luria Villaseca",
+     "phone": "9222662350",
+     "direccion": "16 de septiembre 815, Cruz Verde, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jose Adrian Zeferino Martinez",
+     "phone": "9222125547",
+     "direccion": "Adolfo Lopez Mateo 86, Centro, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jose Antonio Cordova Fernandez",
+     "phone": "9221152834",
+     "direccion": "Ida a la Palma s/n, Cruz Verde, Chinameca",
+     "fuente": "alias",
+     "nombreDirectorio": "Jose Antonio Cordova Hernandez"
+    },
+    {
+     "nombre": "Jose Francisco Javier Mc Gregor",
+     "phone": "9221982918",
+     "direccion": "16 de septiembre 1309, Centro, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jose Luis Barragan Hernandez",
+     "phone": "9221287182",
+     "direccion": "Girasoles s/n, Oloxochita, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Judith Ortiz Martinez",
+     "phone": "9222260699",
+     "direccion": "Calle 5, 51 Deportiva, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Karla Janette Guillen Hernnadez",
+     "phone": "9212287733",
+     "direccion": "Ursulo Galvan 107, Agraria, Jaltipan",
+     "fuente": "alias",
+     "nombreDirectorio": "Karla Jeanette Guillen Hernandez"
+    },
+    {
+     "nombre": "Karla Mariana Gonzalez Bautista",
+     "phone": null,
+     "direccion": "Hidalgo 204, Centro, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Karla Yulissa Martinez Torres",
+     "phone": "9221613546",
+     "direccion": "16 de septiembre 629, El Arenal, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Luis Angel Castellanos Alfonso",
+     "phone": "9221219049",
+     "direccion": "Plutarco Basulto 122, Isleta, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Luis Angel San Juan Saldivar",
+     "phone": "9221232823",
+     "direccion": "Hilario Guillen 112, La Maseca, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Luis Daniel Pachec Mistega",
+     "phone": "5612054194",
+     "direccion": "24 de Febrero 14, El Arenal, Chinameca",
+     "fuente": "alias",
+     "nombreDirectorio": "Luis Daniel Pacheco Mistega"
+    },
+    {
+     "nombre": "Ma. Magdalena Contreras Hernandez",
+     "phone": "9222098408",
+     "direccion": "15 de septiembre 204, Int, Agraria, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Aurelia Rodriguez Aguilar",
+     "phone": "9222071511",
+     "direccion": "Adolfo Lopez Mateos 609, Centro, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Mireya Bautista Govea",
+     "phone": "9223664821",
+     "direccion": "Barrio Nuevo S/n, Centro, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Pedro Perez Vasquez",
+     "phone": "9221038455",
+     "direccion": "A. Ocosopan 699, Las Tinas, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rocio Martinez Landa",
+     "phone": "9221270017",
+     "direccion": "Zaragoza 46, Cruz Verde, Chinameac",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rosa Erika Perez Pareds",
+     "phone": "9221752099",
+     "direccion": "5 de Mayo 104, Centro, Chinameca",
+     "fuente": "alias",
+     "nombreDirectorio": "Rosa Erika Perez Paredes"
+    },
+    {
+     "nombre": "Rosaura Tapia Martinez",
+     "phone": "9221912053",
+     "direccion": "Constitución 116, Barrio Nuevo, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Tomasa Hernandez Hernnadez",
+     "phone": null,
+     "direccion": "Hilario 504, Agraria, Jaltipan",
+     "fuente": "alias",
+     "nombreDirectorio": "Tomasa Hernandez Hernandez"
+    },
+    {
+     "nombre": "Victor Mateo Pucheta",
+     "phone": null,
+     "direccion": "Hilario Salas Int, Barrio la maseca, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Victor Alfonso Cruz Molina",
+     "phone": "9833425958",
+     "direccion": "16 de septiembre 817, Cruz Verde, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Xochitl Patraca Valencia",
+     "phone": "9221231310",
+     "direccion": "Nicolas Bravo 109, Barrio Tonalapa, Chinameca",
+     "fuente": "exacto"
+    }
+   ],
+   "personas": [
+    {
+     "nombre": "Adriana Torres Lopez",
+     "phone": null,
+     "direccion": "5 de mayo 209, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Alexi Vianey Perez Basulto",
+     "phone": "9222107814",
+     "direccion": "Zaragoza 14, Cruz Verde, Chinameca"
+    },
+    {
+     "nombre": "Ana Cristina Ramos Clara",
+     "phone": "9616992621",
+     "direccion": "Mariano Escobedo s/n, Centro, Chinameca"
+    },
+    {
+     "nombre": "Ana Lilia Ramirez Aguilar",
+     "phone": null,
+     "direccion": "B.E Pavon 311, San Cristobal, Jaltipan"
+    },
+    {
+     "nombre": "Angelica Mayo Martinez",
+     "phone": "9221767139",
+     "direccion": "R corona 504 int. Centro, Jaltipan"
+    },
+    {
+     "nombre": "Beatriz Alor Carmona",
+     "phone": "9221547027",
+     "direccion": "Ramon Corona 178 San Crstobal, Jaltipan"
+    },
+    {
+     "nombre": "Benito Bautista de los Santos",
+     "phone": "9221734713",
+     "direccion": "Malinche 205, Xochitanapa, Jaltipan"
+    },
+    {
+     "nombre": "Briseida Castillo Ramos",
+     "phone": "9221493414",
+     "direccion": "Jaltipan"
+    },
+    {
+     "nombre": "Carolina Sanchez Guillen",
+     "phone": "9221955690",
+     "direccion": "16 de septiembre 1105, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Carolina Toledo Hernandez",
+     "phone": "9221016455",
+     "direccion": "Cjon 22 de Abril 815, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Claudia Gissel Bautista Tirado",
+     "phone": "9837530634",
+     "direccion": "5 de Mayo 445, Centro el Vaino, Chinameca"
+    },
+    {
+     "nombre": "Cristina Coto Caporal",
+     "phone": "9241773020",
+     "direccion": "16 de septiembre 1101, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Dalia Guillen Martinez",
+     "phone": "9222078240",
+     "direccion": "Morelos 324. Centro, Jaltipan"
+    },
+    {
+     "nombre": "Daniel Luna Castillo",
+     "phone": "9221008991",
+     "direccion": "Zaragoza 103, Cruz Verde, Chinameca"
+    },
+    {
+     "nombre": "Dora Isela Montero Lopez",
+     "phone": "9222034447",
+     "direccion": "Miguel Hidalgo 115, El Arenal, Chinameca"
+    },
+    {
+     "nombre": "Dulce Evelyn Mayo Jimenez",
+     "phone": "9221840296",
+     "direccion": "5 de Mayo 435, El Vaino, Chinameca"
+    },
+    {
+     "nombre": "Edith Mayo Alfonso",
+     "phone": null,
+     "direccion": "Agustin de Iturbide 51, Cruz Verde, Chinameca"
+    },
+    {
+     "nombre": "Eleazar Rodriguez Solano",
+     "phone": null,
+     "direccion": "Ursulo Galvan 106, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Elvira García Hernández",
+     "phone": "9222107952",
+     "direccion": "0, Jaltipan"
+    },
+    {
+     "nombre": "Emmanuel Chavez Chiu",
+     "phone": "9221522324",
+     "direccion": "Lerdo de Tejada 1136, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Esmeralda Guillen Velasco",
+     "phone": "8125810556",
+     "direccion": "Prol G. Zamora 1503, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Estefana Gomez Flores",
+     "phone": null,
+     "direccion": "H. Sotomayor 105, San Miguel, Jaltipan"
+    },
+    {
+     "nombre": "Evaristo Vidal Hernandez",
+     "phone": "9223527334",
+     "direccion": "B. Juarez Int. Doctores, Jaltipan"
+    },
+    {
+     "nombre": "Felipa Gonzalez Luna",
+     "phone": "9222065365",
+     "direccion": "Revolución 20, Barrio primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Flor Elizabeth Heredia Carmona",
+     "phone": "9221535810",
+     "direccion": "Priv. Solidaridad 102 A, San Cristobal, Jaltipan"
+    },
+    {
+     "nombre": "Genaro Cornelio Hernandez",
+     "phone": "2294674639",
+     "direccion": "Galeana 901, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Gerardo Perez Gonzalez",
+     "phone": "9221549363",
+     "direccion": "H. Galeana 905 A, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Guadalupe Ramon Villaseca",
+     "phone": "9222179454",
+     "direccion": "Reforma 512, Murillo Vidal, Jaltipan"
+    },
+    {
+     "nombre": "Guadalupe Cruz Francisco",
+     "phone": "6561352485",
+     "direccion": "Qroo 103, Ferrocarrilera, Jaltipan"
+    },
+    {
+     "nombre": "Heriberto Torres McGregor",
+     "phone": null,
+     "direccion": "Francisco villa 515, san Cristóbal, jaltipan"
+    },
+    {
+     "nombre": "Irene Salvat Ramirez",
+     "phone": "9221973648",
+     "direccion": "Cuahtemoc 803, Las Tinas, Jaltipan"
+    },
+    {
+     "nombre": "Irene Hernandez Cruz",
+     "phone": "9223690808",
+     "direccion": "16 de septiembre 88, hidroelectrica, Chinameca"
+    },
+    {
+     "nombre": "Ivan Salinas Cruz",
+     "phone": "9221648847",
+     "direccion": "Legalidada s/n, Arenal, Chinameca"
+    },
+    {
+     "nombre": "Jesus Miguel Constantino Paredes",
+     "phone": "9221858905",
+     "direccion": "16 de Septiembre 871, Cruz Verde, Chinameca"
+    },
+    {
+     "nombre": "Joanna Galmich Barrios",
+     "phone": "9221032484",
+     "direccion": "Pedro Ascencio 25, 24 de Febrero, Chinameca"
+    },
+    {
+     "nombre": "Jorge Luis Guillen Antonio",
+     "phone": null,
+     "direccion": "Hermenegildo Galeana 1102, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Jose Martinez Santiago",
+     "phone": null,
+     "direccion": "Alvaro Obregon s/n, Chapopote, Chinameca"
+    },
+    {
+     "nombre": "Jose Hernandez Cruz",
+     "phone": "9222069711",
+     "direccion": "R. Cortinez 20, Gro., Zaragoza"
+    },
+    {
+     "nombre": "Jose Luis Ventura Perez",
+     "phone": "2205201497",
+     "direccion": "Jaltipan"
+    },
+    {
+     "nombre": "Jose Mario Gonzalez Vazquez",
+     "phone": "9221994422",
+     "direccion": "Bocanegra s/n, Ferrocarrilera, Jaltipan"
+    },
+    {
+     "nombre": "Juan Carlos Gomez Perez",
+     "phone": "9222830869",
+     "direccion": "Matamoros 502 Centro, Jaltipan"
+    },
+    {
+     "nombre": "Juan Jose Garcia Martinez",
+     "phone": "9715700911",
+     "direccion": "Av. Ignacio Zaragoza 207, Barrio Nuevo, Chinameca"
+    },
+    {
+     "nombre": "Juana Maria Martinez Bernal",
+     "phone": "7226469511",
+     "direccion": "Zamora 917 B, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Juana Maria Sacramento Perez",
+     "phone": "9222004891",
+     "direccion": "Nacional 322 A, San Cristobal, Jaltipan"
+    },
+    {
+     "nombre": "Karla Kossette Sanchez Pulido",
+     "phone": "9221030654",
+     "direccion": "Adolfo Lopez Mateos 409, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Keila Jocabet Torres Rodriguez",
+     "phone": "9221597657",
+     "direccion": "20 de Noviembre 5, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Lilia Hernandez Luna",
+     "phone": "9221970547",
+     "direccion": "A. Ocosopan 899, Las Tinas, Jaltipan"
+    },
+    {
+     "nombre": "Lorena Salinas Guillen",
+     "phone": "9221982918",
+     "direccion": "16 de Septiembre 1309, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Lucia Maximino Rosaldo",
+     "phone": "9222275428",
+     "direccion": "Pensador Mexicano 405 2, Rafael Murillo Vidal, Jaltipan"
+    },
+    {
+     "nombre": "Lucia Hernandez Cruz",
+     "phone": "9225936526",
+     "direccion": "Av. Iturbide Florentino 20, Cruz Verde, Chinameca"
+    },
+    {
+     "nombre": "Lucio Alberto Perez Trujillo",
+     "phone": "9222207737",
+     "direccion": "Nicolas Bravo 523, Centro, Chinameca"
+    },
+    {
+     "nombre": "Luz Maria Bolan Rodriguez",
+     "phone": "9601325303",
+     "direccion": "Zamora 504, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Madai Mendoza Serrano",
+     "phone": "9221843634",
+     "direccion": "Niños héroes 07, Adolfo Lopez Mateos, Oteapan"
+    },
+    {
+     "nombre": "Maria Candelaria Duare Nolasco",
+     "phone": "9222566334",
+     "direccion": "Progreso 201, Barrio paquital., Chinameca"
+    },
+    {
+     "nombre": "Maria de los Angeles Mendoza Martinez",
+     "phone": "9222099114",
+     "direccion": "Cjon 22 de Abril, s/n, Malinche, Jaltipan"
+    },
+    {
+     "nombre": "Maria del Carmen Paredes Padua",
+     "phone": "9601177279",
+     "direccion": "Av. Lopez Mateo 16, Progreso, Chinameca"
+    },
+    {
+     "nombre": "Maria Felix Cuevas Grajales",
+     "phone": "5619231507",
+     "direccion": "Carretera Antigua a Agua Fria s/n, Cruz Verde, Chinameca"
+    },
+    {
+     "nombre": "Maria Gabriela Ramos Lemarroy",
+     "phone": "9221999312",
+     "direccion": "Zamora 903, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Maria Guadalupe Perez Martinez",
+     "phone": "9222005385",
+     "direccion": "Malinche 212, Xochitonapa, Jaltipan"
+    },
+    {
+     "nombre": "Maria Victoria Castellano Dominguez",
+     "phone": "9215245621",
+     "direccion": "Miguel Hidalgo 120, Deportiva, Jaltipan"
+    },
+    {
+     "nombre": "Mariana Bautista Dionisio",
+     "phone": "9223619897",
+     "direccion": "Hidalgo 20, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Marina Martinez Cruz",
+     "phone": "9221396464",
+     "direccion": "Gutierrez Zamora 301, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Mario Alberto Perez Mayo",
+     "phone": "9222106198",
+     "direccion": "Zaragoza 103, Cruz Verde, Chinameca"
+    },
+    {
+     "nombre": "Mario Alfonso Caldelas Garcia",
+     "phone": "9222829831",
+     "direccion": "Gardenias s/n, Oxolichita, Jaltipan"
+    },
+    {
+     "nombre": "Martha De la Cruz Regueira",
+     "phone": "9222266768",
+     "direccion": "Calle 2, esq Calle 3, Mz 3 l3, Deportiva, Jaltipan"
+    },
+    {
+     "nombre": "Martha Perez Valencia",
+     "phone": "9221069709",
+     "direccion": "Nicolas Bravo 113, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Martin Zamudio Chagala",
+     "phone": null,
+     "direccion": "Zamora 1918, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Mayra Elizabeth Castellano Dominguez",
+     "phone": null,
+     "direccion": "Zamora 505, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Miguel Angel Perez Cabrera",
+     "phone": "9221951856",
+     "direccion": "Zapata 1202,Centro, Jaltipan"
+    },
+    {
+     "nombre": "Miguel Camerino Lopez Carreño",
+     "phone": "9221750305",
+     "direccion": "Nicolas Bravo 114, Tonalapa, Chinameca"
+    },
+    {
+     "nombre": "Miriam Vargas Camaño",
+     "phone": "9212488143",
+     "direccion": "Avelardo Rodriguez 14, Benemerito de las Américas, Jaltipan"
+    },
+    {
+     "nombre": "Nidia Limon Frnacisco",
+     "phone": "2411017300",
+     "direccion": "J de la Luz Enriquez 303, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Obdulia Tade Gonzalez",
+     "phone": null,
+     "direccion": "Nicolasa Aguirre 110, Deportiva, Jaltipan"
+    },
+    {
+     "nombre": "Ofelia Hernandez Solano",
+     "phone": null,
+     "direccion": "Gutierrez Zamora 701, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Patricia Maya Patraca",
+     "phone": "9221750157",
+     "direccion": "Emiliano Zapata 1310, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Raquel Fonseca Cruz",
+     "phone": null,
+     "direccion": "16 de septiembre 308, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Raul Deciano Antonio",
+     "phone": null,
+     "direccion": "Sonora s/n, San crist贸bal, Jaltipan"
+    },
+    {
+     "nombre": "Reginaldo Espinosa Tranquilino",
+     "phone": null,
+     "direccion": "Cjon Verdes 628, Las tinas, Jaltipan"
+    },
+    {
+     "nombre": "Reynaldo de la Cruz Garcia",
+     "phone": "9222082051",
+     "direccion": "10 Mayo 105, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Rolando Hernandez Vidal",
+     "phone": null,
+     "direccion": "5 de mayo 212, Tronconada, Chacalapa"
+    },
+    {
+     "nombre": "Rosa Elena Francisco Arias",
+     "phone": "9221856491",
+     "direccion": "Cjo. R Corona 6, San Miguel, Jaltipan"
+    },
+    {
+     "nombre": "Rosalba Machucho Martinez",
+     "phone": "9221950626",
+     "direccion": "26 de Agosto 406, Murillo Vidal, Jatipan"
+    },
+    {
+     "nombre": "Rosario Martinez Dominguez",
+     "phone": "9221216980",
+     "direccion": "Lerdo 1205 int, centro, Jaltipan"
+    },
+    {
+     "nombre": "Ruth Estela Sanchez de la Cruz",
+     "phone": "9221560583",
+     "direccion": "Galeana 1102, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Sabina Eva Antonio Gonzalez",
+     "phone": "9221288401",
+     "direccion": "Av. 16 de Septiembre1446, San Cristobal, Jaltipan"
+    },
+    {
+     "nombre": "Sandra Luz Martinez Torres",
+     "phone": "9221983864",
+     "direccion": "16 de septiembre 629, El Arenal, Chinameca"
+    },
+    {
+     "nombre": "Santiago Delgado Fernandez",
+     "phone": "9222662021",
+     "direccion": "Adolfo Lopez Mateos 18, Cruz Verede, Chinameca"
+    },
+    {
+     "nombre": "Sarahi Martinez Hernandez",
+     "phone": "9617925066",
+     "direccion": "16 de septiembre 216, San Cristobal, Jaltipan"
+    },
+    {
+     "nombre": "Selene de Rocio Vidal Perez",
+     "phone": "9222820192",
+     "direccion": "Adolfo Lopez Mateos s/n, Barrio Paquitla, Chinameca"
+    },
+    {
+     "nombre": "Teresa Ventura Martinez",
+     "phone": null,
+     "direccion": "Jaltipan"
+    },
+    {
+     "nombre": "Teresita de Jesus Jimenez Martinez",
+     "phone": "2285841008",
+     "direccion": "Iturbide 14, Cruz Verde, Chinameca"
+    },
+    {
+     "nombre": "Veronica Alfonso Izquierdo",
+     "phone": "9223603187",
+     "direccion": "Paquitl s/n, El Paquital, Chinameca"
+    },
+    {
+     "nombre": "Victoria Martinez d ela Cruz",
+     "phone": "9221163308",
+     "direccion": "15 de septiembre 605, Las Tinas, Jaltipan"
+    },
+    {
+     "nombre": "Virginia Garcia Hernandez",
+     "phone": "9221151702",
+     "direccion": "Emiliano Zapata 14, Murillo Vidal, Jaltipan"
+    },
+    {
+     "nombre": "Virginia Lozano Evenes",
+     "phone": "9221749433",
+     "direccion": "Jaltipan"
+    },
+    {
+     "nombre": "Yeni Fabiola Padua Francisco",
+     "phone": "9222204768",
+     "direccion": "Nacional 503, San Cristobal, Jaltipan"
+    }
+   ],
+   "resumen": {
+    "registrosDirectorio": 140,
+    "duplicadosEnDirectorio": 1,
+    "exactos": 30,
+    "alias": 6,
+    "especiales": 0,
+    "contactos": 36,
+    "personasNuevas": 96,
+    "sinDatos": [
+     "Carlos Ricardo Sanchez Ledesma",
+     "Guadalupe Candido de Jesus",
+     "Feliciana Martinez Vidal",
+     "Manuela Guillen Cruz"
+    ],
+    "otraCartera": [
+     {
+      "nombreDirectorio": "Gabriel Santiago Alor",
+      "clienteDe": "Gabriel Santiago Alor",
+      "nombreApp": "luis"
+     },
+     {
+      "nombreDirectorio": "Gilberta Vidal Bautista",
+      "clienteDe": "Gilberta Vidal Bautista",
+      "nombreApp": "luis"
+     },
+     {
+      "nombreDirectorio": "Virginia Alfonso Cristobal",
+      "clienteDe": "Virginia Alfonso Cristobal",
+      "nombreApp": "luis"
+     }
+    ],
+    "noCargadas": [
+     {
+      "nombreDirectorio": "Carlos Ricardo Fernandez Ledesma",
+      "motivo": "no es el «Carlos Ricardo Sanchez Ledesma» de Jorge (difiere el primer apellido)"
+     }
+    ],
+    "variantesOmitidas": [
+     {
+      "nombreDirectorio": "Feliciana Vidal Martinez",
+      "parecidoA": "Feliciana Martinez Vidal",
+      "carteraDelParecido": "jorge"
+     },
+     {
+      "nombreDirectorio": "Guadalupe de Jesus Candido",
+      "parecidoA": "Guadalupe Candido de Jesus",
+      "carteraDelParecido": "jorge"
+     },
+     {
+      "nombreDirectorio": "Karen Esther Espinoza Hernandez",
+      "parecidoA": "Karen Esther Espinosa Hernandez",
+      "carteraDelParecido": "luis"
+     },
+     {
+      "nombreDirectorio": "Leticia Alfonso Torres",
+      "parecidoA": "Leticia Alfonso Torres",
+      "carteraDelParecido": "nathanael",
+      "yaRegistrada": true
+     }
+    ],
+    "telefonosInvalidos": [
+     {
+      "nombre": "Adriana Torres Lopez",
+      "celular": "1111111"
+     },
+     {
+      "nombre": "Alejandra Hernandez Hernandez",
+      "celular": "000000000"
+     },
+     {
+      "nombre": "Ana Lilia Ramirez Aguilar",
+      "celular": "00000000"
+     },
+     {
+      "nombre": "Dulce Maria de la Cruz Regueira",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Edith Mayo Alfonso",
+      "celular": "-------"
+     },
+     {
+      "nombre": "Eleazar Rodriguez Solano",
+      "celular": "921-2980-0906"
+     },
+     {
+      "nombre": "Estefana Gomez Flores",
+      "celular": "922-159-826"
+     },
+     {
+      "nombre": "Fernando David Albino Ortiz",
+      "celular": "00000000"
+     },
+     {
+      "nombre": "Heriberto Torres McGregor",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Isidro Rodriguez Aguilar",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Ivan Martinez Dominguez",
+      "celular": "922-00000"
+     },
+     {
+      "nombre": "Jorge Luis Guillen Antonio",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Jose Martinez Santiago",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Karla Mariana Gonzalez Bautista",
+      "celular": "5555555555"
+     },
+     {
+      "nombre": "Martin Zamudio Chagala",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Mayra Elizabeth Castellano Dominguez",
+      "celular": "1111111111"
+     },
+     {
+      "nombre": "Obdulia Tade Gonzalez",
+      "celular": "00000000"
+     },
+     {
+      "nombre": "Ofelia Hernandez Solano",
+      "celular": "4444444444"
+     },
+     {
+      "nombre": "Raquel Fonseca Cruz",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Raul Deciano Antonio",
+      "celular": "2222222222"
+     },
+     {
+      "nombre": "Reginaldo Espinosa Tranquilino",
+      "celular": "3333333333"
+     },
+     {
+      "nombre": "Rolando Hernandez Vidal",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Teresa Ventura Martinez",
+      "celular": "6666666666"
+     },
+     {
+      "nombre": "Tomasa Hernandez Hernnadez",
+      "celular": "-------"
+     },
+     {
+      "nombre": "Victor Mateo Pucheta",
+      "celular": "0000000"
+     }
+    ]
+   }
+  },
+  {
+   "clave": "luis",
+   "cartera": "Luis Nicida",
+   "archivo": "Clientes_Cartera_6-Cos._Jal_-_Semanal_y_2_x15_2026-12-04.xlsx",
+   "contactos": [
+    {
+     "nombre": "Abertano Francisco Martinez",
+     "phone": "9221956998",
+     "direccion": "Miguel Hidalgo 26, Centro, OTeapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Alicia Vidaña Magaña",
+     "phone": "9221236110",
+     "direccion": "Las Carriles 26, Las Tinas, Jaltipan",
+     "fuente": "alias",
+     "nombreDirectorio": "Alicia Vidañ Magaña"
+    },
+    {
+     "nombre": "Ana Moreno Muñoz",
+     "phone": "8442358940",
+     "direccion": "Girasol Lote 10 , Mza 07, Pedrio Vivero, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Anahi Bautista Solis",
+     "phone": "1234444444",
+     "direccion": null,
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Balbina Martinez Torres",
+     "phone": "9221621948",
+     "direccion": "5 de Mayo 25, Barrio Segundo, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Beatriz Francisco Martinez",
+     "phone": "6291527002",
+     "direccion": "Cuahutemoc 688, Barrio Zapotal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Beatriz Ramon Sanchez",
+     "phone": "2299832143",
+     "direccion": "galeana 2203, San cristobal, jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Dalizay Cruz Huervo",
+     "phone": "9221857566",
+     "direccion": "Cuauhtemoc 690, Barrio Zapotal, Oteapan",
+     "fuente": "alias",
+     "nombreDirectorio": "Dali Zay Cruz Huervo"
+    },
+    {
+     "nombre": "Danilo Cruz Martinez",
+     "phone": "9222045521",
+     "direccion": "Niño Perdido 36, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Danilo Danilo Cruz Martinez"
+    },
+    {
+     "nombre": "Diego Alcala Mcgregor Hernandez",
+     "phone": "9223452701",
+     "direccion": "Sonora 84, Murillo Vidal, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Enmanuel Martinez Lopez",
+     "phone": "9221168449",
+     "direccion": "Hermenegildo Galeana 2, La Tina, Chinameca",
+     "fuente": "alias",
+     "nombreDirectorio": "Emanuel Martinez Lopez"
+    },
+    {
+     "nombre": "Esmeralda del Rosario Moreno Muñoz",
+     "phone": "9222009931",
+     "direccion": "Girasoles Lote 10, Manzana 17, Predio Viveros, Oteapan",
+     "fuente": "alias",
+     "nombreDirectorio": "Esmeralda de Rosario Moreno Muñoz"
+    },
+    {
+     "nombre": "Gabriel Santiago Alor",
+     "phone": "9223519651",
+     "direccion": "Francisco Villa 315, San Cristobal, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Gilberta Vidal Bautista",
+     "phone": "9221209190",
+     "direccion": "Ocampo 301. Las Tinas, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Guadalupe Victoria Martinez",
+     "phone": "9223624602",
+     "direccion": "Pedreras 9E, Los Arcos, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Irene Rueda Villaseca",
+     "phone": "9242718407",
+     "direccion": "Atleta s/n, Deportiva, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Isabel Rodriguez Hernandez",
+     "phone": "9241049179",
+     "direccion": "C. transitsmica s/n, Lote 3, Manzana 5, Murillo Vidal, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Isabel Hernandez Torres",
+     "phone": "9241353012",
+     "direccion": "Entrad aa los tubos s/n, Santa Anita, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Ixis Anahi Hipolito Correa",
+     "phone": "9841843497",
+     "direccion": "Francisvo Villa 505 1, Murillo Vidal, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jacinto Francisco Rueda",
+     "phone": "9214854962",
+     "direccion": "Juan Escutia 905, Rafael Murillo Vidal, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jacquelin Pacheco Francisco",
+     "phone": "9222274749",
+     "direccion": "Niño perdido 86, Barrio naranjal, Oteapan",
+     "fuente": "alias",
+     "nombreDirectorio": "Jacqueline Pacheco Francisco"
+    },
+    {
+     "nombre": "Jazmin Aidee Perez Dionisio",
+     "phone": "9221231194",
+     "direccion": "Juan de la Luz Enriquez 101, Agraria, Jaltipan",
+     "fuente": "alias",
+     "nombreDirectorio": "Jazmin Aidee Perez Dioniosio"
+    },
+    {
+     "nombre": "Jose Correa Zuñiga",
+     "phone": "2285122694",
+     "direccion": "Chihuahua 105, Murillo Vidal, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jose Rodolfo Morgan Hernandez",
+     "phone": "7661030471",
+     "direccion": "Francisco I Mader 03 Lote 8, Adolfo Lopez Mateo, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Julio Cesar Maldonado Roman",
+     "phone": "9221002154",
+     "direccion": "c 5 de mayo, 104, centro, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Karen Esther Espinosa Hernandez",
+     "phone": "9221534303",
+     "direccion": "Francisco Villa 505, Murillo Vidal, Jaltipan",
+     "fuente": "alias",
+     "nombreDirectorio": "Karen Esther Espinoza Hernandez"
+    },
+    {
+     "nombre": "Karen Marina Pacheco Bautista",
+     "phone": "9221097278",
+     "direccion": "Colina 42, Naranjal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Keyla Maria Jimenez Francisco",
+     "phone": "9211280365",
+     "direccion": "16 de septiembre s/n, Barrio Naranjal, Oteapan",
+     "fuente": "alias",
+     "nombreDirectorio": "Keila Maria Jimenez Francisco"
+    },
+    {
+     "nombre": "Leticia Hernandez Perez",
+     "phone": "9221977938",
+     "direccion": "C. s/n, Las Tinas, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Lorena Morrugares Cortes",
+     "phone": "9222111217",
+     "direccion": "Josefa Ortiz de Dominguez Lt 12, Mza F, Jaltipan",
+     "fuente": "alias",
+     "nombreDirectorio": "Lorena Morrugares Cortez"
+    },
+    {
+     "nombre": "Lorenzo Guillen Martinez",
+     "phone": "9221355274",
+     "direccion": "Callejón chicozapote 110, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Lucia Uscanga Elvirez",
+     "phone": "9223764554",
+     "direccion": "Calle 7 s/n, Ampl. Murillo Vidal, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Luz del Carmen Dominguez Francisco",
+     "phone": "9221059475",
+     "direccion": "Miguel Aleman 08, San Pedro Martir, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Luz Elena Uscanga Elvirez",
+     "phone": "9223581547",
+     "direccion": "7 lote 1, Manzana 14, Ampliacion Murillo Vidal, Jaltipan",
+     "fuente": "alias",
+     "nombreDirectorio": "Luz Elena Ucanga Elvirez"
+    },
+    {
+     "nombre": "Maria de los Angeles Rodriguez Jimenez",
+     "phone": "9222276550",
+     "direccion": "Hermenegildo Galeana 4, La Tina, Chinameca",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria de Lourdes Bautista Mendoza",
+     "phone": "9221008533",
+     "direccion": "Niño perdido s/n, Barrio Naranjal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria del Carmen Gonzalez Antonio",
+     "phone": null,
+     "direccion": "Jose Maria Morelos 148, Barrio San Roman, Oteapan",
+     "fuente": "alias",
+     "nombreDirectorio": "Maria del Carmen Gomez Antonio"
+    },
+    {
+     "nombre": "Maria Guadalupe Garcia Romay",
+     "phone": "9222088353",
+     "direccion": "Revolucion 5, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Marina Michel Lopez Ramirez",
+     "phone": "9221749747",
+     "direccion": "Colima 43, El naranjal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Martha Beatriz Santos Cruz",
+     "phone": "2991382299",
+     "direccion": "13 de septiembre 1906 Ext.809 centro, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Mary Carmen Villa Paredes",
+     "phone": "9221009789",
+     "direccion": "Camino Pancho la arña, Carretera a chacalapa, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Mayela Torres Nazario",
+     "phone": "9221380983",
+     "direccion": "5 de mayo s/n, Barrio Segundo, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Mayra Patricia Bautista Lopez",
+     "phone": "9229086661",
+     "direccion": "Colima 43, Naranjal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Minerva Sanchez Molina",
+     "phone": "9221402026",
+     "direccion": null,
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Monica Gonzalez Rodriguez",
+     "phone": "9221216220",
+     "direccion": "Callejon tierra y libertad 1, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Nicolasa Lazaro Martinez",
+     "phone": "9221080965",
+     "direccion": "Simon Bolivar s/n, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Norma Bautista Melendez",
+     "phone": "9222812815",
+     "direccion": "Ahuehuetes 07, Arboledas, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Patricia Gomez Antonio",
+     "phone": "9222737453",
+     "direccion": "Centenario 726, Barrio Zapotal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Patricia Feria Gomez",
+     "phone": "9221284916",
+     "direccion": "Nacional 471, Naranjal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rebeca Martinez Lopez",
+     "phone": "9221052395",
+     "direccion": "Galeana 02, La Tina, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rosa Martinez Gomez",
+     "phone": "9221647287",
+     "direccion": "Melchor Ocampo s/n, Naranjal, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rosa Itzel Garcia Rodriguez",
+     "phone": "9223731438",
+     "direccion": "Eulalio Vela 80, Barrio Segundo, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Rosa Itzel Grcia Rodriguez"
+    },
+    {
+     "nombre": "Samia Guadalupe Garcia Hernandez",
+     "phone": "9601402422",
+     "direccion": "Vicente Guerrero 205, Ferrocarrilera, Jaltipan",
+     "fuente": "alias",
+     "nombreDirectorio": "Samia Guadalupe Garcia Hernandes"
+    },
+    {
+     "nombre": "Sandra Llano Lopez",
+     "phone": "9986622634",
+     "direccion": "Calle 5, Predio Viveros, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Sofia Luria Francisco",
+     "phone": "9221222221",
+     "direccion": "Veracruz 43, Adolfo Lopez Mateos, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Susana Francisco Luria",
+     "phone": "9221005766",
+     "direccion": "Mariano Abasolo s/n, Adolfo Lopez Mateos, Oteapan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Telma Carolina Cruz Francisco",
+     "phone": "9221068025",
+     "direccion": "Ignacio Zaragoza 4, Barrio Cuarto, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Virginia Alfonso Cristobal",
+     "phone": "8781382727",
+     "direccion": "Lerdo s/n, San Cristobal. Jaltipan, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Yolanda Vidal Gonzalez",
+     "phone": "9221248210",
+     "direccion": "Juan Escutia 307, Murillo Vidal, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Zuleyma Morales Joaquin",
+     "phone": "9221954775",
+     "direccion": "Centenario 16, Barrio Rincon, Oteapan",
+     "fuente": "alias",
+     "nombreDirectorio": "Zuleyma del Carmen Morales Joaquin"
+    }
+   ],
+   "personas": [
+    {
+     "nombre": "Agustin Lechuga Olmos",
+     "phone": "9221210641",
+     "direccion": "Benito Juarez 31, La Tina, Chinmeca"
+    },
+    {
+     "nombre": "Agustin Herrera Zarate",
+     "phone": "9221358612",
+     "direccion": "Callejon Tierra y Libertad 02, Cosoleacaque"
+    },
+    {
+     "nombre": "Alex Martinez Dominguez",
+     "phone": "9222007521",
+     "direccion": "Gutierrez Zamora 502, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Alicia Lopez Juarez",
+     "phone": "9222009138",
+     "direccion": "Nacional s/n Las tinas, Jaltipan"
+    },
+    {
+     "nombre": "Ana Lilia Martinez Santiago",
+     "phone": "9222000668",
+     "direccion": "Heroes de chapultepec 102, Ferrocarrilera, Cosoleacaque"
+    },
+    {
+     "nombre": "Ana Maria Martinez Luna",
+     "phone": "9222101726",
+     "direccion": "Cardenal 2146, Prados, Cosoleacaque"
+    },
+    {
+     "nombre": "Arcadia Garces Perez",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Aura Valeria Guzman Galindi",
+     "phone": "9221265380",
+     "direccion": "Melchor ocampo, Las Tinas, Jaltipan"
+    },
+    {
+     "nombre": "Beatriz Cuazitl Ruiz",
+     "phone": "9221130542",
+     "direccion": "Fidel Herrera s/n, Primero de mayi, Jaltipan"
+    },
+    {
+     "nombre": "Beatriz Carlos Bautista",
+     "phone": "9221984229",
+     "direccion": "Miguel Hidalgo 32, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Beatriz Amador Pavon",
+     "phone": "9221764591",
+     "direccion": "Cardenas 2134, Prados, Cosoleacaque"
+    },
+    {
+     "nombre": "Bellaliz Garcia Garcia",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Candelaria Francisco Silva",
+     "phone": "9241260577",
+     "direccion": "Juarez 140, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Cirino Gonzalez Luna",
+     "phone": "9222328936",
+     "direccion": "Correos 104, Cosoleacaque"
+    },
+    {
+     "nombre": "Concepcion Martinez Gonzalez",
+     "phone": null,
+     "direccion": "Correos 104 A, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Cristina Gonzalez Gonzalez",
+     "phone": "9221409658",
+     "direccion": "Prol. Lázaro Cárdenas 02, Cosoleacaque"
+    },
+    {
+     "nombre": "Damiana Lara Bautista",
+     "phone": "9221963405",
+     "direccion": "Niño perdido 57, Barrio Naranjal, Oteapan"
+    },
+    {
+     "nombre": "Daniel Solis Gomez",
+     "phone": "9221600655",
+     "direccion": "Miguel Aleman, Cosoleacaque"
+    },
+    {
+     "nombre": "Daniela Dominguez Martinez",
+     "phone": "9221042825",
+     "direccion": "Vicente Guerrero 67, Oteapan"
+    },
+    {
+     "nombre": "Dora Patricia Rodriguez Aguilar",
+     "phone": "9221736371",
+     "direccion": "Gutierrez Zamora 117-502, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Eladia Janet Garcia Miss",
+     "phone": "9221920737",
+     "direccion": "Calondria 2313 Prados, Cosoleacaque"
+    },
+    {
+     "nombre": "Elizabeth Torres Ramirez",
+     "phone": "9222066673",
+     "direccion": "Calle 7, Manzana 13, Lote 12, Ampliación Murillo Vidal, Jaltipan"
+    },
+    {
+     "nombre": "Estrella del Carmen Nuñez Alor",
+     "phone": "9221053946",
+     "direccion": "Adolfo Ruiz Cortinez 9, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Evelia Rodriguez Yepes",
+     "phone": "9221282494",
+     "direccion": "Matamoros 202, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Felipa Hernandez Gonzalez",
+     "phone": "9221094852",
+     "direccion": "Rincon de la colmena s/n, Barrio Primero, Cosolecaque"
+    },
+    {
+     "nombre": "Flavio Cesar Dominguez Luria",
+     "phone": "9223103646",
+     "direccion": "Veracruz 27, Adolfo Lopez Mateo, Oteapan"
+    },
+    {
+     "nombre": "Francisca Martinez Santiago",
+     "phone": "9222830931",
+     "direccion": "Ignacio Allende 12, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Gabriela Santiago Martinez",
+     "phone": "9221094693",
+     "direccion": "Solidaridad 37, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Gabriela Isabel Nolasco Vazquez",
+     "phone": "9221008261",
+     "direccion": "Encinos 06 los robles 7, Arboledas, Cosoleacaque"
+    },
+    {
+     "nombre": "Gloria Soto Rodriguez",
+     "phone": "9221575288",
+     "direccion": "Jose Maria Morelos s/n, Centro, Oteapan"
+    },
+    {
+     "nombre": "Gonzalo De Jesus Martinez Barcenas",
+     "phone": "9241199744",
+     "direccion": "Independencia s/n , Centro, Jaltipan"
+    },
+    {
+     "nombre": "Guadalupe MArquez Geronimo",
+     "phone": null,
+     "direccion": "Cisne 2013, Los Prados, Cosoleacaque"
+    },
+    {
+     "nombre": "Guadalupe Barcenas",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Guadalupe Bautista Solis",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Imelda Alor Abad",
+     "phone": "9222348669",
+     "direccion": "Marin Alor 43. Barrio Cuarto, Cosoleacaque"
+    },
+    {
+     "nombre": "Ingrid Aide Ceja Castillo",
+     "phone": "9221901360",
+     "direccion": "Altamirano 201, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Isaris Yared Morales Alvarez",
+     "phone": "9222205538",
+     "direccion": "Benito Juarez 97, Barrio Tercero, Cosoleacaque"
+    },
+    {
+     "nombre": "Itzel Daniela Martinez Dominguez",
+     "phone": "9221039516",
+     "direccion": "Hidalgo 90., Cosoleacaque"
+    },
+    {
+     "nombre": "Janet Martinez Barcenas",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Jasmin Vives Ortiz",
+     "phone": "9221035101",
+     "direccion": "Condor 2000, Prados, Cosoleacaque"
+    },
+    {
+     "nombre": "Javier Ballinas Angeles",
+     "phone": "9221391087",
+     "direccion": "Leandro Valle 1215, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Jessica Janneth Hernandez Martinez",
+     "phone": "9223393704",
+     "direccion": "Callejón la Ceiba 8, Cosoleacaque"
+    },
+    {
+     "nombre": "Jose Guadalupe Ramon Villegas",
+     "phone": "9223661003",
+     "direccion": "Avenida 1 Mnzana 16, Lote 1, Predio Viveros, Oteapan"
+    },
+    {
+     "nombre": "Jose Manuel Martinez Barcenas",
+     "phone": "9221900356",
+     "direccion": "Independencia 817, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Jose Raymundo Ramos Mendoza",
+     "phone": "9221972002",
+     "direccion": "Vicente Guerrero 47, Barrio Cuarto, Cosoleacaque"
+    },
+    {
+     "nombre": "Juan Perez Morales",
+     "phone": "9222006059",
+     "direccion": "Benito Juarez s/n, La Tina, Chinameca"
+    },
+    {
+     "nombre": "Juana Garcia Torres",
+     "phone": null,
+     "direccion": "Cjon Pipila 110, Col Centro, Jaltipan"
+    },
+    {
+     "nombre": "Juana Isabel Rodriguez Alfonso",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Julia Hernandez Rueda",
+     "phone": "9222112280",
+     "direccion": "Fernando Lopez Arias 409, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Laura Guadalupe Zavaleta Cobian",
+     "phone": "9241458879",
+     "direccion": "Avenida 1 16 1, La tina, Oteapan"
+    },
+    {
+     "nombre": "Levita Ramirez Martinez",
+     "phone": null,
+     "direccion": "16 de septiembre, centro, Jaltipan"
+    },
+    {
+     "nombre": "Liliana Reyes Luria",
+     "phone": "9222830963",
+     "direccion": "Nacional s7n, Naranjal, Oteapan"
+    },
+    {
+     "nombre": "Litzy Leono Jauregui Garcia",
+     "phone": "9212560977",
+     "direccion": "Juan Escutia 905, Rafael Murillo, Jaltipan"
+    },
+    {
+     "nombre": "Lorena Gonzalez Luna",
+     "phone": "9221900559",
+     "direccion": "C. Vicente Guerrero 9, Oteapan"
+    },
+    {
+     "nombre": "Lucia Miguel Peña",
+     "phone": null,
+     "direccion": "Chihuahua 103, Murillo Vidal, Jaltipan"
+    },
+    {
+     "nombre": "Luisa Fernanda Gonzalez Mendoza",
+     "phone": "9381808382",
+     "direccion": "Correos s/n, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Luz del Carmen Hernandez Gomez",
+     "phone": "9222270132",
+     "direccion": "Josefa Ortiz de Dominguez Lote 12, s/n, Fernando lopz Mateos, Jaltipan"
+    },
+    {
+     "nombre": "Luz Maria Torres Rodriguez",
+     "phone": "9221942483",
+     "direccion": "Vicente Suarez 15, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Manolo Perez Luria",
+     "phone": "9222261633",
+     "direccion": "Revolución 11, Centro, Oteapan"
+    },
+    {
+     "nombre": "Marbella Getzemany Vera Lopez",
+     "phone": "1234567777",
+     "direccion": null
+    },
+    {
+     "nombre": "Marcelina Torres Torres",
+     "phone": "9221254461",
+     "direccion": "Miguel Aleman 49, Cosoleacaque"
+    },
+    {
+     "nombre": "Marco Antonio Sanchez Perez",
+     "phone": "9221399834",
+     "direccion": "Gaviotas 203, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Maria Angelica . Fuentes Perez",
+     "phone": "9222566070",
+     "direccion": "Calle 14 05, Predio el vivero, Oteapan"
+    },
+    {
+     "nombre": "Maria de Carmen Ortiz Guerrero",
+     "phone": "9222072754",
+     "direccion": "Nacional 1412, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Maria de los Angeles Martinez Mateo",
+     "phone": "1234555555",
+     "direccion": null
+    },
+    {
+     "nombre": "Maria Isabel Luna Rodriguez",
+     "phone": "1233333333",
+     "direccion": "Lázaro Cardenas 104, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria Josefa Sanchez Rodriguez",
+     "phone": "9222274842",
+     "direccion": "Gardenias 10, Pedrio Viveros, Oteapan"
+    },
+    {
+     "nombre": "Maria Leticia Lopez Juarez",
+     "phone": "9221137330",
+     "direccion": "Nacional 807, Las Tinas., Jaltipan"
+    },
+    {
+     "nombre": "Maria Teresa Tinoco Lopez",
+     "phone": "9221858034",
+     "direccion": "Cafetales 2, San Pedro Martir, Cosoleacaque"
+    },
+    {
+     "nombre": "Miguel Angel Martinez Barrera",
+     "phone": "5645081493",
+     "direccion": "Altamirano 203, centro, Jaltipan"
+    },
+    {
+     "nombre": "Miriam Mata Hernandez",
+     "phone": null,
+     "direccion": "Miguel Aleman 16, San Pedro Martir, Cosoleacaque"
+    },
+    {
+     "nombre": "Miriam Garcia Caldelas",
+     "phone": "9221967628",
+     "direccion": "Tierra y libertad s /n, Agraria, Jaltipan"
+    },
+    {
+     "nombre": "Miriam Gonzalez Ramirez",
+     "phone": "9223469841",
+     "direccion": "Ixtepan s/n, Barrio Primero, Coacotla"
+    },
+    {
+     "nombre": "Patricia Isabel Lopez Rivas",
+     "phone": "9223763355",
+     "direccion": "Iturbide 2, Cosoleacaque"
+    },
+    {
+     "nombre": "Pedro Damian Osorio Marquez",
+     "phone": null,
+     "direccion": "Melchor Ocampo 303, Las Tinas, Jaltipan"
+    },
+    {
+     "nombre": "Ramon Martinez Alonso",
+     "phone": "9241299747",
+     "direccion": "5 de Mayo 11, Barrio Segundo, Cosoleacaque"
+    },
+    {
+     "nombre": "Rigoberto Luis Velazquez",
+     "phone": "9223589326",
+     "direccion": "Circ. Int. Framvyesas 108B, Los Mangos, Cosoleacaque"
+    },
+    {
+     "nombre": "Roberto Sotelo Cruz",
+     "phone": "9221137748",
+     "direccion": "Reforma 46, Las Delicias, Minatitlán"
+    },
+    {
+     "nombre": "Rodrigo Toledo Alonso",
+     "phone": "9241389986",
+     "direccion": "Azteca 103, San Miguel, Jaltipan"
+    },
+    {
+     "nombre": "Rogelio Dominguez Martinez",
+     "phone": "9221207421",
+     "direccion": "Benito Juarez 12, Barrio Tercero, Cosoleacaque"
+    },
+    {
+     "nombre": "Rosa Isela Santiago Geronimo",
+     "phone": "1234567888",
+     "direccion": "Juan Escutia, Murillo Vidal, Jaltipan"
+    },
+    {
+     "nombre": "Rosario Santiago Martinez",
+     "phone": "9221579125",
+     "direccion": "Miguel Hidalgo 11, Centro, Zaragoza"
+    },
+    {
+     "nombre": "Ruth Alexis Cruz Sanchez",
+     "phone": "9222564192",
+     "direccion": "Jaltipan Ilustres 102, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Ruth Esthela Fararoni Sanchez",
+     "phone": "9221763224",
+     "direccion": "Jaltipenses Ilustres 102, Centro, Jaltipan"
+    },
+    {
+     "nombre": "Sara Margarita Castillo Rivera",
+     "phone": null,
+     "direccion": null
+    },
+    {
+     "nombre": "Sotera Gonzalez Santiago",
+     "phone": "9221459582",
+     "direccion": "Ixtepan 4, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Teresa Francisco Martinez",
+     "phone": "9221724368",
+     "direccion": "Vicente Guerrero s/n, Barrio Rincon, Oteapan"
+    },
+    {
+     "nombre": "Usbalda Patricia Cruz Terron",
+     "phone": "9221096286",
+     "direccion": "Leonardo Vicario s/n, Barrio primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Vanessa del Carmen Gonzalez Martinez",
+     "phone": "9221407751",
+     "direccion": "Benito Juarez 11 A, Barrio Tercero, Cosoleacaque"
+    },
+    {
+     "nombre": "Wendy Janith . Cruz Mendoza",
+     "phone": "9221758465",
+     "direccion": "Vicente Guerrero 67, Oteapan"
+    },
+    {
+     "nombre": "Xochitl Mrtinez Castellano",
+     "phone": "9222276859",
+     "direccion": "Golondrinas 2000, Fracc. Prados, Cosoleacaque"
+    },
+    {
+     "nombre": "Yazmin Gonzalez Avila",
+     "phone": "9221237192",
+     "direccion": "20 de Noviembre 19, Cosoleacaque"
+    },
+    {
+     "nombre": "Yuli Hanel Luna Cruz",
+     "phone": "9221002910",
+     "direccion": "Amado Nervo 842, Barrio Zapotal, Oteapan"
+    },
+    {
+     "nombre": "Zulma Bustamante",
+     "phone": "1234566666",
+     "direccion": null
+    }
+   ],
+   "resumen": {
+    "registrosDirectorio": 168,
+    "duplicadosEnDirectorio": 4,
+    "exactos": 45,
+    "alias": 15,
+    "especiales": 0,
+    "contactos": 60,
+    "personasNuevas": 94,
+    "sinDatos": [
+     "Claudia Luria Lopez",
+     "Eva Morrugares Dolores",
+     "Judith Gonzalez Hernandez",
+     "Ana Lilia Zeferino Martinez",
+     "Yessica Jimenez Cruz",
+     "Manuela Guilen Cruz",
+     "Paula Morales",
+     "Celinda Bautista Lopez"
+    ],
+    "otraCartera": [
+     {
+      "nombreDirectorio": "Manuela Guillen Cruz",
+      "clienteDe": "Manuela Guillen Cruz",
+      "nombreApp": "jorge"
+     }
+    ],
+    "noCargadas": [
+     {
+      "nombreDirectorio": "Ana Lilia Zeferino Jimenez",
+      "motivo": "es la clienta de Jennifer (directorio de Cartera 1, mismo teléfono); NO es la «Ana Lilia Zeferino Martinez» de Luis"
+     },
+     {
+      "nombreDirectorio": "Celinda Bautista Mendoza",
+      "motivo": "no es la «Celinda Bautista Lopez» de Luis (difiere el segundo apellido)"
+     }
+    ],
+    "variantesOmitidas": [
+     {
+      "nombreDirectorio": "Cintia Isabel Rodriguez de la Cruz",
+      "parecidoA": "Cintia Isabel Rodriguez de la Cruz",
+      "carteraDelParecido": "nathanael",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Eva Morrugares",
+      "parecidoA": "Eva Morrugares Dolores",
+      "carteraDelParecido": "luis"
+     },
+     {
+      "nombreDirectorio": "Felipa Gonzalez Luna",
+      "parecidoA": "Felipa Gonzalez Luna",
+      "carteraDelParecido": "jorge",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Judith Dominguez Gonzalez",
+      "parecidoA": "Judith Dominguez Gonzalez",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Lizzeth Berenice Garcia Rodriguez",
+      "parecidoA": "Lizzeth Berenice Garcia Rodriguez",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Madai Mendoza Serrano",
+      "parecidoA": "Madai Mendoza Serrano",
+      "carteraDelParecido": "jorge",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Mario Alfonso Caldelas Garcia",
+      "parecidoA": "Mario Alfonso Caldelas Garcia",
+      "carteraDelParecido": "jorge",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Martha De la Cruz Regueira",
+      "parecidoA": "Martha De la Cruz Regueira",
+      "carteraDelParecido": "jorge",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Martin Zamudio Chagala",
+      "parecidoA": "Martin Zamudio Chagala",
+      "carteraDelParecido": "jorge",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Paula Morales Martinez",
+      "parecidoA": "Paula Morales",
+      "carteraDelParecido": "luis"
+     },
+     {
+      "nombreDirectorio": "Rosalba Machucho Martinez",
+      "parecidoA": "Rosalba Machucho Martinez",
+      "carteraDelParecido": "jorge",
+      "yaRegistrada": true
+     }
+    ],
+    "telefonosInvalidos": [
+     {
+      "nombre": "Arcadia Garces Perez",
+      "celular": "4444444444"
+     },
+     {
+      "nombre": "Bellaliz Garcia Garcia",
+      "celular": "1111111111"
+     },
+     {
+      "nombre": "Concepcion Martinez Gonzalez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Guadalupe MArquez Geronimo",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Guadalupe Barcenas",
+      "celular": "5555555555"
+     },
+     {
+      "nombre": "Guadalupe Bautista Solis",
+      "celular": "12111111111"
+     },
+     {
+      "nombre": "Janet Martinez Barcenas",
+      "celular": "3333333333"
+     },
+     {
+      "nombre": "Juana Garcia Torres",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Juana Isabel Rodriguez Alfonso",
+      "celular": "8888888888"
+     },
+     {
+      "nombre": "Levita Ramirez Martinez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Lucia Miguel Peña",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Maria del Carmen Gonzalez Antonio",
+      "celular": "00000000"
+     },
+     {
+      "nombre": "Miriam Mata Hernandez",
+      "celular": "1111111"
+     },
+     {
+      "nombre": "Pedro Damian Osorio Marquez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Sara Margarita Castillo Rivera",
+      "celular": "6666666666"
+     }
+    ]
+   }
+  },
+  {
+   "clave": "virginia",
+   "cartera": "Virginia Sanchez",
+   "archivo": "Clientes_Cartera_Mina_diario_2_2026-12-04.xlsx",
+   "contactos": [
+    {
+     "nombre": "Alejandra Luna Barrientos",
+     "phone": "9221165224",
+     "direccion": "Nezahualcoyotl 10, Cuauhtemoc, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Beatriz Francisco Hernandez",
+     "phone": "9222117035",
+     "direccion": "Adalberto Tejeda 35, Ejido Tacoteno, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Benito Bello Castillo",
+     "phone": "9222117251",
+     "direccion": "Av. 18 de Marzo 41, Col Obrera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Bili Ogeri Torres Pucheta",
+     "phone": "9222117411",
+     "direccion": "Circuito interior las papayas 143 D, Los mangos, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Carmela Gonzalez Martinez",
+     "phone": "9221844907",
+     "direccion": "A Fleming 3, Salubridad, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Damaris Isabel Jimenez Gonzalez",
+     "phone": "9222275894",
+     "direccion": "Carolino Anaya 33B, Ejido Tacoteno, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Dositela Villanueva Hernnadez",
+     "phone": "9519448739",
+     "direccion": "Ilhuilcamina 31, Cuahutemoc, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Dositela Villanueva Hernandez"
+    },
+    {
+     "nombre": "Dulce Maria Loya Alvarado",
+     "phone": "9222102166",
+     "direccion": "Cristobal Colon 38, Cuahutemoc, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Edgar Fabian Olivares Vado",
+     "phone": "6635195366",
+     "direccion": "Sandino 24, Cuauhtemoc, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Elias Llovani Canales Aleman",
+     "phone": "9224078060",
+     "direccion": "Reforma 14, Gravera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Felicitas Chiguel Bustamante",
+     "phone": "9221648366",
+     "direccion": "Constitución 42, Playon Sur, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Felicitas Chiguil Bustamante"
+    },
+    {
+     "nombre": "Felipa Gonzalez Linares",
+     "phone": "9221858261",
+     "direccion": "Avila Camacho 51, Cuahutemoc, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Francisco Hernandez Miguel",
+     "phone": "9221058340",
+     "direccion": "Diaz Miron 60, Obrera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Freddy Salomo Gomez Valencia",
+     "phone": "9222108972",
+     "direccion": "Aquiles Serdan 35, Santa Clara, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Freddy Salomon Gomez Valencia"
+    },
+    {
+     "nombre": "Genaro Baños Baños",
+     "phone": "9221754234",
+     "direccion": "San Francisco 15, Ejido Tacoteno, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Glendi Jimenez Lopez",
+     "phone": null,
+     "direccion": "Miguel H idalgo 32, Playon Sur, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Guadalupe Lopez Martinez",
+     "phone": "9221236538",
+     "direccion": "Reyes Azteca 15, Cuahtemoc, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jesus David Morales Valdez",
+     "phone": "9222066717",
+     "direccion": "Benito Juarez 98, Centro, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jorge Castañeda Lopez",
+     "phone": "9221291280",
+     "direccion": "San Francisco 46, Ejido Tacoteno, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jose Ismael Garcia Soto",
+     "phone": "9223516672",
+     "direccion": "Virgilio Uribe 87, Playon Sur, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jose Luis Marquez Martinez",
+     "phone": "9223527235",
+     "direccion": "Prol. Lazaro Cardenas 128, Barrio Segundo, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Josue Santiago Torres",
+     "phone": "9221634754",
+     "direccion": "Emiliano Zapta s/n, Buena Vista Norte, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Juan de Dios Matus Hernandez",
+     "phone": "9221958435",
+     "direccion": "Centenario 58, Santa Clara, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Juana Martinez Rodriguez",
+     "phone": "9221927150",
+     "direccion": "Adolfo Ruiz Cortinez 37, Barrio tercero, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Julian Escobar Cruz",
+     "phone": "9221521654",
+     "direccion": "Reforma 10, Gravera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Luis Torres Torres",
+     "phone": "9221270380",
+     "direccion": "Zaragoza 110, Carlos Salinas de Gortari, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria del Pilar Alvarado Cruz",
+     "phone": "9222092824",
+     "direccion": "Pedro Chavira 101, Soto Ines, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Margarita Muñoz Celedonio",
+     "phone": "9223528780",
+     "direccion": "Ilhuilcamina 31, Cuauhtemoc, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maribel Montiel Cortes",
+     "phone": "9222132356",
+     "direccion": "Carolino Anaya 72, Tacoteno, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maricela Coronado HErnandez",
+     "phone": "9221831852",
+     "direccion": "Victor Hugo 7, Chapala, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Melina Sofia Villanueva Lopez",
+     "phone": "9221256632",
+     "direccion": "16 de Abril 7, Tlalcualoya, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Natividad Hernandez Prieto",
+     "phone": "9221140445",
+     "direccion": "America 18, Congregación Mapachapa, Mapachapa",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Nayeli Hernandez Martinez",
+     "phone": "9221862496",
+     "direccion": "Alejandro Flemin 7, Salubridad, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Noe Gonzalez Cruz",
+     "phone": "9222666576",
+     "direccion": "Michoachan 50, El Palmar, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Raymundo Perez Hernandez",
+     "phone": "9221025411",
+     "direccion": "Nezahualcoyotl 10, Cuauhtemoc, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Roberto Marquez Martinez",
+     "phone": "9221034754",
+     "direccion": "Acapulco 6, El Palmar, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rosalia Francisco Hernandez",
+     "phone": "8126321266",
+     "direccion": "Acapulco 6, El Palmar, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Ruth Gomez Torres",
+     "phone": "9221272030",
+     "direccion": "Ruiz Cortinez 76, Hidalgo, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Ruth Maria Rodirguez Santos",
+     "phone": "9221142023",
+     "direccion": "Niño Artillero 32, Guayabal, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Ruth Maria Rodriguez Santos"
+    },
+    {
+     "nombre": "Sergio Perez Zetina",
+     "phone": "9221022241",
+     "direccion": "Josefa Olivares 25, Ejido Tacoteno, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Simon Pedro Dominguez Garcia",
+     "phone": "9221625598",
+     "direccion": "Roger Gomez 17, Soto ines, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Zobeyda Sanchez Lopez",
+     "phone": "9221616677",
+     "direccion": "Cjon Anabel 9 A, Ejido Tacoteno, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Sobeida Sanchez Lopez"
+    },
+    {
+     "nombre": "Socorro Angela Salgado Gonzalez",
+     "phone": "9222117251",
+     "direccion": "Av. 18 de Marzo 41, Obrera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Veronica Mancera Reyna",
+     "phone": "9221043940",
+     "direccion": "Guadalupe Victorias 12, Congreso, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Veronica Yolanda Tello Joaquin",
+     "phone": "9221563866",
+     "direccion": "Tacoteno 13, Ruiz Cortinez, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Victoria Fernandez Gonzalez",
+     "phone": "9618714219",
+     "direccion": "Miguel Hidalgo s/n, Otapa, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Wilbert Sanchez Cruz",
+     "phone": "9222097387",
+     "direccion": "Simon Bolivar 3, Deportiva, Jaltipan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Yahaira Acosta Rasgado",
+     "phone": "9221393802",
+     "direccion": "Jose Maria la Fragua 8, Ejido Tacoteno, Minatitlan",
+     "fuente": "exacto"
+    }
+   ],
+   "personas": [
+    {
+     "nombre": "Alicia Hernandez Lopez",
+     "phone": "9221029174",
+     "direccion": "Carlos A Carrillo 35, Cuahutemoc, Minatitlan"
+    },
+    {
+     "nombre": "Alicia Cruz Antonio",
+     "phone": "9221895865",
+     "direccion": "Carlos a Carrillo 35, Cuahtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Amadelia Rasgado Marcos",
+     "phone": "9221851102",
+     "direccion": "Pericles 13, Ejido Tacoteno, Minatitlan"
+    },
+    {
+     "nombre": "Ana Alicia Velazquez Lopez",
+     "phone": "9222004931",
+     "direccion": "Alonso de Veracruz 8, Cuahtemoc, Minatitlán"
+    },
+    {
+     "nombre": "Ana Laura Gonzalez Ramirez",
+     "phone": "9221169232",
+     "direccion": "San Francisco 7, Ejido Tacoteno, Minatitlan"
+    },
+    {
+     "nombre": "Ana Maria Medina Rodriguez",
+     "phone": "9211144707",
+     "direccion": "Aristóteles 04, Cuahtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Anabell Gallardo Hernandez",
+     "phone": "9223511507",
+     "direccion": "Rio Panuco 51, Las Fuentes, Minatitlan"
+    },
+    {
+     "nombre": "Apolonia Claudia Aguilar Hernandez",
+     "phone": "9221596156",
+     "direccion": "Venustiano Carranza 25, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Arturo Santiago Perez",
+     "phone": "9221603547",
+     "direccion": "Francisco Villa lt 13, F Gutierrez, Minatitlan"
+    },
+    {
+     "nombre": "Bertha Irene Diaz Alvarado",
+     "phone": "9221066289",
+     "direccion": "Cristobal Colon 22, Cuahtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Carmela Torres Casimiro",
+     "phone": null,
+     "direccion": "Emiliano Zapata s/n, Buena Vista Norte, Minatitlan"
+    },
+    {
+     "nombre": "Crisoforo Jimenez Garduza",
+     "phone": "9221619969",
+     "direccion": "Emiliano zapata 4, Cuauhtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Daniela Iraney Cortes Jimenez",
+     "phone": "9221547453",
+     "direccion": "Nezahualcoyotl 4, Cuauhtemoc, Nezahualcoyotl 4, Cuauhtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Dionisia Martinez Cruz",
+     "phone": "9221909172",
+     "direccion": "Josefa Olivarez 165, Ejido Tacoteno, Minatitlan"
+    },
+    {
+     "nombre": "Dulce Maria Santos Lopez",
+     "phone": "9222125251",
+     "direccion": "Belisario Dominguez 12, Santa Clara, Minatitlan"
+    },
+    {
+     "nombre": "Elias Luis Bautista",
+     "phone": "9222267980",
+     "direccion": "Lázaro Cárdenas 54, Gustavo Diaz Orda, Cosoleacaque"
+    },
+    {
+     "nombre": "Emilio Cuellar Rueda",
+     "phone": "9222141450",
+     "direccion": "Francisco Villa 1B 29A, Guayabal, Minatitlan"
+    },
+    {
+     "nombre": "Escarlet Gabriela Mateo Gonzalez",
+     "phone": "9331527807",
+     "direccion": "Lázaro Cardenas 133, Cuahtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Esther Martinez Salome",
+     "phone": "9222106083",
+     "direccion": "Aldama 1, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Flora Maria Escandon Rodriguez",
+     "phone": "9214151821",
+     "direccion": "Callejon Pipila 1, Praderas de Jaguey, Minatitlan"
+    },
+    {
+     "nombre": "Francisca Bonilla Hernandez",
+     "phone": "9222144683",
+     "direccion": "Michoacan 50. El Palmar, Minatitlan"
+    },
+    {
+     "nombre": "Heidi Lizzet Velazquez Dominguez",
+     "phone": "9712239456",
+     "direccion": "18 de Marzo 16, Miguel Hidalgo, Minatitlan"
+    },
+    {
+     "nombre": "Hilda Cruz Cruz",
+     "phone": "9221385649",
+     "direccion": "Panama 98, Nueva Mina, Minatitlan"
+    },
+    {
+     "nombre": "Irene Dominguez Jimenez",
+     "phone": "9221141127",
+     "direccion": "Puerto 42, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Iris Selene Hernandez Lopez",
+     "phone": "9141644682",
+     "direccion": "Carranza 24, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Irma Rodriguez Balcazar",
+     "phone": "9221765570",
+     "direccion": "Benito Juarez s/n, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Isabel De la Cruz Jimenez",
+     "phone": "9221050119",
+     "direccion": "Jiquilpan 41, Santa Clara, Minatitlan"
+    },
+    {
+     "nombre": "Ivan Oreste Perez Perez",
+     "phone": null,
+     "direccion": "Pipila 1, Praderas del Jaguey, Minatitlan"
+    },
+    {
+     "nombre": "Jorge Rosario Ramirez",
+     "phone": "9221203394",
+     "direccion": "Josefa Olivarez 165, Ejido Tacoteno, Minatitlan"
+    },
+    {
+     "nombre": "Jorge Alberto Morales Guzman",
+     "phone": "9221200874",
+     "direccion": "Vicente Guerrero 3, PLayon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Jorge Luis Quino Gomez",
+     "phone": "9221284213",
+     "direccion": "Rio Parana 8, Jardines de tlalcualeya, Minatitlan"
+    },
+    {
+     "nombre": "Juan Carlos Martinez Villegas",
+     "phone": "9223395349",
+     "direccion": "3 de Mayo 4, Emiliano Zapata, Minatitlan"
+    },
+    {
+     "nombre": "Julia Guzman Hipolito",
+     "phone": "9221366250",
+     "direccion": "Carolino Anaya 44, Ejido Tacoteno, Minatitlan"
+    },
+    {
+     "nombre": "Karin Luis Baez",
+     "phone": "9221023403",
+     "direccion": "C. Belisario Dominguez 1D, Agustin A. Lagunes, Minatitlan"
+    },
+    {
+     "nombre": "Karla Patricia Medina Rodriguez",
+     "phone": "9223667918",
+     "direccion": "Aristóteles 4, Cuahtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Leticia Santos Garnica",
+     "phone": "2295494594",
+     "direccion": "Priv. Rio de Janeiro 4, Nueva Mina, Minatitlan"
+    },
+    {
+     "nombre": "Lidia del Carmen Prieto Dominguez",
+     "phone": "9615516924",
+     "direccion": "Javier Mina 61, Santa Clara, Minatitlan"
+    },
+    {
+     "nombre": "Liliana del Carmen Martinez Villegas",
+     "phone": "9223395349",
+     "direccion": "Azueta 24, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Lucero Gomez Piñon",
+     "phone": "9221092246",
+     "direccion": "Calle 5 106 B, Petrolera, Minatitlan"
+    },
+    {
+     "nombre": "Luz de Carmen Torres Salome",
+     "phone": "9221253059",
+     "direccion": "Hidalgo 10, Las Animas, Minatitlan"
+    },
+    {
+     "nombre": "Maria del Carmen Altamirnano Andrade",
+     "phone": "9221741841",
+     "direccion": "Vicente Guerrero 46, Ruiz Cortinez, Minatitlan"
+    },
+    {
+     "nombre": "Maria del Carmen Portuguez Perez",
+     "phone": "2721071273",
+     "direccion": "Rio de Janeiro 4, Nueva Mina, Minatitlan"
+    },
+    {
+     "nombre": "Maria Elena Juan Mendoza",
+     "phone": "9223467838",
+     "direccion": "nueva atena 21, lomas detalojalpa, Minatitlsn"
+    },
+    {
+     "nombre": "Maricela Martinez Lopez",
+     "phone": "9221858610",
+     "direccion": "Jose Arenas 43, Guayabal, Minatitlan"
+    },
+    {
+     "nombre": "Mario Hernandez Antonio",
+     "phone": "9221059161",
+     "direccion": "Amp. Allender 16, CentroOctavio D, Zaragoza"
+    },
+    {
+     "nombre": "Martha Elba Zapata Vazquez",
+     "phone": "9221616642",
+     "direccion": "Puerto México 13, Tacoteno, Minatitlan"
+    },
+    {
+     "nombre": "Martina Ramirez Izquierdo",
+     "phone": "9221591300",
+     "direccion": "5 de Febrero 13, Hidalgo, Minatitlan"
+    },
+    {
+     "nombre": "Monica Rebeca Hernandez Vazquez",
+     "phone": "9221150065",
+     "direccion": "Ruiz Cortinez 47, Congreso, Minatitlan"
+    },
+    {
+     "nombre": "Monica Teresa Gutierrez Sanchez",
+     "phone": "9221977249",
+     "direccion": "Melchor Ocampo 4, Cuahtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Nahely Areli Gallego Mendoza",
+     "phone": "9223779858",
+     "direccion": "Amapola 34, Obrera, Minatitlan"
+    },
+    {
+     "nombre": "Ofelia Vazquez Martinez",
+     "phone": "9222106330",
+     "direccion": "Av. Hidalgo 24, San Pedro Martir, Cosoleacaque"
+    },
+    {
+     "nombre": "Olivia Melendez Lopez",
+     "phone": "9211720011",
+     "direccion": "Guillermo Prieto 12, Santa Clara, Minatitlan"
+    },
+    {
+     "nombre": "Oralia Barragan Solano",
+     "phone": "9221841813",
+     "direccion": "Miguel Aleman 10, Japalapa, el por venir, Oteapan"
+    },
+    {
+     "nombre": "Patricia Rueda Hernandez",
+     "phone": "9222125522",
+     "direccion": "Francisco Villa L18, Manzana 29, Guayabal, Minatitlan"
+    },
+    {
+     "nombre": "Remigio Lopez Delfin",
+     "phone": "9222271709",
+     "direccion": "Francisco Zarco 8, Insurgentes Norte, Minatitlan"
+    },
+    {
+     "nombre": "Reyna Guadalupe Hernandez Arias",
+     "phone": "9221045499",
+     "direccion": "Pedro Castillo 2, 20 de noviembre., Minatitlan"
+    },
+    {
+     "nombre": "Rosa Isela Ibarra Jimenez",
+     "phone": "9222822969",
+     "direccion": "Guadalupe Victoria 9, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Rosario de Carmen Mateo Gonzalez",
+     "phone": "9222117355",
+     "direccion": "Lázaro Cardenas 133, Cuahtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Sandra Hernandez Alcaraz",
+     "phone": "3411254813",
+     "direccion": "Xicotencatl 29, Centro, Minatitlan"
+    },
+    {
+     "nombre": "Sandra Luz Hernandez Luria",
+     "phone": "9221643402",
+     "direccion": "Tuxtla Gutierrez 23, El Palmar, Minatitlan"
+    },
+    {
+     "nombre": "Susana Izquierdo Reyes",
+     "phone": "9221570514",
+     "direccion": "Alvarado 1, Cuahtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Susana Lopez Morales",
+     "phone": "9221273404",
+     "direccion": "Coyoacan 6, Azteca, Minatitlan"
+    },
+    {
+     "nombre": "Teresa Godinez Fuentes",
+     "phone": "9221640546",
+     "direccion": "Emiliano Zapata 3, Cuahtemoc, Minatitlan"
+    },
+    {
+     "nombre": "Wilfrido Quintana Correa",
+     "phone": "9221282921",
+     "direccion": "5 de febrero 13, Hidalgo, Minatitlan"
+    },
+    {
+     "nombre": "Xochitl Maria Alvarado Cabrera",
+     "phone": "9221098670",
+     "direccion": "Francisco Sarabia 69, Obrera, Minatitlan"
+    }
+   ],
+   "resumen": {
+    "registrosDirectorio": 118,
+    "duplicadosEnDirectorio": 1,
+    "exactos": 43,
+    "alias": 5,
+    "especiales": 0,
+    "contactos": 48,
+    "personasNuevas": 65,
+    "sinDatos": [
+     "Jose Alberto Meza Torres",
+     "Luis Alberto Izquierdo Martinez"
+    ],
+    "otraCartera": [
+     {
+      "nombreDirectorio": "Natividad Mauricio Antonio",
+      "clienteDe": "Natividad Mauricio Antonio",
+      "nombreApp": "rafaela"
+     },
+     {
+      "nombreDirectorio": "Patricia Gordillo Hernandez",
+      "clienteDe": "Patricia Gordillo Hernandez",
+      "nombreApp": "daniel"
+     },
+     {
+      "nombreDirectorio": "Teresa Itzuky Morales Bueno",
+      "clienteDe": "Teresa Itzuky Morales Bueno",
+      "nombreApp": "daniel"
+     }
+    ],
+    "noCargadas": [
+     {
+      "nombreDirectorio": "Jose Alberto Meza Cruz",
+      "motivo": "no es el «Jose Alberto Meza Torres» de Virginia (difiere el segundo apellido)"
+     },
+     {
+      "nombreDirectorio": "Luis Alberto Izquierdo Jimenez",
+      "motivo": "no es el «Luis Alberto Izquierdo Martinez» de Virginia (difiere el segundo apellido)"
+     }
+    ],
+    "variantesOmitidas": [],
+    "telefonosInvalidos": [
+     {
+      "nombre": "Carmela Torres Casimiro",
+      "celular": "-------"
+     },
+     {
+      "nombre": "Glendi Jimenez Lopez",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Ivan Oreste Perez Perez",
+      "celular": "Recuperando datos. Espere unos segundos e intente cortar o copiar de nuevo."
+     }
+    ]
+   }
+  },
+  {
+   "clave": "daniel",
+   "cartera": "Daniel Ficachi",
+   "archivo": "Clientes_Cartera_Mina_diario_3_2026-12-04.xlsx",
+   "contactos": [
+    {
+     "nombre": "Adihail Hernnadez Alor",
+     "phone": "9221359383",
+     "direccion": "Rio Bravo 40, Las Fuentes, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Adihail Hernandez Alor"
+    },
+    {
+     "nombre": "Alma Delia Lopez Toledo",
+     "phone": "9221163729",
+     "direccion": "5 de mayo38, Oaxaqueña, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Alma Delia Lopez Mateo"
+    },
+    {
+     "nombre": "Anastacia Guzman Baruch",
+     "phone": "9221894952",
+     "direccion": "Lopez Mateo 24, Seccion 32, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Andrea Marlen Padron Valdez",
+     "phone": null,
+     "direccion": "cjon Martin Lancero 8, Niños heroes, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Angela Aurora Hernandez Ventura",
+     "phone": "9221862354",
+     "direccion": "L. de reforma 56, Tlalcualoya, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Aurora Maria Bautista Lopez",
+     "phone": "9221409840",
+     "direccion": "Juan Escutia 19 B, Agustin Melgar, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Aurora Nayeli Jarquin Jarquin",
+     "phone": "9222274562",
+     "direccion": "Andador Ciruelos 22, Naranjito, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Aurora Nallely Jarquin Jarquin"
+    },
+    {
+     "nombre": "Beatriz Rodriguez Rivera",
+     "phone": "9221756084",
+     "direccion": "Centenario 61 -12, Obrera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Bernardo Alor Campos",
+     "phone": "9221958210",
+     "direccion": "Teotihuacan 1, Cualipan, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Bernardo Marcelo Alor Campos"
+    },
+    {
+     "nombre": "Blanca Lidia Lorenzana Marin",
+     "phone": "9222823061",
+     "direccion": "Rio Papaloapan 54, Las Fuentes, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Dulce Maria Santiago Francisco",
+     "phone": "9221648367",
+     "direccion": "Seccion 23, s/n, Pradera del Jaguey, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Elizabeth Gallardo Garcia",
+     "phone": "9221618188",
+     "direccion": "Miguel Aleman 13, Un paso a la gloria, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Erendira Dominguez Hernandez",
+     "phone": "9221229395",
+     "direccion": "Americas 7, Guayacanal, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Gladys Anota Martinez",
+     "phone": "9618270659",
+     "direccion": "R Cortinez M37, 8 de mayo, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Guadalupe Yadira Gil Torres",
+     "phone": "9221568887",
+     "direccion": "Linda Vista 43, Hidalgo, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Guillermina Ramirez Rolis",
+     "phone": "9221972305",
+     "direccion": "Jose Maria Morelos 6, San Pedro Martir, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Guillermina Ramirez Solis"
+    },
+    {
+     "nombre": "Idalia Mendoza Dominguez",
+     "phone": "9221599508",
+     "direccion": "Centenario 61, Obrera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Javier Martinez Gomez",
+     "phone": "9222086370",
+     "direccion": "emiliano zapata 12, Jose F Gutierrez, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Jessica Rodriguez Fernandez",
+     "phone": "9221956029",
+     "direccion": "Segunda de Matamoros 52 L1. Patria Libre, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Juan Lopez Martinez",
+     "phone": "9222041754",
+     "direccion": "Gardenias 8, un paso a la gloria, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Judith Hernandez Martinez",
+     "phone": "9221403301",
+     "direccion": "Lazaro Cardenas 7, San Pedro Martir, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Kahory Ambrosio Gonzalez",
+     "phone": "9223681616",
+     "direccion": "San Francisco 64, Ejido Tacoteno, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Keyla Joseline Milagr Hipolito",
+     "phone": "9221577638",
+     "direccion": "Miguel Hidalgo 35-4 El Encinal, Cosoleacaque",
+     "fuente": "alias",
+     "nombreDirectorio": "Keyla Josseline Milagro Hipólito"
+    },
+    {
+     "nombre": "Marcos Cazares Vazquez",
+     "phone": "9221910145",
+     "direccion": "28 de Enero 48, El palmar, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Marcos Cazarez Vazquez"
+    },
+    {
+     "nombre": "Maria Francisca Fuentes Lopez",
+     "phone": "9222084055",
+     "direccion": "Chamizal 18, Miguel Hidalgo, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maria Isabel Montalvo Moreno",
+     "phone": "9222108533",
+     "direccion": "Niños héroes 8, Jose F. Gutierrez, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Maribel Acevedo Jimenez",
+     "phone": "9223537052",
+     "direccion": "Francisco I Madero 20A, Playon Sur, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Martina Diaz Jimenez",
+     "phone": "9222128553",
+     "direccion": "Centenario 41, Obrera, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Noemi Alor Oropeza",
+     "phone": "9222082040",
+     "direccion": "Juan Escutia 4, Playon Sur, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Nohemi Alor Oropeza"
+    },
+    {
+     "nombre": "Olga Lidia Escandon Miguel",
+     "phone": "9222827729",
+     "direccion": "Berlin 81, Nueva Mina., Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Patricia Gordillo Hernandez",
+     "phone": "9222558726",
+     "direccion": "Juarez 56, Jose F Gutierrez, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Pedro Villalobos Vasco",
+     "phone": "9221092811",
+     "direccion": "Violeta 13, la Aurora, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Renan Gregorio Sanchez",
+     "phone": "9221851451",
+     "direccion": "Vicente Guerrero s/n, Playon Sur, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Reyna Ventura Martinez",
+     "phone": null,
+     "direccion": "Abasolo 37, F Gutiérrez, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Rocio Guadalupe Alvizar Organista",
+     "phone": "7531459689",
+     "direccion": "Vicente Guerrero 19, Palmar, Minatitlán",
+     "fuente": "alias",
+     "nombreDirectorio": "Rocio Guadalupe Alvizar Organist"
+    },
+    {
+     "nombre": "Roselia Maria Montalvo Salazar",
+     "phone": "9222182862",
+     "direccion": "C.Principial s/n, Capoacan, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Sara Sanchez Rodriguez",
+     "phone": "9221456395",
+     "direccion": "Lopez Mateos L13, M13, Un paso a la gloria, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Shunashi Perez Acevedo",
+     "phone": "9814299644",
+     "direccion": "Francisco I Madero 20, playon sur, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Sixto Cruz Carrera",
+     "phone": "9221629137",
+     "direccion": "Luis Echeverría 9, Luis Echeverría, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Soledad Castillo Valdivieso",
+     "phone": "9221134236",
+     "direccion": "Rio Coatzacoalcos 47, Tlalcualoya, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Teresa Itzuky Morales Bueno",
+     "phone": "9221907039",
+     "direccion": "Esqioma Spmpra y Guerrero 13, Santa clara, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Thalia Estefana de la Cruz Perez",
+     "phone": "9221859606",
+     "direccion": "Cjon Chapultepec 8, Niños héroes, Minatitlan",
+     "fuente": "alias",
+     "nombreDirectorio": "Thalia Estefania De la Cruz Perez"
+    },
+    {
+     "nombre": "Yadira Hernandez Martinez",
+     "phone": "9221003795",
+     "direccion": "L Cardenas 7, San Pedro Martir, Cosoleacaque",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Yazmin Cherrington Dominguez",
+     "phone": "9222050461",
+     "direccion": "Paris 21, Nueva Mina, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Yesenia Garcia Carrasco",
+     "phone": "9221408625",
+     "direccion": "Revolucion 11, Palmar, Minatitlan",
+     "fuente": "exacto"
+    },
+    {
+     "nombre": "Zulema del Rosario Parada Mondragon",
+     "phone": "9221160405",
+     "direccion": "Queretaro 4, Santa Clara, Minatitlan",
+     "fuente": "exacto"
+    }
+   ],
+   "personas": [
+    {
+     "nombre": "Alberto Santos Garduza",
+     "phone": "9221754729",
+     "direccion": "Ejercito Mexicano 23, Centro, Minatitlan"
+    },
+    {
+     "nombre": "Alma Graciela Velazquez Tejacal",
+     "phone": "9221906188",
+     "direccion": "Lerdo de tejeda 13 A. Centro, Minatitlan"
+    },
+    {
+     "nombre": "Anatolia Dominguez Luna",
+     "phone": "9222001540",
+     "direccion": "And Reamur, 12-102, Fovisste, Cosoleacaque"
+    },
+    {
+     "nombre": "Asuncion Dominguez Ferman",
+     "phone": "9221926729",
+     "direccion": "Francisco I Maderi 45, Veracruz, Minatitlan"
+    },
+    {
+     "nombre": "Brenda Lizbeth Reyes Castellanos",
+     "phone": "9221200932",
+     "direccion": "Encinos 80, Seccion 31, Minatitlan"
+    },
+    {
+     "nombre": "Clara Jimenez Miguel",
+     "phone": "9221201917",
+     "direccion": "Niños héroes 65, Jose F Gutierrez, Cosoleacaque"
+    },
+    {
+     "nombre": "Daniela Trujillo Herrera",
+     "phone": "9223611223",
+     "direccion": "Gral Anaya 8A, Ruiz Cortinez, Minatitlan"
+    },
+    {
+     "nombre": "Diego Prieto Guerrero",
+     "phone": "9221090896",
+     "direccion": "M. Campillo 4, Ruiz Cortinez, Minatitlan"
+    },
+    {
+     "nombre": "Edith Torres Luna",
+     "phone": "9222106401",
+     "direccion": "Ricardo Flores Magon s/n, Barrio Primero, Cosoleacaque"
+    },
+    {
+     "nombre": "Felicita Santiago Aguilar",
+     "phone": "9221275257",
+     "direccion": "Francisco Villa 30, F Gutierrez, Cosoleacaque"
+    },
+    {
+     "nombre": "Felix Luis Canseco Hernandez",
+     "phone": "9223162044",
+     "direccion": "Lázaro Cardenas 83, Un paso a la gloria, Minatitlán"
+    },
+    {
+     "nombre": "Florencia Saynes Rosas",
+     "phone": "9223166603",
+     "direccion": "24 de Febrero 21, Francisco I Mader, Cosoleacaque"
+    },
+    {
+     "nombre": "Genesis Jasminder Gonzalez Sarmiento",
+     "phone": "9213868051",
+     "direccion": "C. Las Americas 7, La Aurora, Minatitlan"
+    },
+    {
+     "nombre": "Guadalupe Torres Hernandez",
+     "phone": "9221273948",
+     "direccion": "Benito Juarez 26, Un paso a la Gloria, Minatitlan"
+    },
+    {
+     "nombre": "Irving Daniel Carrasco Segundo",
+     "phone": "9221123216",
+     "direccion": "Miguel Hidalgo 36, El Encinal, Minatitlan"
+    },
+    {
+     "nombre": "Janet Huerta Gonzalez",
+     "phone": "9221744855",
+     "direccion": "Reyes Heroles 22, Sec. 22, Cosoleacaque"
+    },
+    {
+     "nombre": "Jarilette Tomez Lopez",
+     "phone": "9221147116",
+     "direccion": "Fco I Madero 1, Chichonal, Minatitlan"
+    },
+    {
+     "nombre": "Joaquin Daniel Martinez Rosas",
+     "phone": "9222036716",
+     "direccion": "Uruguay 39, Nueva Mina, Minatitlan"
+    },
+    {
+     "nombre": "Jorge Antonio Teran Guerra",
+     "phone": null,
+     "direccion": "Juan Escutia 19 B, Agustin Melgar, Minatitlan"
+    },
+    {
+     "nombre": "Jose Antonio Rosas Galindo",
+     "phone": "9601296232",
+     "direccion": "Tuxtla Gutierrez 13, Aurora, Minatitlan"
+    },
+    {
+     "nombre": "Jose Luis Rosas Galindo",
+     "phone": "3314537876",
+     "direccion": "Plan de Ayala 16, Praderas de Jagüey, Minatitlan"
+    },
+    {
+     "nombre": "Julio Caballero Hernandez",
+     "phone": "9222292298",
+     "direccion": "Michoacan 7A, México, Minatitlan"
+    },
+    {
+     "nombre": "Laura Gonzalez Garcia",
+     "phone": "9221256567",
+     "direccion": "Aquiles Serdan 32, Santa Clara, Minatitlan"
+    },
+    {
+     "nombre": "Laura Anahi Romero Ortiz",
+     "phone": "9223161301",
+     "direccion": "Justo Sierra 27, Santa Clara, Minatitlan"
+    },
+    {
+     "nombre": "Laura Isabel Pantoja Gonzalez",
+     "phone": "9223519855",
+     "direccion": "Aquiles Serdan 32, Santa Clara, Minatitlan"
+    },
+    {
+     "nombre": "Leydi Mendez Guzman",
+     "phone": "9222102847",
+     "direccion": "Matamoros 55, Patria Libre, Minatitlan"
+    },
+    {
+     "nombre": "Lorena Maria Sarmiento Garcia",
+     "phone": "9221212164",
+     "direccion": "C. Las Americas 7, La Aurora, Minatitlan"
+    },
+    {
+     "nombre": "Lorenzo Antonio Rosas Galindo",
+     "phone": "9221292224",
+     "direccion": "Tuxtla Gutierrez 13, La Aurora, Minatitlan"
+    },
+    {
+     "nombre": "Luz de Carmen Miss Luis",
+     "phone": "9222562866",
+     "direccion": "Circuito Odnalor Pte, 4, Jardines de Bosque, San Pedro, Cosoleacaque"
+    },
+    {
+     "nombre": "Magaly del Carmen Rios Manuel",
+     "phone": "9211221247",
+     "direccion": "Constitución 55, Aurora, Minatitlan"
+    },
+    {
+     "nombre": "Maria Alejandra Martinez Vidal",
+     "phone": "9221582488",
+     "direccion": "Carolina Anaya 4, Jos FGutierrez, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria de los Angeles guzman marmolejo",
+     "phone": null,
+     "direccion": "Villas del sol, Minatitlan"
+    },
+    {
+     "nombre": "Maria del Carmen Vazquez Ruiz",
+     "phone": "9221617448",
+     "direccion": "C. Tenochititlan 4, Obrera, Minatitlan"
+    },
+    {
+     "nombre": "Maria Elena Santiago Cruz",
+     "phone": "9221579143",
+     "direccion": "Cafetal 8,Barrio Tercero, Cosoleacaque"
+    },
+    {
+     "nombre": "Maria Ofelia Chagala Antele",
+     "phone": "9222739554",
+     "direccion": "Calle 2 8, Praderas del jaguey, Minatitlan"
+    },
+    {
+     "nombre": "Maria Violeta Villegas Nataren",
+     "phone": "9221573939",
+     "direccion": "Niños heroes 15, Jose F Gutierrez, Cosoleacaque"
+    },
+    {
+     "nombre": "Mariana Perez Martinez",
+     "phone": "9222177834",
+     "direccion": "C. Chapultepec 8, Niños Héroes, Minatitlán"
+    },
+    {
+     "nombre": "Maricela Martinez Cruz",
+     "phone": "9222124513",
+     "direccion": "correos s/n, martin lancero, san pedro"
+    },
+    {
+     "nombre": "Marili Rodriguez Navarrete",
+     "phone": "9221207918",
+     "direccion": "Josefa Ortiz 9, Insurgentes Norte, Minatitlan"
+    },
+    {
+     "nombre": "Rafaela Mendoza Rosario",
+     "phone": "9222204095",
+     "direccion": "Mariano Escobedo 46, 16 de septiembre, Minatitlan"
+    },
+    {
+     "nombre": "Reyna Vasquez Martinez",
+     "phone": "9222664780",
+     "direccion": "Mcdo Hidalgo 71, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Ricardo Hernandez Rodriguez",
+     "phone": "9223225045",
+     "direccion": "Edificio 1, 24 248 B, San Pedro Martir, San Pedro Martir, Cosoleacaque"
+    },
+    {
+     "nombre": "Roberto Alfredo Gonzalez Aguirre",
+     "phone": "9221003968",
+     "direccion": "Las Americas 8, Aurora, Minatitlan"
+    },
+    {
+     "nombre": "Rosa Nataren Mendoza",
+     "phone": "9224070535",
+     "direccion": "Niños héroes 15, Jose F Gutierrez, Minatitlan"
+    },
+    {
+     "nombre": "Rosa Gomez Jimenez",
+     "phone": "9221538925",
+     "direccion": "Niños héroes 17, 8 de mayo, Minatitlan"
+    },
+    {
+     "nombre": "Rossana Berenice Rosado Torres",
+     "phone": "9221376659",
+     "direccion": "Americas 5, Playon Sur, Minatitlan"
+    },
+    {
+     "nombre": "Silvia Estrada Dominguez",
+     "phone": "9221645148",
+     "direccion": "segunda de matamoros s/n, patria libre, Minatitlan"
+    },
+    {
+     "nombre": "Silvino Hernandez Santiago",
+     "phone": "9221166308",
+     "direccion": "Calle 2 #4, Praderas del jagüey, Minatitlan"
+    },
+    {
+     "nombre": "Susana Rodriguez Ramon",
+     "phone": "9221128892",
+     "direccion": "Libertad 11, Palmar, Minatitlan"
+    }
+   ],
+   "resumen": {
+    "registrosDirectorio": 103,
+    "duplicadosEnDirectorio": 0,
+    "exactos": 36,
+    "alias": 10,
+    "especiales": 0,
+    "contactos": 46,
+    "personasNuevas": 49,
+    "sinDatos": [
+     "Maria del Rosario Guzman Marmolejo",
+     "Reyna Cruz Hipolito",
+     "Guadalupe Trejo Garcia"
+    ],
+    "otraCartera": [
+     {
+      "nombreDirectorio": "Carmela Gonzalez Martinez",
+      "clienteDe": "Carmela Gonzalez Martinez",
+      "nombreApp": "virginia"
+     },
+     {
+      "nombreDirectorio": "Guadalupe Trejo Rivera",
+      "clienteDe": "Guadalupe Trejo Rivera",
+      "nombreApp": "jorge"
+     },
+     {
+      "nombreDirectorio": "Maricela Coronado Hernandez",
+      "clienteDe": "Maricela Coronado HErnandez",
+      "nombreApp": "virginia"
+     }
+    ],
+    "noCargadas": [],
+    "variantesOmitidas": [
+     {
+      "nombreDirectorio": "Amadelia Rasgado Marcos",
+      "parecidoA": "Amadelia Rasgado Marcos",
+      "carteraDelParecido": "virginia",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Blancla Lidia Lorenzana Maria",
+      "parecidoA": "Blanca Lidia Lorenzana Marin",
+      "carteraDelParecido": "daniel"
+     },
+     {
+      "nombreDirectorio": "Lidia del Carmen Prieto Dominguez",
+      "parecidoA": "Lidia del Carmen Prieto Dominguez",
+      "carteraDelParecido": "virginia",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Luis Enrique Morales Sanchez",
+      "parecidoA": "Luis Enrique Morales Sanchez",
+      "carteraDelParecido": "mayra",
+      "yaRegistrada": true
+     },
+     {
+      "nombreDirectorio": "Reyna Hipolito Cruz",
+      "parecidoA": "Reyna Cruz Hipolito",
+      "carteraDelParecido": "daniel"
+     }
+    ],
+    "telefonosInvalidos": [
+     {
+      "nombre": "Andrea Marlen Padron Valdez",
+      "celular": "0008800"
+     },
+     {
+      "nombre": "Jorge Antonio Teran Guerra",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Maria de los Angeles guzman marmolejo",
+      "celular": "0000000"
+     },
+     {
+      "nombre": "Reyna Ventura Martinez",
+      "celular": "0000000"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -765,6 +765,179 @@ clientes activos de Jennifer Fonseca. Lo hace
   corrida sin cambios, Jennifer intacta (41 clientes, $126,450) y
   total de la app sin cambio ($1,369,806).
 
+### Directorios de las 7 carteras restantes (2026-12-04)
+
+Víctor pasó los directorios de las 7 carteras que faltaban y pidió
+para TODAS lo mismo que con Jennifer, y además **agregar a todos**:
+los clientes activos reciben sus datos de contacto en su registro y
+quien no está activo se registra también como persona «Sin crédito»
+en la cartera de ese asesor, «en dado caso que se reactiven». Mapeo
+fijado por Víctor: se omiten Cédula, Apodo y Barrio; Nombre,
+Apellido y Celular tal cual; Ciudad = municipio; Dirección = calle
+y colonia (compuesta «Calle, Colonia, Municipio» como en la app).
+
+Archivos (`~/workspace/user/files/`): Rafaela →
+`Clientes_Cartera_2-Mina_-_Semanal_y_2x15_2026-12-04.xlsx` (174
+registros, 173 únicos); Mayra → `Clientes_Cartera_3-Cosolea_-_Diario_1_2026-12-04.xlsx`
+(100); Nathanael → `Clientes_Cartera_4-Cosolea_-_Diario_2_2026-12-04.xlsx`
+(126); Jorge → `Clientes_Cartera_5-Jaltipan_-_Diario_2026-12-04.xlsx`
+(140); Luis → `Clientes_Cartera_6-Cos._Jal_-_Semanal_y_2_x15_2026-12-04.xlsx`
+(168); Virginia → `Clientes_Cartera_Mina_diario_2_2026-12-04.xlsx`
+(118); Daniel → `Clientes_Cartera_Mina_diario_3_2026-12-04.xlsx`
+(103). Mismo patrón de proyecto: `importacion/extraer_directorios.py`
+(con aserciones duras por cartera) → `import-directorios.json` →
+`import-once-directorios.js`, enganchado al arranque tras
+`import-once-contactos-jennifer.js` en `render.yaml` y `Dockerfile`.
+El import rellena SOLO campos de contacto vacíos de los clientes
+activos (y de su persona enlazada), registra las personas nuevas con
+`personas.portfolio_id` de la cartera y antes de insertar verifica
+contra la base que no exista ya una persona o un cliente con ese
+nombre normalizado en ninguna cartera. No toca dinero, pagos ni
+fechas: el propio import verifica que el saldo total sea idéntico
+antes y después.
+
+**Resultado (verificado en local con base fresca conciliada; la
+segunda corrida no cambia nada — idempotente):**
+
+| Cartera | Contactos cargados (exactos / alias / especial) | Clientes con teléfono | Sin datos | Personas «Sin crédito» nuevas |
+|---|---|---|---|---|
+| Rafaela Ficachi | 62 (47 / 14 / 1) | 58 | 1 | 108 |
+| Mayra Isabel | 29 (26 / 3 / 0) | 28 | 1 | 69 |
+| Nathanael Candelario | 50 (44 / 6 / 0) | 45 | 0 | 59 |
+| Jorge Borvonio | 36 (30 / 6 / 0) | 28 | 4 | 96 |
+| Luis Nicida | 60 (45 / 15 / 0) | 59 | 8 | 94 |
+| Virginia Sanchez | 48 (43 / 5 / 0) | 47 | 2 | 65 |
+| Daniel Ficachi | 46 (36 / 10 / 0) | 44 | 3 | 49 |
+| **Total** | **331** | **309** (345 con Jennifer) | **19** | **540** |
+
+Saldo total de la app antes y después de la carga: **$1,369,806, sin
+cambio** ✔. Personas totales en la base: 931 (391 de los clientes +
+540 nuevas).
+
+**Alias cargados** (error de dedo evidente en el directorio; entre
+paréntesis, lo que trae el directorio cuando no es obvio): Rafaela
+(14): Alvaro Alor Santos → Alvaro Alor; Guadalupe Ibañez → Ibañes
+Absalon; Guadalupe del Carmen → de Carmen Mendez Rodriguez; Jessica
+del Carmen → de Carmen Leon Patiño; Linares → Linarez Ramirez;
+Orriz → Mateo Ortiz; Lidia Toledo Toledo Cordova → Lidia Toledo
+Cordova (solo dirección: su teléfono es 111111111); Rdriguez →
+Rodriguez Ordaz; Magdelana → Magdalena Pantoja Ixtepan; Izquierdo →
+Torres Izquiero; Rafel → Rafael Perez Hernandez; Sancehz → Sanchez
+Villalobos; Candado → Ramirez Condado; Xachiel Arlette → Xachiel
+Torres Bernabe (solo dirección: teléfono 0000000000). Mayra (3):
+Esefania y Estefania Gonzalez Sanchez → Estefana Gonzalez Sanchez
+(el directorio la trae dos veces con esas dos grafías, mismo
+teléfono 922-177-8692 y misma dirección: es la misma persona);
+Idalia Yazadeth Romero Cruz → Romero de la Cruz; Karla Maria →
+Karla Mariana Antonio Gonzalez. Nathanael (6): Paol → Paola Sanchez
+Cruz; Castillo Torres → Castillo Tores (solo dirección: teléfono
+0000000000); Ramis → Ramos Mejia; Hernandez Fernandez → Hernandez
+Hernandez; Maria del Rosario → Maria de Rosario Jimenez Gomez;
+Antonio Martinez → Maria Veronica Antonio (segundo apellido de
+más). Jorge (6): Vasquez → Vazquez Leon; Cordova Hernandez →
+Cordova Fernandez; Jeanette → Janette Guillen Hernnadez; Pacheco →
+Pachec Mistega; Paredes → Perez Pareds; Tomasa Hernandez Hernandez
+→ Hernnadez (solo dirección: teléfono «-------»). Luis (15): Dali
+Zay → Dalizay Cruz Huervo; Espinoza → Espinosa Hernandez; Hernandes
+→ Garcia Hernandez; Ucanga → Uscanga Elvirez; Cortez → Morrugares
+Cortes; Dioniosio → Perez Dionisio; Grcia → Garcia Rodriguez;
+Emanuel → Enmanuel Martinez Lopez; Keila → Keyla Jimenez Francisco;
+Gomez Antonio → Gonzalez Antonio (solo dirección: teléfono
+00000000); de Rosario → del Rosario Moreno Muñoz; Danilo Danilo →
+Danilo Cruz Martinez (nombre repetido); Jacqueline → Jacquelin
+Pacheco Francisco; Vidañ → Vidaña Magaña; Zuleyma del Carmen →
+Zuleyma Morales Joaquin («del Carmen» insertado, la misma clase de
+error cargada en Rafaela). Virginia (5): Hernandez → Villanueva
+Hernnadez; Chiguil → Chiguel Bustamante; Salomon → Salomo Gomez
+Valencia; Rodriguez → Rodirguez Santos; Sobeida → Zobeyda Sanchez
+Lopez. Daniel (10): Hernandez → Hernnadez Alor; Lopez Mateo →
+Lopez Toledo (mismo teléfono 922-116-3729 que su registro de
+Cartera 1); Nallely → Nayeli Jarquin Jarquin; Bernardo Marcelo →
+Bernardo Alor Campos (segundo nombre de más); Solis → Ramirez
+Rolis; Josseline Milagro → Joseline Milagr Hipolito; Cazarez →
+Cazares Vazquez; Nohemi → Noemi Alor Oropeza; Organist → Alvizar
+Organista; Estefania → Estefana de la Cruz Perez.
+
+**Coincidencias dudosas NO cargadas** (ni al cliente ni como
+persona): «Ana Lilia Zeferino Jimenez» del directorio de Luis es la
+clienta de Jennifer, NO su «Ana Lilia Zeferino Martinez»;
+«Celinda Bautista Mendoza» (Luis) no es su «Celinda Bautista
+Lopez»; «Carlos Ricardo Fernandez Ledesma» (Jorge) no es su
+«Carlos Ricardo Sanchez Ledesma»; «Jose Alberto Meza Cruz» y «Luis
+Alberto Izquierdo Jimenez» (Virginia) no son sus Meza Torres /
+Izquierdo Martinez. Y «Guadalupe Trejo Rivera» en el directorio de
+Daniel es la clienta de Jorge (coincidencia exacta): se omitió en
+Daniel y se cargó en Jorge desde su propio directorio; la «Guadalupe
+Trejo Garcia» de Daniel quedó sin datos. En total, 17 registros de
+los directorios eran clientes activos de OTRA cartera con
+coincidencia exacta: se omitieron ahí y cada uno se cargó desde el
+directorio de su propia cartera.
+
+**Variantes omitidas (39):** registros que sin ser coincidencia
+exacta se parecen demasiado a un cliente activo (de la cartera o de
+otra) sin ser un error de dedo claro — apellidos en orden
+intercambiado, un nombre de pila distinto o un apellido completo
+distinto — no se cargan al cliente NI se registran como persona,
+para no duplicar a nadie. Casos con nombre: «Reyna Alvarado
+Hipólito» (directorio de Rafaela; apellidos invertidos de su
+clienta Reyna Hipolito Alvarado, que quedó sin datos); «Feliciana
+Vidal Martinez» y «Guadalupe de Jesus Candido» (Jorge; apellidos
+invertidos de sus clientas, que quedaron sin datos); «Manuel Pineda
+Trujillo» (Mayra; sin el segundo nombre «Alejandro» de su cliente,
+que quedó sin datos); «Eva Morrugares» y «Paula Morales Martinez»
+(Luis; variantes de sus propias clientas Eva Morrugares Dolores y
+Paula Morales, que quedaron sin datos); «Maria Candelaria Martinez
+Rodriguez» (Nathanael; parecida a la Martinez Gomez de Mayra);
+«Karen Esther Espinoza Hernandez» en el directorio de Jorge
+(variante de la clienta de Luis); y los duplicados entre
+directorios: una persona se registra una sola vez, en la primera
+cartera donde aparece (orden fijo: Rafaela, Mayra, Nathanael,
+Jorge, Luis, Virginia, Daniel) — así, «Leticia Alfonso Torres»
+quedó registrada en Nathanael aunque el directorio de Jorge también
+la trae.
+
+**Teléfonos claramente falsos:** 89 registros entre contactos y
+personas traen teléfono inválido (0000000, 111111111, 0000000000,
+«-------», 922-000000 y similares; Rafaela 21, Mayra 7, Nathanael
+14, Jorge 25, Luis 15, Virginia 3, Daniel 4): NO se cargan como
+teléfono (para que no aparezca un botón de WhatsApp falso) pero SÍ
+se carga la dirección. Por eso 22 de los 331 contactos quedaron
+solo con dirección.
+
+**Sin datos (19) y diferencias contra el cruce preliminar:** Rafaela
+1 (Reyna Hipolito Alvarado); Mayra 1 (Manuel Alejandro Pineda
+Trujillo); Nathanael 0 (sus 50 clientes quedaron completos); Jorge
+4 (Carlos Ricardo Sanchez Ledesma — su única candidata era la
+dudosa Fernandez Ledesma —, Guadalupe Candido de Jesus, Feliciana
+Martinez Vidal y Manuela Guillen Cruz); Luis 8 (Claudia Luria
+Lopez, Eva Morrugares Dolores, Judith Gonzalez Hernandez, Yessica
+Jimenez Cruz, Paula Morales, Ana Lilia Zeferino Martinez, Celinda
+Bautista Lopez y Manuela Guilen Cruz); Virginia 2 (Jose Alberto
+Meza Torres y Luis Alberto Izquierdo Martinez); Daniel 3 (Maria del
+Rosario Guzman Marmolejo — la del directorio es «Maria de los
+Angeles Guzman Marmolejo», otra persona, registrada como persona —,
+Reyna Cruz Hipolito y Guadalupe Trejo Garcia). El cruce preliminar
+contaba 6 sin datos en Luis y 3 en Jorge; la diferencia: Zuleyma
+Morales Joaquin SÍ se cargó (alias «del Carmen», arriba) y en cambio
+las clientas cuyos únicos candidatos eran dudosos o variantes
+(Zeferino Martinez, Bautista Lopez y Guilen Cruz en Luis; Sanchez
+Ledesma en Jorge) quedaron fuera por las reglas. **Manuela Guilen
+Cruz (Luis):** su único registro parecido en el directorio de Luis
+viene con la grafía de la clienta de Jorge («Guillen»), teléfono
+falso 922-000000 y sin dirección: no había nada aprovechable que
+cargarle a ninguna de las dos (la de Jorge tampoco recibió datos de
+ese registro).
+
+**Caso especial — Dora Simota (Rafaela):** no viene en el
+directorio de Cartera 2, pero sí en el de Cartera 1 como «Dora
+Simota Sanchez»: se cargó desde ahí por instrucción expresa
+(teléfono 922-157-6618, «Gaviotas 6, Villas del sol», Minatitlan).
+⚠️ **Ojo:** el directorio de Cartera 2 (el de la propia Rafaela) SÍ
+la trae, con la MISMA dirección pero OTRO teléfono: **922-141-4482**.
+Se cargó el de Cartera 1 por la instrucción; si el bueno es el de
+Cartera 2, se corrige en su ficha. (El registro de Cartera 2 quedó
+consumido por el caso especial, no se registró como persona.)
+
 ### Conciliación y mora verificadas (contra las cifras de Víctor)
 
 | Cartera | Clientes | Desembolsado | Saldo | Mora verificada |
