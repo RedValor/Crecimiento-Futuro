@@ -599,6 +599,14 @@ a.drow-link:active { background: #f6f9fc; }
 .sheet-monto input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 16px; background: var(--card); color: var(--text); min-width: 0; }
 .sheet-group { padding: 10px 4px; border-bottom: 1px solid var(--border); }
 .sheet-group-title { font-weight: 700; margin-right: 6px; }
+/* Fila de botones medianos de la hoja del cliente (Víctor, 2026-12-04):
+   «🧾 Recibo del pago del día» y «📄 Estado de cuenta» promovidos de
+   enlaces chicos a botones visibles con emoji, lado a lado bajo los
+   tres botones grandes de pago (.big, a todo el ancho): se ven sin
+   competir con ellos. Tinte vino suave de la paleta, texto vino oscuro. */
+.sheet-btnrow { display: flex; gap: 8px; padding: 10px 0 2px; }
+.btn.sheet-mid { flex: 1 1 0; text-align: center; padding: 10px 6px; font-size: .95rem; font-weight: 700; border-radius: 11px; background: var(--vino-tint); border-color: var(--vino-line); color: var(--vino-dark); }
+.btn.sheet-mid:hover { background: var(--vino-tint2); }
 .sheet-cancel { display: block; width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 12px; background: #fde8e8; color: #a02c22; font-weight: 800; font-size: 1rem; cursor: pointer; font-family: inherit; }
 .sheet-details { border-bottom: 1px solid var(--border); }
 .sheet-details summary { list-style: none; }

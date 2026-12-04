@@ -484,13 +484,20 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   const semaforo = nivelSem === 2
     ? `<span class="cc-badge critico">Crítico · ${fmtAtrasoPesos(atraso, c.cuota_cents)} de atraso</span>`
     : nivelSem === 1 ? `<span class="cc-badge atrasado">Atrasado · ${fmtAtrasoPesos(atraso, c.cuota_cents)} de atraso</span>` : '';
-  const reciboLinks = pagosHoy.map(p =>
-    `<a class="btn small" href="/pago/${p.id}/recibo">Recibo</a>${(p.saldo_antes_cents != null || !p.applied) && !s.cerrado ? ` <form method="post" action="/pago/${p.id}/eliminar" class="inline" onsubmit="return confirm('¿Quitar este pago? El saldo del cliente se regresa a como estaba.')">${csrfField(req)}<button class="btn small danger" type="submit">Quitar pago</button></form>` : ''}`
+  // El recibo del pago del día va promovido a botón mediano con emoji
+  // en la hoja (fila .sheet-btnrow, abajo): apunta al registro del día
+  // — el pago único fusionado; si una condonación intermedia dejó un
+  // segundo registro, al más reciente (pagosHoy viene por id ASC). Sin
+  // pago hoy no hay botón: no existe recibo que mandar, como siempre.
+  const pagoReciboDia = pagosHoy.length ? pagosHoy[pagosHoy.length - 1] : null;
+  // «Quitar pago» se queda en su grupo «Pago de hoy:», junto al pago al
+  // que corrige. En la tarjeta del condonado de hoy no se ofrece:
+  // quitar un pago de un crédito ya condonado desacomodaría el saldo
+  // que la condonación dejó en $0; tampoco en modo consulta ni con el
+  // día cerrado.
+  const quitarPagoHtml = (condonadaHoy || soloLectura) ? '' : pagosHoy.map(p =>
+    (p.saldo_antes_cents != null || !p.applied) && !s.cerrado ? `<form method="post" action="/pago/${p.id}/eliminar" class="inline" onsubmit="return confirm('¿Quitar este pago? El saldo del cliente se regresa a como estaba.')">${csrfField(req)}<button class="btn small danger" type="submit">Quitar pago</button></form>` : ''
   ).join(' ');
-  // En la tarjeta del condonado de hoy, los recibos se quedan solo de
-  // consulta: quitar un pago de un crédito ya condonado desacomodaría el
-  // saldo que la condonación dejó en $0.
-  const reciboLinksVista = pagosHoy.map(p => `<a class="btn small" href="/pago/${p.id}/recibo">Recibo</a>`).join(' ');
   let statusBar = '';
   if (pagosHoy.length) statusBar = `<div class="cc-status pagado">✓ Pago: ${fmtMoney(totalPagadoHoy)}</div>`;
   else if (pagadoConAdelanto) statusBar = `<div class="cc-status adelanto">🟠 Pagado con adelanto</div>`;
@@ -681,10 +688,13 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         ${marca ? `<form method="post" action="/cliente/${c.id}/quitar-nopago">${csrfField(req)}<button class="btn big danger" type="submit">Quitar marca</button></form>`
           : tocaHoy ? `<form method="post" action="/cliente/${c.id}/nopago">${csrfField(req)}<input type="hidden" name="reason" value="sin_pago"><button class="btn big nopago" type="submit">No dio pago</button></form>` : ''}
         ${!tocaHoy && !marca ? `<p class="muted">Hoy no le toca pagar (${esc(marcaDiasPago(c))}). Si paga hoy, se registra como pago normal en la caja de hoy y cubre su próximo pago; por eso aquí no van «No dio pago» ni «Adelanto»: hoy no debe pago.</p>` : ''}`}
-        ${reciboLinks ? `<div class="sheet-group"><span class="sheet-group-title">Pago de hoy:</span> ${condonadaHoy || soloLectura ? reciboLinksVista : reciboLinks}</div>` : ''}
+        <div class="sheet-btnrow">
+          ${pagoReciboDia ? `<a class="btn sheet-mid" href="/pago/${pagoReciboDia.id}/recibo">🧾 Recibo del pago del día</a>` : ''}
+          <a class="btn sheet-mid" href="/cliente/${c.id}/estado">📄 Estado de cuenta</a>
+        </div>
+        ${quitarPagoHtml ? `<div class="sheet-group"><span class="sheet-group-title">Pago de hoy:</span> ${quitarPagoHtml}</div>` : ''}
         ${adelantoSheetHtml}
         ${condSheetHtml}
-        <a class="sheet-opt" href="/cliente/${c.id}/estado">Estado de cuenta</a>
         ${req.user.role !== 'coordinador' ? `<a class="sheet-opt" href="/cliente/${c.id}/editar">Editar</a>` : ''}
         ${c.phone ? `<a class="sheet-opt" target="_blank" rel="noopener" href="${waMensajePagoLink(c)}">Enviar mensaje por WhatsApp</a>` : ''}
         <button type="button" class="sheet-opt-btn abrir-mas">⋮ Más opciones</button>

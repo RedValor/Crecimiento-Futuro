@@ -660,6 +660,43 @@ registrar»—, cero renglones de desembolso/teléfono/crédito, y los
 botones de WhatsApp coinciden con los clientes con teléfono (36/59/58).
 SW a **v9**.
 
+## Hoja del cliente: botones medianos de Recibo y Estado de cuenta (2026-12-04)
+
+Pedido de Víctor (con capturas de otro sistema como referencia, donde
+«Recibo de pago» y «Estado de cuenta» son opciones de primer nivel):
+en la hoja del cliente, ambos accesos quedan **promovidos a botones
+visibles con emoji**, en una fila de dos botones medianos
+(`.sheet-btnrow` / `.btn.sheet-mid` en `public/style.css`, tinte vino
+suave) bajo los tres botones grandes de pago («Registrar pago» verde,
+«Adelanto» naranja, «No dio pago» rojo): se ven sin competir con
+ellos. Solo cambia la presentación; ninguna función de fondo se tocó:
+
+- **«🧾 Recibo del pago del día»** → la página de recibo de siempre
+  (`/pago/:id/recibo`, con su PDF y sus envíos por WhatsApp). Apunta
+  al registro del día del cliente (el pago único fusionado; si una
+  condonación intermedia dejó un segundo registro, al más reciente).
+  Solo aparece **si el cliente tiene pago registrado hoy**: sin pago
+  no hay recibo que mandar, como siempre. El botón chico «Recibo» que
+  vivía en el grupo «Pago de hoy:» salió de ahí (sin duplicar); el
+  grupo se queda con «Quitar pago», que es la corrección de ese pago.
+- **«📄 Estado de cuenta»** → el estado de cuenta de siempre
+  (`/cliente/:id/estado`). Reemplaza al enlace de texto plano
+  (`sheet-opt`) que ocupaba ese lugar en la hoja.
+- La fila se ve también en modo consulta (caja cerrada y
+  coordinador): consultar recibos y estados es justo lo que ese modo
+  permite. En «⋮ Más opciones» no vivía ninguno de los dos (ahí siguen
+  Información de la venta, WhatsApp y Condonar), así que ahí no se
+  movió nada.
+
+Probado en local con base fresca conciliada ($1,369,806), 22
+comprobaciones HTTP: sin caja y con caja, cada hoja trae su botón de
+Estado (Jennifer 41/41, Luis 68/68, Rafaela 63/63); antes de pagar,
+cero botones de Recibo; tras registrar un pago por el flujo normal,
+la hoja de ese cliente trae exactamente un «🧾 Recibo del pago del
+día» apuntando al recibo recién creado (que se abre con su contenido
+y envíos de siempre), «Quitar pago» sigue en su grupo, y la asesora
+ve ambos botones en la hoja del que pagó. SW a **v10**.
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es
