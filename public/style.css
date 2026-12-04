@@ -241,11 +241,14 @@ details.card summary { cursor: pointer; }
 .cc-progress-txt { margin: 0 0 4px; font-size: .93rem; color: var(--muted); }
 .cc-progress-txt b { color: var(--text); }
 .cc-status { margin-top: 12px; text-align: center; font-weight: 700; padding: 11px 10px; border-radius: 9px; font-size: 1rem; }
-.cc-status.pagado { background: var(--ok-tint); color: var(--ok-dark); }
+.cc-status.pagado { background: var(--ok-tint); color: var(--ok-dark); box-shadow: 0 0 14px rgba(23, 114, 69, .45), 0 0 36px rgba(23, 114, 69, .22); }
 /* «Venta saldada» (2026-12-03): el cliente liquidó hoy y su tarjeta se
    queda visible hasta el corte; sello en el mismo pastel verde suave
-   de «pagado», acorde a la paleta clara. */
-.cc-status.saldada { background: var(--ok-tint); color: var(--ok-dark); }
+   de «pagado», acorde a la paleta clara. Ambos sellos de pago llevan
+   el halo luminoso verde (la «luz ambiental» del pago, un paso más
+   fuerte a pedido de Víctor el 2026-12-03): resplandor suave pero
+   notorio alrededor del indicador, sin volverlo bloque sólido. */
+.cc-status.saldada { background: var(--ok-tint); color: var(--ok-dark); box-shadow: 0 0 14px rgba(23, 114, 69, .45), 0 0 36px rgba(23, 114, 69, .22); }
 .cc-status.nopago { background: #fbe9e7; color: var(--bad); }
 .cc-status.desembolso { background: var(--gray-tint); color: var(--slate); }
 .cc-status.pendiente { background: #fff4d6; color: #7a5b00; border: 1px dashed #d9a400; }
@@ -258,6 +261,17 @@ details.card summary { cursor: pointer; }
 .btn.adelanto:hover { background: #d97a00; }
 .btn.nopago { background: var(--bad); color: #fff; border-color: var(--bad); }
 .btn.nopago:hover { background: #8f1d17; border-color: #8f1d17; }
+/* Botones de pago en VERDE (Víctor, 2026-12-03, segundo pase visual):
+   en la hoja del cliente, «Registrar pago» va verde — es el botón
+   principal de la cobranza — y por consistencia también «Guardar
+   pago» y «Cuota completa / Pagar todo el saldo» del formulario de
+   pago. Los tres botones grandes de la hoja quedan: verde (pago),
+   naranja «Adelanto» (.btn.adelanto, sin cambio) y rojo «No dio pago»
+   (.btn.nopago, sin cambio), todos .big con texto blanco. El resto de
+   botones primarios de la app conserva el vino suave. */
+.btn.primary.abrir-pago,
+.btn.primary.pago-guardar,
+.pay-form .btn.primary { background: var(--ok); border-color: var(--ok); color: #fff; }
 .sheet-view-opciones form > .btn.big { margin-top: 4px; }
 .adelanto-titulo { color: #c56f00; }
 .dband.adel { background: #fdf0e0; color: #a35b00; }
@@ -393,9 +407,13 @@ details.card summary { cursor: pointer; }
    tamaños ni provoca desborde horizontal. En el pase de paleta suave
    del mismo 2026-12-03 los alfas del halo bajaron ~1/3 (borde ~.55,
    capa principal ~.42, capa exterior ~.20): la luz se sigue viendo,
-   pero ya no compite con el resto de la pantalla. */
+   pero ya no compite con el resto de la pantalla. En el segundo pase
+   del mismo día, Víctor pidió la luz del PAGO un poco más fuerte:
+   solo el halo verde de «Pagaron» subió un paso (borde .68, capas
+   .52/.28) y el sello «✓ Pago» de la tarjeta ganó su propio halo
+   (ver .cc-status.pagado); las demás categorías quedan como están. */
 .client-card { transition: box-shadow .25s ease, border-color .25s ease; }
-#lista-clientes.glow-pagado .client-card { border-color: rgba(17, 156, 84, .55); box-shadow: 0 0 18px rgba(17, 156, 84, .42), 0 0 50px rgba(17, 156, 84, .20), 0 1px 3px rgba(13, 43, 82, .06); }
+#lista-clientes.glow-pagado .client-card { border-color: rgba(17, 156, 84, .68); box-shadow: 0 0 18px rgba(17, 156, 84, .52), 0 0 50px rgba(17, 156, 84, .28), 0 1px 3px rgba(13, 43, 82, .06); }
 #lista-clientes.glow-nopago .client-card { border-color: rgba(214, 40, 32, .55); box-shadow: 0 0 18px rgba(214, 40, 32, .40), 0 0 50px rgba(214, 40, 32, .19), 0 1px 3px rgba(13, 43, 82, .06); }
 #lista-clientes.glow-cond .client-card { border-color: rgba(24, 152, 172, .55); box-shadow: 0 0 18px rgba(24, 152, 172, .42), 0 0 50px rgba(24, 152, 172, .20), 0 1px 3px rgba(13, 43, 82, .06); }
 #lista-clientes.glow-adelanto .client-card { border-color: rgba(243, 128, 20, .58); box-shadow: 0 0 18px rgba(243, 128, 20, .44), 0 0 50px rgba(243, 128, 20, .22), 0 1px 3px rgba(13, 43, 82, .06); }
