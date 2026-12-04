@@ -1503,3 +1503,14 @@ asesora con permiso negado = 0 llamadas incluso en la vista de pago;
 asesora con permiso sin resolver = 0 navegando, exactamente 1 en la
 primera vista de pago y ninguna más en la segunda vista de la misma
 sesión.
+- **Publicación**: commit `685de4b55f7a79bad04a86a11407ad8fd126632f`
+  (51 archivos, sobre `9b8a923`). Verificado EN VIVO tras el
+  redespliegue: `sw.js` sirve **v14**, el `app.js` servido trae el
+  nuevo control de permiso y ya no trae la llamada al cargar; con la
+  cuenta real de **Antonio (coordinador)**, navegando Carteras,
+  Resumen de carteras, Mora de la semana, Bitácora, las Ventas de una
+  cartera y la hoja de un cliente = **0 llamadas a
+  geolocalización** (la página ya trae `data-rol="coordinador"`); con
+  la cuenta de la asesora Jennifer, navegando = también 0. La prueba
+  del pago con GPS se hizo en local para no registrar pagos de prueba
+  en producción.
