@@ -446,6 +446,28 @@ no cambia estructura, textos ni comportamiento.
   (Jennifer cobró $12,005 en 36 pagos y Denisse salió de la mora, como
   quedó asentado en la sección anterior); en la base local fresca la
   misma regla reproduce **1.4% / $1,785** exactos.
+- **Segundo pase del mismo día (botones de la hoja y luz del pago):**
+  a partir de su foto de la hoja del cliente en PC, Víctor pidió dos
+  cosas. (1) **«Registrar pago» en VERDE**: la hoja del cliente queda
+  con sus tres botones grandes en verde (pago) / naranja «Adelanto» /
+  rojo «No dio pago», y por consistencia también van verdes «Guardar
+  pago» y «Cuota completa / Pagar todo el saldo» del formulario de
+  pago (regla CSS sobre `.btn.primary.abrir-pago`,
+  `.btn.primary.pago-guardar` y `.pay-form .btn.primary` con
+  `background: var(--ok)`; el primario del resto de la app sigue en
+  vino suave). (2) **La luz del pago un poco más fuerte**: el sello
+  «✓ Pago: $X» de la tarjeta (y el de «Venta saldada») ganó su propio
+  halo luminoso verde (`box-shadow 0 0 14px rgba(23,114,69,.45),
+  0 0 36px rgba(23,114,69,.22)`) y el halo de tarjeta del filtro
+  «Pagaron» subió un paso (borde .68, capas .52/.28). En el Corte y el
+  Resumen el pago no usa ese sello (es monto en texto verde), así que
+  ahí no aplica. SW a **v5**. Probado en local (base fresca: botones
+  presentes en las 41 hojas con la caja abierta y sello de pago con
+  halo tras registrar) y **verificado en vivo** (commit `bb8fb92`):
+  `/style.css` sirve la regla verde y el halo, Ventas de Jennifer
+  renderiza 41 tarjetas con 37 botones «Registrar pago» y 32 sellos
+  «✓ Pago» (su caja sigue abierta en producción) y la mora en 0.5%
+  ($610), sin regresiones.
 
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
