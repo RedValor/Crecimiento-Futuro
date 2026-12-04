@@ -43,27 +43,35 @@
    laterales (bug del video de Víctor, 2026-12-01). Se usa «clip» y no
    «hidden» para no romper el encabezado pegajoso (position: sticky). */
 html, body { overflow-x: clip; max-width: 100%; }
+/* Letras un paso más chicas en toda la app (Víctor, 2026-12-03: «que
+   las letras sean un poco más chicas, para que no se vea tan grande»):
+   la base baja de 16px a 15px y, como casi todos los tamaños van en
+   rem, TODO el texto se reduce en la misma proporción (~6%), sin
+   rediseño. Los campos de captura (input/select) se quedan en 16px
+   fijos en sus reglas: por debajo de eso, el iPhone hace zoom solo al
+   tocarlos. */
+html { font-size: 15px; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
 a { color: #8c3547; }
 .container { max-width: 880px; margin: 0 auto; padding: 16px 14px 48px; }
-h1 { font-size: 1.45rem; margin: 10px 0 6px; color: var(--navy); }
-h2 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--navy); }
+h1 { font-size: 1.32rem; margin: 10px 0 6px; color: var(--navy); }
+h2 { font-size: 1.08rem; margin: 18px 0 8px; color: var(--navy); }
 h3 { font-size: 1.02rem; margin: 12px 0 6px; }
 .muted { color: var(--muted); font-size: .92rem; }
 .center { text-align: center; }
 
 /* Barra superior: banda clara con el texto en azul marino de marca
    (antes degradado vino sólido; paleta suave 2026-12-03). */
-.topbar { background: linear-gradient(135deg, #fdf3f4, #f1f3f6); color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; position: sticky; top: 0; z-index: 10; box-shadow: 0 1px 8px rgba(38, 49, 63, .08); border-bottom: 1px solid var(--border); }
-.brand { display: flex; align-items: center; gap: 8px; color: var(--vino); text-decoration: none; font-weight: 700; font-size: 1.1rem; }
-.brand-logo { height: 34px; width: auto; background: #fff; border-radius: 4px; padding: 2px; }
+.topbar { background: linear-gradient(135deg, #fdf3f4, #f1f3f6); color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; position: sticky; top: 0; z-index: 10; box-shadow: 0 1px 8px rgba(38, 49, 63, .08); border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--vino); text-decoration: none; font-weight: 700; font-size: 1.05rem; }
+.brand-logo { height: 30px; width: auto; background: #fff; border-radius: 4px; padding: 2px; }
 /* Botones superiores: píldoras con ícono sobre el azul marino. En el celular
    forman una fila que se desliza de lado en vez de amontonarse en dos
    renglones de texto. */
 .topnav { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; margin-left: auto; overflow-x: auto; max-width: 100%; padding: 2px 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .topnav::-webkit-scrollbar { display: none; }
 .topnav form.inline { display: contents; }
-.topnav .nav-pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; background: #fff; border: 1px solid var(--border); color: var(--text); font-weight: 600; font-size: .92rem; font-family: inherit; white-space: nowrap; text-decoration: none; cursor: pointer; transition: transform .08s ease, background .15s ease; }
+.topnav .nav-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: #fff; border: 1px solid var(--border); color: var(--text); font-weight: 600; font-size: .9rem; font-family: inherit; white-space: nowrap; text-decoration: none; cursor: pointer; transition: transform .08s ease, background .15s ease; }
 .topnav .nav-pill:active { transform: scale(.96); background: var(--gray-tint); }
 .topnav .nav-pill.activa { background: var(--vino-tint2); color: var(--vino); border-color: var(--vino-line); font-weight: 700; }
 .topnav .nav-pill.salir { background: var(--bad-tint); color: var(--bad); border-color: #efc3c0; }
@@ -76,7 +84,7 @@ h3 { font-size: 1.02rem; margin: 12px 0 6px; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin: 12px 0; box-shadow: 0 1px 3px rgba(13,43,82,.06); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .portfolio-card { text-decoration: none; color: var(--text); display: block; }
-.big-num { font-size: 1.7rem; font-weight: 800; color: var(--navy); }
+.big-num { font-size: 1.5rem; font-weight: 800; color: var(--navy); }
 .stats-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 .stat span { display: block; color: var(--muted); font-size: .85rem; }
 .stat b { font-size: 1.25rem; color: var(--navy); }
@@ -100,7 +108,7 @@ h3 { font-size: 1.02rem; margin: 12px 0 6px; }
 
 /* Formularios */
 label { display: block; margin: 10px 0; font-size: .95rem; }
-input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; margin-top: 4px; background: #fff; color: var(--text); }
+input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; margin-top: 4px; background: #fff; color: var(--text); }
 input[type="checkbox"] { width: auto; margin-right: 6px; }
 .checks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0; }
 .check { display: inline-flex; align-items: center; margin: 4px 0; }
@@ -146,7 +154,7 @@ input[type="checkbox"] { width: auto; margin-right: 6px; }
 .day-progress { border: 1.5px solid var(--gray-line); }
 .dp-top { display: flex; align-items: baseline; justify-content: space-between; }
 .dp-label { font-weight: 700; color: var(--text); font-size: 1.05rem; }
-.dp-pct { font-size: 1.9rem; font-weight: 800; color: var(--vino); line-height: 1; }
+.dp-pct { font-size: 1.65rem; font-weight: 800; color: var(--vino); line-height: 1; }
 .motivador { font-weight: 600; color: var(--vino); margin: 6px 0 2px; min-height: 1.2em; }
 .dp-linea { margin: 8px 0 0; color: var(--muted); font-size: .95rem; }
 .dp-linea b { color: var(--text); }
@@ -201,37 +209,50 @@ a.portfolio-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb
 details.card summary { cursor: pointer; }
 @media (max-width: 520px) {
   .pay-form input { min-width: 110px; }
-  .big-num { font-size: 1.45rem; }
+  .big-num { font-size: 1.32rem; }
 }
 
 /* ===== Lista de clientes en tarjetas (diseño tipo referencia, azul marino y blanco) ===== */
-.sticky-tools { position: sticky; top: var(--topbar-h, 57px); background: var(--bg); z-index: 6; padding: 10px 0 8px; margin: 4px 0 2px; }
-/* En el celular el encabezado lleva la fila de botones píldora: es más alto. */
-@media (max-width: 720px) { .sticky-tools { top: 104px; } }
-.cc-search input { width: 100%; padding: 11px 14px; border-radius: 999px; border: 1px solid var(--border); font-size: 1rem; background: #fff; margin-top: 0; box-shadow: 0 1px 3px rgba(13,43,82,.06); }
-.chips-row { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.sticky-tools { position: sticky; top: var(--topbar-h, 57px); background: var(--bg); z-index: 6; padding: 8px 0 6px; margin: 4px 0 2px; }
+/* En el celular el encabezado lleva la fila de botones píldora: es más
+   alto (93px medidos tras el apretón tipográfico de 2026-12-03; antes
+   eran 104px con la barra más alta). */
+@media (max-width: 720px) { .sticky-tools { top: 93px; } }
+.cc-search input { width: 100%; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--border); font-size: 16px; background: #fff; margin-top: 0; box-shadow: 0 1px 3px rgba(13,43,82,.06); }
+.chips-row { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .chips-row::-webkit-scrollbar { display: none; }
-.fchip { flex: 0 0 auto; border: 1.5px solid var(--border); background: #fff; color: var(--muted); border-radius: 999px; padding: 7px 14px; font-size: .92rem; font-weight: 600; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.fchip { flex: 0 0 auto; border: 1.5px solid var(--border); background: #fff; color: var(--muted); border-radius: 999px; padding: 6px 12px; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background .2s ease, color .2s ease; }
 .fchip b { font-weight: 800; }
 .fchip.active { background: var(--vino-tint2); border-color: var(--vino-line); color: var(--vino); }
 
-.client-card.cc { padding: 16px; border-left: 4px solid var(--vino-line); }
-.cc-head { display: flex; gap: 12px; align-items: flex-start; }
-.cc-main { flex: 1; min-width: 0; }
-.cc-name { font-size: 1.18rem; font-weight: 800; color: var(--text); line-height: 1.25; }
-.cc-addr { color: var(--muted); font-size: .93rem; margin-top: 3px; display: flex; align-items: center; gap: 4px; }
+/* Tarjeta de Ventas COMPACTA (Víctor, 2026-12-03): que en la pantalla
+   del celular se vean al menos DOS créditos completos a la vez. Se
+   aprieta el aire vertical (rellenos, márgenes, avatar y renglones) y
+   la letra baja un paso junto con el resto de la app, SIN quitar
+   ningún dato: nombre, dirección, desembolso/teléfono, crédito,
+   insignias de día/«Hoy»/semáforo, pago, saldo, total, progreso y el
+   sello del día siguen todos en la tarjeta. */
+.client-card.cc { padding: 8px 12px; margin: 6px 0; border-left: 4px solid var(--vino-line); }
+/* Cabecera en dos pisos: la fila del nombre (con avatar y WhatsApp) y
+   debajo los datos a ANCHO COMPLETO. Antes los datos compartían
+   columna con el avatar y el botón, quedaban en ~230px y todo se iba
+   a dos renglones; a ancho completo casi todo cabe en un renglón y la
+   tarjeta baja lo suficiente para que se vean dos completas. */
+.cc-toprow { display: flex; gap: 10px; align-items: flex-start; }
+.cc-name { flex: 1; min-width: 0; font-size: 1.05rem; font-weight: 800; color: var(--text); line-height: 1.2; }
+.cc-addr { color: var(--muted); font-size: .85rem; margin-top: 2px; display: flex; align-items: center; gap: 4px; line-height: 1.25; }
 .cc-addr .pin { color: #b26a77; flex-shrink: 0; }
-.cc-fecha { color: var(--muted); font-size: .88rem; margin-top: 2px; }
-.cc-badge { display: inline-block; margin-top: 6px; background: var(--gray-tint); color: var(--slate); font-size: .8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
-.cc-avatar { width: 62px; height: 62px; border-radius: 14px; background: var(--gray-tint2); color: var(--slate); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 800; letter-spacing: .5px; flex-shrink: 0; }
+.cc-fecha { color: var(--muted); font-size: .8rem; margin-top: 1px; line-height: 1.25; }
+.cc-badge { display: inline-block; margin-top: 3px; background: var(--gray-tint); color: var(--slate); font-size: .73rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+.cc-avatar { width: 40px; height: 40px; border-radius: 11px; background: var(--gray-tint2); color: var(--slate); display: flex; align-items: center; justify-content: center; font-size: .95rem; font-weight: 800; letter-spacing: .5px; flex-shrink: 0; }
 .cc-avatar.foto { padding: 0; overflow: hidden; background: #dbe4f0; }
 .cc-avatar.foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Acceso directo a WhatsApp en la tarjeta de Ventas (solo si el cliente
    tiene teléfono): botón chico y discreto en verde suave; es un enlace,
    así que el toque no abre la hoja del cliente (el clic de la tarjeta
    ignora los enlaces) y abre el chat con el mensaje de recordatorio. */
-.cc-wa { width: 40px; height: 40px; border-radius: 50%; background: #e2f5e9; color: #1da851; display: flex; align-items: center; justify-content: center; flex-shrink: 0; text-decoration: none; box-shadow: 0 1px 3px rgba(13,43,82,.08); }
-.cc-wa svg { width: 22px; height: 22px; fill: currentColor; display: block; }
+.cc-wa { width: 34px; height: 34px; border-radius: 50%; background: #e2f5e9; color: #1da851; display: flex; align-items: center; justify-content: center; flex-shrink: 0; text-decoration: none; box-shadow: 0 1px 3px rgba(13,43,82,.08); }
+.cc-wa svg { width: 19px; height: 19px; fill: currentColor; display: block; }
 .cc-wa:active { transform: scale(.93); background: #cdeed9; }
 .dir-foto { width: 40px; height: 40px; border-radius: 9px; object-fit: cover; vertical-align: middle; margin-right: 6px; }
 .foto-flex { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
@@ -239,15 +260,18 @@ details.card summary { cursor: pointer; }
 .foto-actual.foto-vacia { background: var(--gray-tint2); color: var(--slate); display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; }
 .foto-acciones { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .foto-preview { max-width: 110px; border-radius: 12px; display: block; margin: 8px 0; }
-.cc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.cc-label { font-size: .78rem; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
-.cc-amount { font-size: 1.4rem; font-weight: 800; margin: 2px 0; color: var(--text); }
+.cc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; }
+/* Etiqueta y monto en el MISMO renglón (antes la etiqueta iba arriba
+   y comía un renglón entero por columna). */
+.cc-line { display: flex; align-items: baseline; gap: 7px; }
+.cc-label { font-size: .7rem; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.cc-amount { font-size: 1.22rem; font-weight: 800; color: var(--text); line-height: 1.15; }
 .cc-amount.navy { color: var(--navy); }
-.cc-sub { color: var(--muted); font-size: .88rem; }
-.cc-progress { height: 9px; margin: 12px 0 6px; }
-.cc-progress-txt { margin: 0 0 4px; font-size: .93rem; color: var(--muted); }
+.cc-sub { color: var(--muted); font-size: .82rem; line-height: 1.3; margin-top: 1px; }
+.cc-progress { height: 7px; margin: 5px 0 2px; }
+.cc-progress-txt { margin: 0; font-size: .85rem; color: var(--muted); line-height: 1.25; }
 .cc-progress-txt b { color: var(--text); }
-.cc-status { margin-top: 12px; text-align: center; font-weight: 700; padding: 11px 10px; border-radius: 9px; font-size: 1rem; }
+.cc-status { margin-top: 8px; text-align: center; font-weight: 700; padding: 8px 10px; border-radius: 9px; font-size: .92rem; }
 .cc-status.pagado { background: var(--ok-tint); color: var(--ok-dark); box-shadow: 0 0 14px rgba(23, 114, 69, .45), 0 0 36px rgba(23, 114, 69, .22); }
 /* «Venta saldada» (2026-12-03): el cliente liquidó hoy y su tarjeta se
    queda visible hasta el corte; sello en el mismo pastel verde suave
@@ -260,9 +284,9 @@ details.card summary { cursor: pointer; }
 .cc-status.desembolso { background: var(--gray-tint); color: var(--slate); }
 .cc-status.pendiente { background: #fff4d6; color: #7a5b00; border: 1px dashed #d9a400; }
 .cc-status.condonada { background: var(--teal-tint); color: var(--teal-dark); }
-.cc-leyenda { margin: 8px 0 0; text-align: center; font-size: .85rem; color: var(--muted); }
-.cc-cond-nota { margin-top: 8px; text-align: center; font-size: .88rem; font-weight: 600; color: #2a7f8f; }
-.cc-adelanto-nota { margin-top: 8px; text-align: center; font-size: .88rem; font-weight: 600; color: #c56f00; }
+.cc-leyenda { margin: 5px 0 0; text-align: center; font-size: .8rem; color: var(--muted); }
+.cc-cond-nota { margin-top: 5px; text-align: center; font-size: .82rem; font-weight: 600; color: #2a7f8f; }
+.cc-adelanto-nota { margin-top: 5px; text-align: center; font-size: .82rem; font-weight: 600; color: #c56f00; }
 .cc-status.adelanto { background: var(--warn-tint); color: var(--warn-dark); }
 .btn.adelanto { background: #e8862e; color: #fff; border-color: #d97a00; }
 .btn.adelanto:hover { background: #d97a00; }
@@ -292,7 +316,7 @@ details.card summary { cursor: pointer; }
 .sheet-metodo input { accent-color: var(--vino); }
 /* Campo de descripción opcional del pago en la hoja del cliente. */
 .sheet-desc { margin-top: 8px; }
-.sheet-desc input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border, #ccd4dd); border-radius: 10px; font-size: 1rem; background: var(--card, #fff); color: var(--text, #111); }
+.sheet-desc input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border, #ccd4dd); border-radius: 10px; font-size: 16px; background: var(--card, #fff); color: var(--text, #111); }
 /* Nota con la descripción del pago en las listas del Corte y el Resumen. */
 .pago-desc { font-size: .88rem; color: var(--muted, #5a6572); margin-top: 2px; }
 /* Tira de desglose por forma de pago en el tablero de la cartera. */
@@ -304,8 +328,8 @@ details.card summary { cursor: pointer; }
 .venta-tag { color: var(--vino); font-weight: 700; letter-spacing: .06em; font-size: .82rem; }
 .venta-saldo-label { color: var(--muted, #5a6572); font-weight: 700; letter-spacing: .06em; font-size: .82rem; }
 .venta-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-top: 4px; }
-.venta-nombre { font-size: 1.45rem; font-weight: 800; line-height: 1.15; }
-.venta-saldo { font-size: 1.45rem; font-weight: 800; white-space: nowrap; }
+.venta-nombre { font-size: 1.3rem; font-weight: 800; line-height: 1.15; }
+.venta-saldo { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
 .venta-progress { margin: 14px 0 16px; height: 10px; }
 .progress .fill.verde { background: var(--ok); }
 .venta-boxes { display: flex; gap: 12px; }
@@ -437,9 +461,21 @@ details.card summary { cursor: pointer; }
 .mov-monto.egreso { color: var(--bad); }
 .mov-saldo { color: var(--muted, #5a6b7f); font-size: .85rem; white-space: nowrap; padding-top: 3px; }
 @media (max-width: 520px) {
-  .cc-avatar { width: 54px; height: 54px; font-size: 1.15rem; }
-  .cc-amount { font-size: 1.22rem; }
-  .cc-name { font-size: 1.08rem; }
+  .cc-avatar { width: 38px; height: 38px; font-size: .9rem; }
+  .cc-amount { font-size: 1.15rem; }
+  .cc-name { font-size: 1rem; }
+}
+/* Celulares angostos (≤380px): en las columnas PAGO/SALDO la etiqueta
+   y el monto ya no caben en un renglón y se envolvían, inflando la
+   tarjeta; ahí la etiqueta va sobre el monto, apretada, y el sub baja
+   un paso para que «Total del crédito» no se parta. */
+@media (max-width: 380px) {
+  .container { padding-left: 10px; padding-right: 10px; }
+  .client-card.cc { padding-left: 10px; padding-right: 10px; }
+  .cc-line { flex-direction: column; align-items: flex-start; gap: 0; }
+  .cc-label { font-size: .68rem; line-height: 1.15; }
+  .cc-amount { font-size: 1.12rem; }
+  .cc-sub { font-size: .78rem; }
 }
 
 /* ---------- Menú lateral (drawer) ---------- */
@@ -461,7 +497,7 @@ body.drawer-open { position: fixed; left: 0; right: 0; width: 100%; overflow: hi
 .drawer-close { background: #fff; color: var(--navy); border: 1px solid var(--border); border-radius: 8px; width: 34px; height: 34px; font-size: 1rem; cursor: pointer; flex-shrink: 0; }
 .drawer-sec { padding: 14px; border-bottom: 1px solid var(--border, #e3e9f2); }
 .drawer-label { display: block; font-size: .74rem; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
-.drawer-label select { display: block; width: 100%; margin-top: 6px; padding: 9px 10px; font-size: 1rem; font-weight: 700; color: var(--text); border: 1px solid var(--border, #ccd6e4); border-radius: 9px; background: #f4f7fb; }
+.drawer-label select { display: block; width: 100%; margin-top: 6px; padding: 9px 10px; font-size: 16px; font-weight: 700; color: var(--text); border: 1px solid var(--border, #ccd6e4); border-radius: 9px; background: #f4f7fb; }
 .drawer-rows { margin-top: 12px; }
 .drow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 2px; border-bottom: 1px solid #eef2f7; font-size: .95rem; }
 .drow span { color: var(--muted); }
@@ -546,7 +582,7 @@ a.drow-link:active { background: #f6f9fc; }
 
 /* ---------- Tarjeta limpia y hoja de opciones al tocar el cliente ---------- */
 .client-card.cc { cursor: pointer; }
-.cc-tap { text-align: center; color: var(--muted); font-size: 0.78rem; padding: 6px 0 2px; }
+.cc-tap { text-align: center; color: #a7b2bf; font-size: .7rem; padding: 2px 0 0; }
 .sheet-overlay { position: fixed; inset: 0; background: rgba(13, 43, 82, .45); z-index: 68; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 69; background: var(--card); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(13, 43, 82, .25); padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); max-height: 86vh; overflow-y: auto; overflow-x: hidden; width: 100%; max-width: 100vw; animation: sheet-up .18s ease-out; }
 @keyframes sheet-up { from { transform: translateY(24px); opacity: .4; } to { transform: none; opacity: 1; } }
@@ -560,7 +596,7 @@ a.drow-link:active { background: #f6f9fc; }
 .sheet-pay { padding: 8px 0 4px; border-bottom: 1px solid var(--border); }
 .sheet-pay > .btn { width: 100%; padding: 12px; font-size: 1rem; }
 .sheet-monto { display: flex; gap: 8px; margin-top: 8px; }
-.sheet-monto input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 1rem; background: var(--card); color: var(--text); min-width: 0; }
+.sheet-monto input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 16px; background: var(--card); color: var(--text); min-width: 0; }
 .sheet-group { padding: 10px 4px; border-bottom: 1px solid var(--border); }
 .sheet-group-title { font-weight: 700; margin-right: 6px; }
 .sheet-cancel { display: block; width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 12px; background: #fde8e8; color: #a02c22; font-weight: 800; font-size: 1rem; cursor: pointer; font-family: inherit; }
@@ -653,7 +689,7 @@ details.card summary { cursor: pointer; }
 .step-btn.mas { background: var(--vino-soft); }
 .step-btn:active { transform: scale(.95); }
 .step-centro { text-align: center; min-width: 74px; }
-.step-n { font-size: 1.9rem; font-weight: 800; line-height: 1; }
+.step-n { font-size: 1.65rem; font-weight: 800; line-height: 1; }
 .step-u { color: var(--muted); font-size: .8rem; letter-spacing: .06em; margin-top: 3px; }
 .step-total { text-align: center; margin-top: 10px; color: var(--muted); font-size: .95rem; }
 .step-total b, .step-total { font-variant-numeric: tabular-nums; }
@@ -675,7 +711,7 @@ details.card summary { cursor: pointer; }
 .mov-estado { color: var(--muted); font-size: .85rem; text-align: right; }
 .mov-div { border-top: 1px solid var(--border); margin: 14px 0; }
 .mov-balance-label { color: var(--muted); font-size: .8rem; font-weight: 700; letter-spacing: .1em; }
-.mov-balance { color: var(--text); font-size: 2.3rem; font-weight: 800; line-height: 1.15; }
+.mov-balance { color: var(--text); font-size: 2rem; font-weight: 800; line-height: 1.15; }
 .mov-balance.neg { color: var(--bad); }
 .mov-count { color: var(--muted); font-size: .92rem; }
 .mov-totales { display: flex; gap: 10px; }
@@ -840,13 +876,21 @@ details.card summary { cursor: pointer; }
    a ella y queda como su última cartera. Tocar fuera la cierra. */
 .cartera-switch { position: relative; margin: 10px 0 6px; }
 .cartera-switch-btn { background: none; border: 0; padding: 2px 0; margin: 0; cursor: pointer; font: inherit; text-align: left; display: inline-flex; align-items: baseline; gap: 7px; max-width: 100%; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.cartera-switch-nombre { font-size: 1.45rem; font-weight: 700; color: var(--text); }
+.cartera-switch-nombre { font-size: 1.3rem; font-weight: 700; color: var(--text); }
 .cartera-switch-flecha { color: var(--muted); font-size: 1.05rem; transition: transform .15s ease; }
 .cartera-switch.abierto .cartera-switch-flecha { transform: rotate(180deg); }
 .cartera-switch-lista { position: absolute; z-index: 60; top: calc(100% + 8px); left: 0; width: min(330px, calc(100vw - 28px)); max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 16px 40px rgba(13, 43, 82, .28); padding: 6px; }
 .cartera-switch-item { display: flex; align-items: center; padding: 13px 12px; border-radius: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 1.05rem; }
 a.cartera-switch-item:active { background: var(--bg); }
 .cartera-switch-item.actual { color: var(--navy); font-weight: 700; cursor: default; }
+/* Barra superior del detalle del «Resumen de carteras» (2026-12-03):
+   «← Resumen de carteras» a la izquierda y el selector de cartera a la
+   derecha (variante .der del selector de Ventas: su lista flotante se
+   alinea al borde derecho para no salirse de la pantalla). */
+.rc-topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rc-topbar .rc-volver { margin: 10px 0 6px; }
+.cartera-switch.der { margin: 6px 0 6px; }
+.cartera-switch.der .cartera-switch-lista { left: auto; right: 0; }
 /* Tarjeta de estado de la cartera en Ventas (2026-12-03): el selector de
    cartera, el día y el día de cobranza en renglones ordenados, y el
    estado de la caja como píldora de tinte claro — misma paleta, menos

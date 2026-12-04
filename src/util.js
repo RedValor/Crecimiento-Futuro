@@ -129,6 +129,20 @@ const TIPOS_CREDITO = {
 function tipoCredito(key) {
   return TIPOS_CREDITO[key] || TIPOS_CREDITO.semanal;
 }
+// Carteras con los TRES tipos de crédito al vender (Víctor, 2026-12-03):
+// SOLO las de Luis Nicida y Rafaela Ficachi ofrecen Diario, Semanal y
+// 2x15 en la Nueva Venta. En TODAS las demás carteras — las actuales y
+// cualquier futura — la venta nueva es únicamente DIARIO, sin selector
+// de tipo y sin pedir día específico, porque el Diario cobra de lunes
+// a viernes por definición. La regla se aplica en la interfaz y en el
+// servidor: una venta creada en una cartera que no sea una de estas
+// dos queda Diario aunque la petición traiga otro tipo. Se compara por
+// nombre normalizado (sin acentos ni mayúsculas) de la cartera.
+const CARTERAS_TIPOS_COMPLETOS = ['luis nicida', 'rafaela ficachi'];
+function carteraTiposCompletos(portfolio) {
+  if (!portfolio || !portfolio.name) return false;
+  return CARTERAS_TIPOS_COMPLETOS.includes(normalizarTexto(portfolio.name));
+}
 // Tipo guardado en un cliente/desembolso (los registros sin tipo se
 // tratan como semanales, el tipo «de antes»).
 function tipoDe(c) {
@@ -340,4 +354,4 @@ function metodoPagoTexto(p) {
   return 'Efectivo';
 }
 
-module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto, TIPOS_CREDITO, tipoCredito, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diaPagoCorto, diasPagoDe, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };
+module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto, TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diaPagoCorto, diasPagoDe, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };

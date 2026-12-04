@@ -10,8 +10,8 @@ const push = require('./push');
 const {
   fmtMoney, parsePesosToCents, fmtCuotas, todayKey,
   fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto,
-  TIPOS_CREDITO, tipoCredito, tipoDe, totalPagosDe, diaPagoNombre, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar,
-  atrasoPagos, nivelAtraso, fmtAtrasoPesos,
+  TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tipoDe, totalPagosDe, diaPagoNombre, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar,
+  atrasoPagos, nivelAtraso, fmtAtrasoPesos, primerDiaPago,
 } = require('./util');
 
 const app = express();
@@ -534,27 +534,25 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // de «Desembolsos de hoy» salió de la página).
   return `<div class="card client-card cc" data-client-id="${c.id}" data-name="${esc(c.name.toLowerCase())}" data-status="${status}" data-faltas="${nivelSem}" data-nuevo="${c.created_at === day || desembolsoHoy ? '1' : '0'}" data-cond="${condonadoHoyCents > 0 ? '1' : '0'}" data-adelanto="${pagadoConAdelanto ? '1' : '0'}" data-hoy="${tocaHoy ? '1' : '0'}" data-resumen="Cuota ${fmtMoney(c.cuota_cents)} · Saldo ${fmtMoney(c.saldo_cents)}">
       <div class="cc-head">
-        <div class="cc-main">
+        <div class="cc-toprow">
           <div class="cc-name">${esc(c.name)}</div>
-          <div class="cc-addr">${PIN_SVG}<span>${c.direccion ? esc(c.direccion) : 'Sin registrar'}</span></div>
-          <div class="cc-fecha">Desembolso: ${fmtFechaCorta(c.fecha_desembolso)}${c.phone ? ` · Tel: ${esc(c.phone)}` : ''}</div>
-          <div class="cc-fecha">Crédito: ${esc(etiquetaCredito(c))}</div>
-          ${tocaHoy ? '<span class="cc-badge hoy">● Hoy</span>' : ''} <span class="cc-badge dias">${esc(marcaDiasPago(c))}</span>
-          ${marca && marca.reason === 'nuevo_desembolso' ? '<span class="cc-badge">Desembolsó de nuevo</span>' : ''}
-          ${semaforo}
+          ${c.foto ? `<div class="cc-avatar foto"><img src="/cliente/${c.id}/foto" alt="Foto de ${esc(c.name)}" loading="lazy"></div>` : `<div class="cc-avatar">${esc(inicialesNombre(c.name))}</div>`}
+          ${c.phone ? `<a class="cc-wa" target="_blank" rel="noopener" href="${waMensajePagoLink(c)}" title="Enviar mensaje por WhatsApp" aria-label="Enviar mensaje por WhatsApp a ${esc(c.name)}">${WA_SVG}</a>` : ''}
         </div>
-        ${c.foto ? `<div class="cc-avatar foto"><img src="/cliente/${c.id}/foto" alt="Foto de ${esc(c.name)}" loading="lazy"></div>` : `<div class="cc-avatar">${esc(inicialesNombre(c.name))}</div>`}
-        ${c.phone ? `<a class="cc-wa" target="_blank" rel="noopener" href="${waMensajePagoLink(c)}" title="Enviar mensaje por WhatsApp" aria-label="Enviar mensaje por WhatsApp a ${esc(c.name)}">${WA_SVG}</a>` : ''}
+        <div class="cc-addr">${PIN_SVG}<span>${c.direccion ? esc(c.direccion) : 'Sin registrar'}</span></div>
+        <div class="cc-fecha">Desembolso: ${fmtFechaCorta(c.fecha_desembolso)}${c.phone ? ` · Tel: ${esc(c.phone)}` : ''}</div>
+        <div class="cc-fecha">Crédito: ${esc(etiquetaCredito(c))}</div>
+        ${tocaHoy ? '<span class="cc-badge hoy">● Hoy</span>' : ''} <span class="cc-badge dias">${esc(marcaDiasPago(c))}</span>
+        ${marca && marca.reason === 'nuevo_desembolso' ? '<span class="cc-badge">Desembolsó de nuevo</span>' : ''}
+        ${semaforo}
       </div>
       <div class="cc-cols">
         <div>
-          <div class="cc-label">PAGO</div>
-          <div class="cc-amount">${fmtMoney(c.cuota_cents)}</div>
+          <div class="cc-line"><span class="cc-label">PAGO</span><span class="cc-amount">${fmtMoney(c.cuota_cents)}</span></div>
           <div class="cc-sub">Le faltan ${fmtCuotas(c.cuotas_restantes)} pagos</div>
         </div>
         <div>
-          <div class="cc-label">SALDO ACTUAL</div>
-          <div class="cc-amount navy">${fmtMoney(c.saldo_cents)}</div>
+          <div class="cc-line"><span class="cc-label">SALDO ACTUAL</span><span class="cc-amount navy">${fmtMoney(c.saldo_cents)}</span></div>
           <div class="cc-sub">Total del crédito: ${fmtMoney(totalCredito)}</div>
         </div>
       </div>
@@ -1179,6 +1177,13 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
   // su total y su nº de pagos). Guardar usa el MISMO endpoint y las mismas
   // reglas de siempre (POST /cartera/:id/clientes): solo cambia la
   // interfaz y el flujo (ver public/app.js).
+  // Tipos al vender (Víctor, 2026-12-03): solo en las carteras de Luis
+  // Nicida y Rafaela Ficachi la Nueva Venta ofrece los tres tipos; en
+  // todas las demás la venta es únicamente DIARIO — sin selector y sin
+  // pedir día, porque el Diario cobra de lunes a viernes — y el
+  // servidor lo impone igual en el alta (ver carteraTiposCompletos).
+  const tiposCompletos = carteraTiposCompletos(portfolio);
+  const primerCobroVenta = tiposCompletos ? addDaysKey(day, 7) : (primerDiaPago({ fecha_desembolso: day, tipo_credito: 'diario' }) || addDaysKey(day, 1));
   const agregarClienteHtml = (req.user.role !== 'admin' || soloLectura) ? '' : `
     <button type="button" class="fab" id="venta-add" aria-label="Nueva venta">+</button>
     <div class="mov-overlay" id="venta-overlay" hidden>
@@ -1204,6 +1209,7 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
         <div id="venta-cliente-detalle" class="venta-cliente-detalle" hidden></div>
         <p class="venta-aviso" id="venta-aviso" hidden></p>
         <div class="venta-sec">Condiciones</div>
+        ${tiposCompletos ? `
         <div class="campo-card"><div class="campo-ico">📅</div><div class="campo-main"><div class="campo-label">Tipo de crédito</div><select class="campo-input" name="tipo_credito" id="venta-tipo">
           <option value="diario">Diario — 25 pagos, lunes a viernes · interés 37.5%</option>
           <option value="semanal" selected>Semanal — 8 pagos · interés 52%</option>
@@ -1214,16 +1220,17 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
         </select></div></div>
         <div class="campo-card" id="venta-dia2-card" hidden><div class="campo-ico">🗓️</div><div class="campo-main"><div class="campo-label">Segundo día de pago (2x15)</div><select class="campo-input" name="dia_pago2" id="venta-dia-pago2">
           <option value="">Elige el día…</option><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option>
-        </select></div></div>
+        </select></div></div>` : `
+        <div class="campo-card"><div class="campo-ico">📅</div><div class="campo-main"><div class="campo-label">Tipo de crédito</div><div class="campo-fijo">Diario — 25 pagos, lunes a viernes · interés 37.5%</div><input type="hidden" name="tipo_credito" id="venta-tipo" value="diario"></div></div>`}
         <div class="campo-card"><div class="campo-ico">🗓️</div><div class="campo-main"><div class="campo-label">Fecha de la venta</div><input class="campo-input" type="date" name="fecha" id="venta-fecha" value="${day}"></div></div>
-        <div class="campo-card"><div class="campo-ico">🔔</div><div class="campo-main"><div class="campo-label">Primer cobro</div><div class="campo-fijo" id="venta-primer-cobro">${esc(fmtFechaCorta(addDaysKey(day, 7)))}</div></div></div>
+        <div class="campo-card"><div class="campo-ico">🔔</div><div class="campo-main"><div class="campo-label">Primer cobro</div><div class="campo-fijo" id="venta-primer-cobro">${esc(fmtFechaCorta(primerCobroVenta))}</div></div></div>
         <div class="campo-card"><div class="campo-ico">💵</div><div class="campo-main"><div class="campo-label">Monto otorgado $</div><input class="campo-input" type="number" name="monto" id="venta-monto" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
         <div class="venta-pie" id="venta-pie">
           <div class="venta-pie-row"><span>Valor neto</span><b id="vp-neto">$0.00</b></div>
-          <div class="venta-pie-row"><span id="vp-interes-label">Interés (52%)</span><b id="vp-interes">$0.00</b></div>
+          <div class="venta-pie-row"><span id="vp-interes-label">Interés (${tiposCompletos ? '52%' : '37.5%'})</span><b id="vp-interes">$0.00</b></div>
           <div class="venta-pie-row total"><span>Total a pagar</span><b id="vp-total">$0.00</b></div>
-          <div class="venta-pie-row"><span>Pagos</span><b id="vp-cuotas">8 pagos de $0.00</b></div>
-          <div class="venta-pie-row"><span>Primera cuota</span><b id="vp-primera">${esc(fmtFechaCorta(addDaysKey(day, 7)))}</b></div>
+          <div class="venta-pie-row"><span>Pagos</span><b id="vp-cuotas">${tiposCompletos ? '8' : '25'} pagos de $0.00</b></div>
+          <div class="venta-pie-row"><span>Primera cuota</span><b id="vp-primera">${esc(fmtFechaCorta(primerCobroVenta))}</b></div>
         </div>
         <button class="btn primary big" type="submit">Guardar venta</button>
       </form>
@@ -1532,8 +1539,14 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
   if (!diaCaja) return res.redirect(back(`/cartera/${portfolio.id}`, { err: MSJ_SIN_CAJA }));
   const { name, phone, modo } = req.body;
   if (!name || !String(name).trim()) return res.redirect(back(`/cartera/${portfolio.id}`, { err: 'El nombre es obligatorio.' }));
-  const tipoDatos = datosTipoCredito(req.body);
-  if (modo !== 'lista' && tipoDatos.error) return res.redirect(back(`/cartera/${portfolio.id}`, { err: tipoDatos.error }));
+  let tipoDatos = datosTipoCredito(req.body);
+  // Regla por cartera (Víctor, 2026-12-03): fuera de las carteras de
+  // Luis Nicida y Rafaela Ficachi, TODA venta nueva es Diario — el
+  // servidor lo impone aunque la petición traiga otro tipo o días, y
+  // sin exigir día de pago (el Diario cobra de lunes a viernes).
+  if (modo !== 'lista' && !carteraTiposCompletos(portfolio)) {
+    tipoDatos = { tipo: 'diario', diaPago: null, diaPago2: null };
+  } else if (modo !== 'lista' && tipoDatos.error) return res.redirect(back(`/cartera/${portfolio.id}`, { err: tipoDatos.error }));
   let data;
   if (modo === 'lista') {
     const saldo = parsePesosToCents(req.body.saldo);
@@ -2478,11 +2491,24 @@ app.post('/cliente/:id/desembolso', auth.requireLogin, (req, res) => {
 // seguir trabajando, «abrir» REABRE esa misma caja (se le quita el
 // cierre y se retira el corte del día), para que el día quede otra vez
 // abierto tal como estaba.
+// Destino tras abrir o cerrar una caja: los formularios del «Resumen de
+// carteras» (la tarjeta del panel y el detalle de la cartera) mandan el
+// campo «volver» con la ruta del resumen y la acción REGRESA ahí mismo,
+// porque Víctor abre y cierra todas las cajas en una sola pasada desde
+// el resumen y no quiere que cada acción lo meta a la cartera (Víctor,
+// 2026-12-03). La ruta se valida contra el patrón exacto del resumen
+// para no aceptar destinos arbitrarios; sin «volver» válido se usa el
+// destino de siempre de cada ruta (Ventas al abrir, el Corte al cerrar).
+function destinoTrasCaja(req, destinoNormal) {
+  const v = String((req.body && req.body.volver) || '');
+  return /^\/resumen-carteras(\/\d+)?$/.test(v) ? v : destinoNormal;
+}
+
 app.post('/cartera/:id/abrir-caja', auth.requireLogin, (req, res) => {
   const portfolio = getPortfolio(req, res, req.params.id);
   if (!portfolio) return;
   if (req.user.role !== 'admin') return res.status(403).send(auth.forbiddenPage());
-  const destino = `/cartera/${portfolio.id}`;
+  const destino = destinoTrasCaja(req, `/cartera/${portfolio.id}`);
   const abierta = stats.cajaAbierta(portfolio.id);
   if (abierta) {
     return res.redirect(back(destino, { err: `La caja de ${portfolio.name} ya está abierta (desde ${fmtFechaHora(abierta.opened_at)}, día ${fmtFechaCorta(abierta.day_key)}).` }));
@@ -2545,7 +2571,8 @@ app.post('/cartera/:id/cerrar-dia', auth.requireLogin, (req, res) => {
   logActividad(req.user, 'Cerró el día', `${portfolio.name}: se aplicaron ${pendientes.length} pagos`, { portfolioId: portfolio.id });
   // Aviso push a la cuenta maestra (sin bloquear la respuesta).
   push.avisarCierreDia({ portfolio, s, usuarioQueCerro: req.user }).catch(() => {});
-  res.redirect(back(`/cartera/${portfolio.id}/corte?day=${day}`, { msg: pendientes.length ? `Día cerrado: se aplicaron ${pendientes.length} pagos que estaban pendientes.` : 'Día cerrado.' }));
+  const destinoCierre = destinoTrasCaja(req, `/cartera/${portfolio.id}/corte?day=${day}`);
+  res.redirect(back(destinoCierre, { msg: pendientes.length ? `Día cerrado: se aplicaron ${pendientes.length} pagos que estaban pendientes.` : 'Día cerrado.' }));
 });
 
 // ================= Movimientos de caja (cuadre por cartera) =================
@@ -3757,6 +3784,54 @@ function diaPanel(portfolio) {
   const ult = stats.ultimaCaja(portfolio.id);
   return { ult, day: stats.diaDeTrabajo(portfolio.id) || (ult ? ult.day_key : todayKey()) };
 }
+// Selector de cartera del detalle del «Resumen de carteras» (Víctor,
+// 2026-12-03): arriba a la derecha, con el nombre de la cartera actual;
+// despliega la lista de carteras y salta directo al resumen de otra sin
+// regresar al panel, como en la captura del otro sistema que mandó de
+// referencia. Es el mismo patrón del selector de Ventas (mismas clases
+// y el mismo script en línea, por la caché del service worker), solo
+// que sus enlaces van al detalle del resumen en vez de a Ventas. Lo ven
+// la cuenta maestra y el coordinador (requireSupervision ya limita la
+// ruta; la lista sale de las carteras accesibles del usuario).
+function selectorResumenHtml(req, portfolio) {
+  const items = auth.accessiblePortfolios(req.user).map(p => p.id === portfolio.id
+    ? `<span class="cartera-switch-item actual"><span class="cs-check">✓</span>${esc(p.name)}</span>`
+    : `<a class="cartera-switch-item" href="/resumen-carteras/${p.id}"><span class="cs-check"></span>${esc(p.name)}</a>`).join('');
+  return `
+    <div class="cartera-switch der" id="cartera-switch">
+      <button type="button" class="cartera-switch-btn" id="cartera-switch-btn" aria-haspopup="true" aria-expanded="false" aria-label="Cambiar de cartera"><span class="cartera-switch-nombre">${esc(portfolio.name)}</span><span class="cartera-switch-flecha">▾</span></button>
+      <div class="cartera-switch-lista" id="cartera-switch-lista" hidden>
+        ${items}
+      </div>
+    </div>
+    <script>
+    // Igual que en Ventas: el enlace vive en la propia página y no en
+    // app.js (las páginas se sirven red-primero, siempre frescas, pero
+    // app.js viaja en la caché del service worker y puede llegar viejo
+    // junto con el HTML nuevo). Se enlaza ANTES que app.js y usa
+    // stopImmediatePropagation para que el estado cambie una sola vez
+    // por toque aunque otra versión también enlace el botón.
+    (function () {
+      var btn = document.getElementById('cartera-switch-btn');
+      var lista = document.getElementById('cartera-switch-lista');
+      var wrap = document.getElementById('cartera-switch');
+      if (!btn || !lista) return;
+      function poner(abrir) {
+        lista.hidden = !abrir;
+        btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        if (wrap) wrap.classList.toggle('abierto', abrir);
+      }
+      btn.addEventListener('click', function (e) {
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        poner(lista.hidden);
+      });
+      lista.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', function () { poner(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') poner(false); });
+    })();
+    </script>`;
+}
 
 app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
   const portfolios = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
@@ -3777,8 +3852,8 @@ app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
       <div class="rc-actions">
         <a class="btn" href="/resumen-carteras/${p.id}">Ver resumen</a>
         ${req.user.role !== 'admin' ? '' : abierta
-          ? `<form method="post" action="/cartera/${p.id}/cerrar-dia" onsubmit="return confirm('¿Cerrar la caja de ${esc(p.name)}? Se genera el corte del día.')">${csrfField(req)}<input type="hidden" name="day" value="${s.caja.day_key}"><button class="btn danger" type="submit">🔴 Cerrar caja</button></form>`
-          : `<form method="post" action="/cartera/${p.id}/abrir-caja" onsubmit="return confirm('¿Abrir la caja de ${esc(p.name)}?')">${csrfField(req)}<button class="btn primary" type="submit">🟢 Abrir caja</button></form>`}
+          ? `<form method="post" action="/cartera/${p.id}/cerrar-dia" onsubmit="return confirm('¿Cerrar la caja de ${esc(p.name)}? Se genera el corte del día.')">${csrfField(req)}<input type="hidden" name="day" value="${s.caja.day_key}"><input type="hidden" name="volver" value="/resumen-carteras"><button class="btn danger" type="submit">🔴 Cerrar caja</button></form>`
+          : `<form method="post" action="/cartera/${p.id}/abrir-caja" onsubmit="return confirm('¿Abrir la caja de ${esc(p.name)}?')">${csrfField(req)}<input type="hidden" name="volver" value="/resumen-carteras"><button class="btn primary" type="submit">🟢 Abrir caja</button></form>`}
       </div>
     </div>`;
   }).join('');
@@ -3871,7 +3946,10 @@ app.get('/resumen-carteras/:id', auth.requireSupervision, (req, res) => {
       </ul>
     </div>`;
   res.send(layout(req, `Resumen de cartera — ${portfolio.name}`, `
-    <p><a href="/resumen-carteras">← Resumen de carteras</a></p>
+    <div class="rc-topbar">
+      <p class="rc-volver"><a href="/resumen-carteras">← Resumen de carteras</a></p>
+      ${selectorResumenHtml(req, portfolio)}
+    </div>
     <h1>Resumen de cartera — ${esc(portfolio.name)}</h1>
     <p class="rc-chips"><span class="rc-chip ${abierta ? 'abierta' : 'cerrada'}">${abierta ? '🟢 Abierta' : '⚪ Cerrada'}</span> <span class="rc-chip info">Día de cobranza: ${diaCobranzaNombre(portfolio)}</span> <span class="rc-chip info">Día de la caja: ${esc(fmtFechaCorta(day))}</span></p>
     ${abierta
@@ -3884,8 +3962,8 @@ app.get('/resumen-carteras/:id', auth.requireSupervision, (req, res) => {
       <a class="btn" href="/cartera/${portfolio.id}/corte?day=${day}">✂️ Ver corte del día</a>
     </div>
     ${req.user.role !== 'admin' ? '' : abierta
-      ? `<form method="post" action="/cartera/${portfolio.id}/cerrar-dia" onsubmit="return confirm('¿Cerrar la caja de ${esc(portfolio.name)}? Se genera el corte del día y ya no se podrán registrar pagos hasta abrir otra caja.')">${csrfField(req)}<input type="hidden" name="day" value="${day}"><button class="btn danger big" type="submit">🔴 Cerrar</button></form>`
-      : `<form method="post" action="/cartera/${portfolio.id}/abrir-caja" onsubmit="return confirm('¿Abrir la caja de ${esc(portfolio.name)}?')">${csrfField(req)}<button class="btn primary big" type="submit">🟢 Abrir caja</button></form>`}
+      ? `<form method="post" action="/cartera/${portfolio.id}/cerrar-dia" onsubmit="return confirm('¿Cerrar la caja de ${esc(portfolio.name)}? Se genera el corte del día y ya no se podrán registrar pagos hasta abrir otra caja.')">${csrfField(req)}<input type="hidden" name="day" value="${day}"><input type="hidden" name="volver" value="/resumen-carteras/${portfolio.id}"><button class="btn danger big" type="submit">🔴 Cerrar</button></form>`
+      : `<form method="post" action="/cartera/${portfolio.id}/abrir-caja" onsubmit="return confirm('¿Abrir la caja de ${esc(portfolio.name)}?')">${csrfField(req)}<input type="hidden" name="volver" value="/resumen-carteras/${portfolio.id}"><button class="btn primary big" type="submit">🟢 Abrir caja</button></form>`}
     <div class="rc-bandas">
       <div class="rc-banda verde"><span>RECAUDO DEL DÍA</span><b>${fmtMoney(s.recaudado)}</b></div>
       <div class="rc-banda roja"><span>DESEMBOLSOS</span><b>${fmtMoney(s.desembolsado)}</b></div>

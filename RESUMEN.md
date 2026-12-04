@@ -523,6 +523,60 @@ Dos pedidos de Víctor de la misma tarde, en un solo despliegue:
    el buscador limpio y la marca se consume; sin marca, el texto
    restaurado se conserva (control).
 
+## Nueva Venta solo Diario (salvo Luis y Rafaela), letras más chicas y dos créditos por pantalla (2026-12-03)
+
+Tres ajustes pedidos por Víctor la misma noche:
+
+1. **Nueva Venta solo Diario en casi todas las carteras.** Al registrar
+   una venta, en TODAS las carteras **excepto las de Luis Nicida y
+   Rafaela Ficachi** la única opción es **Diario**: el formulario ya no
+   trae selector de tipo ni pide día específico (tarjeta fija «Diario —
+   25 pagos, lunes a viernes · interés 37.5%» con el tipo en un campo
+   oculto), porque el Diario cobra de lunes a viernes por definición.
+   En Luis y Rafaela el formulario sigue con los tres tipos y sus días,
+   como siempre. La regla también es del **servidor**
+   (`carteraTiposCompletos` en `src/util.js`, por nombre normalizado de
+   la cartera; cualquier otra cartera, actual o futura, queda Diario
+   por defecto): en `POST /cartera/:id/clientes` una venta en cartera
+   que no sea una de esas dos queda **Diario aunque la petición traiga
+   otro tipo o días**. No se tocó ningún crédito ya registrado, ni la
+   edición de créditos, ni el redesembolso (que conserva el tipo del
+   crédito del cliente). Probado en local: el POST forzado con
+   `tipo_credito=semanal, dia_pago=3` en Jennifer creó el crédito como
+   Diario ($3,000 → saldo $4,125, 25 pagos de $165, sin día); en Luis
+   el Semanal (día jueves, $4,560, 8 × $570) y el 2x15 (lun/vie,
+   $4,725, 15 × $315) entran normales y el Semanal sin día se sigue
+   rechazando; el resumen en vivo del formulario calcula bien en ambos
+   mundos (37.5%/25 en Jennifer; 52%/8, 57.5%/15 y 37.5%/25 en Luis).
+2. **Letras un poco más chicas en toda la app.** La base tipográfica
+   baja de 16px a **15px** (`html { font-size: 15px }`): como casi todo
+   va en rem, el texto completo se reduce un paso (~6%), y bajan otro
+   poco los números de exhibición (h1, `.big-num`, `%` del avance del
+   día, saldo de Movimientos, nombre/saldo de la hoja, nombre de la
+   cartera). Los campos de captura quedan en **16px fijos** (input,
+   select, buscador, descripción de la hoja, monto de la hoja, selector
+   del menú): por debajo de eso el iPhone hace zoom solo al tocarlos.
+   La paleta suave no cambia.
+3. **En Ventas caben dos créditos completos por pantalla.** La tarjeta
+   se compactó SIN quitar ningún dato: la cabecera se reordenó (fila
+   de nombre con avatar y WhatsApp, y dirección/desembolso/crédito/
+   insignias a **ancho completo** — antes compartían columna con el
+   avatar y todo se envolvía a dos renglones), la etiqueta y el monto
+   de PAGO/SALDO van en el mismo renglón, avatar y botón de WhatsApp
+   más chicos, progreso y la línea «Toca la tarjeta…» más apretados y
+   discretos, y en pantallas ≤380px las columnas PAGO/SALDO apilan la
+   etiqueta sobre el monto para que no se envuelvan. La barra superior
+   también bajó (108→93px) y el offset de las herramientas pegajosas
+   en el celular se alineó a 93px. **Medido con Puppeteer (base local
+   fresca)**: tarjeta pendiente típica de **226px** (antes 250–321px);
+   en viewport **390×640**: barra 93 + buscador/chips 91 + dos tarjetas
+   de 226 = **636px ≤ 640**, con las dos completas visibles sin tapar;
+   a 360px la tarjeta mide 236px y también se ven dos completas
+   (borde a borde, 638px). La tarjeta con sello «✓ Pago» mide ~269px
+   (el sello y su halo se quedan). Sin desborde horizontal ni errores
+   JS en Ventas, Carteras, Resumen, Clientes, Corte, Bitácora y Admin.
+   SW a **v7**.
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es
