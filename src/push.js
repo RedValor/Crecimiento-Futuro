@@ -2,6 +2,8 @@
 // Notificaciones push (Web Push) de Crecimiento Futuro:
 //  · Aviso a la cuenta maestra cuando un asesor cierra el día de su cartera.
 //  · Recordatorio la mañana del día de cobranza a los asesores de la cartera.
+//  · Alerta de mora semanal a la cuenta maestra y al coordinador cuando
+//    la mora de una cartera sube 3.0 puntos o más en la semana.
 // Las claves VAPID se generan una sola vez y quedan guardadas en la tabla
 // config; la clave privada nunca sale del servidor. Cada celular se suscribe
 // desde el menú lateral («Activar notificaciones») y su suscripción queda en
@@ -157,11 +159,66 @@ async function revisarResumenesAyer() {
   await enviarResumenesAyer(addDaysKey(todayKey(), -1));
 }
 
+// ---------- Alerta de mora semanal (supervisión) ----------
+// Cuando el % de mora de una cartera SUBE 3.0 puntos o más contra la
+// semana anterior —diferencia entre porcentajes, en PUNTOS, como pide
+// Víctor; nunca el cambio relativo—, la cuenta maestra y el coordinador
+// reciben UNA push por esa cartera y semana, que abre la pantalla
+// «Mora de la semana» (/mora-semana). Se apoya en los cortes que ya
+// guarda mora_semanal (ensureWeeklySnapshots los crea al cierre de
+// cada semana), sin recalcular nada. La revisión corre con el ciclo de
+// cada 10 minutos, en la mañana (8:00–12:00, hora de Chihuahua), y la
+// marca en avisos_enviados (alerta-mora-<cartera>-<semana>) garantiza
+// que no se repita; como en los demás avisos, la marca solo se pone si
+// la alerta llegó a por lo menos un celular. Sin montos en pesos: solo
+// el %, la subida en puntos y el nº de clientes en mora.
+const UMBRAL_ALERTA_MORA = 3.0;
+
+function payloadAlertaMora(portfolio, pctMora, difPuntos, clientesMora) {
+  return {
+    title: `📈 Mora en aumento · ${portfolio.name}`,
+    body: `Su mora subió a ${pctMora.toFixed(1)}% (+${difPuntos.toFixed(1)} puntos esta semana). ${clientesMora} cliente${clientesMora === 1 ? '' : 's'} en mora. Toca para ver el detalle.`,
+    url: '/mora-semana',
+  };
+}
+
+async function enviarAlertasMora() {
+  stats.ensureWeeklySnapshots();
+  const destinatarios = db.prepare("SELECT id FROM users WHERE role IN ('admin', 'coordinador') AND active = 1")
+    .all().map(r => r.id);
+  if (!destinatarios.length) return 0;
+  const carteras = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
+  let alertas = 0;
+  for (const p of carteras) {
+    const { actual, previa } = stats.ultimasMoras(p.id);
+    if (!actual || !previa) continue;
+    const dif = Math.round((actual.pct_mora - previa.pct_mora) * 10) / 10;
+    if (dif < UMBRAL_ALERTA_MORA) continue;
+    const clave = `alerta-mora-${p.id}-${actual.week_start}`;
+    if (db.prepare('SELECT 1 FROM avisos_enviados WHERE clave = ?').get(clave)) continue;
+    const enviados = await enviarAUsuarios(destinatarios, payloadAlertaMora(p, actual.pct_mora, dif, actual.clientes_mora));
+    if (enviados > 0) {
+      db.prepare('INSERT OR IGNORE INTO avisos_enviados (clave) VALUES (?)').run(clave);
+      alertas++;
+      console.log(`push: alerta de mora de ${p.name} enviada a ${enviados} celular(es)`);
+    }
+  }
+  return alertas;
+}
+
+async function revisarAlertasMora() {
+  const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chihuahua' }));
+  const hora = ahora.getHours();
+  if (hora < 8 || hora >= 12) return;
+  await enviarAlertasMora();
+}
+
 function iniciarRecordatorios() {
   asegurarClaves();
   const revisar = () => {
     revisarRecordatorios().catch(e => console.error('push: recordatorios:', e.message));
     revisarResumenesAyer().catch(e => console.error('push: resumen de ayer:', e.message));
+    revisarAlertasMora().catch(e => console.error('push: alerta de mora:', e.message));
   };
   setTimeout(revisar, 30 * 1000);
   setInterval(revisar, 10 * 60 * 1000);
@@ -228,6 +285,7 @@ module.exports = {
   clavePublica, guardarSuscripcion, quitarSuscripcion,
   enviarAUsuarios, enviarASuscripcion, avisarCierreDia, iniciarRecordatorios,
   enviarResumenesAyer, revisarResumenesAyer,
+  enviarAlertasMora, revisarAlertasMora, payloadAlertaMora, UMBRAL_ALERTA_MORA,
   avisarPago, avisarPagosSincronizados,
   avisarAdelanto, avisarAdelantosSincronizados,
 };

@@ -1365,3 +1365,79 @@ servicio en Render**.
   2026-12-03 (la carga en sí no mueve dinero: en local dejó el saldo
   idéntico); y la Nueva Venta sigue solo Diario en Jennifer y con
   los tres tipos en Luis, con el SW en v7.
+
+## Alerta de mora semanal y pantalla «Mora de la semana» (2026-12-04)
+
+Víctor aprobó el ejemplo visual que se le mostró y eligió SOLO esta
+idea (la lista de clientes por terminar quedó fuera por ahora):
+
+- **Disparo**: cuando el % de mora de una cartera sube **3.0 puntos
+  porcentuales o más** contra la semana anterior (diferencia entre
+  porcentajes, en puntos, como en sus comparativas; nunca cambio
+  relativo), se manda **UNA sola push por cartera y semana**.
+- **Destinatarios**: solo la cuenta maestra y el rol coordinador;
+  los asesores NO la reciben.
+- **Texto** (el del ejemplo aprobado): título «📈 Mora en aumento ·
+  {Cartera}» y cuerpo «Su mora subió a {X}% (+{D} puntos esta
+  semana). {N} clientes en mora. Toca para ver el detalle.». Sin
+  montos en pesos.
+- **Implementación** (`src/push.js`): `enviarAlertasMora()` se apoya
+  en los cortes que ya guarda `mora_semanal` — llama a
+  `stats.ensureWeeklySnapshots()` y compara los dos cortes más
+  recientes de cada cartera (`stats.ultimasMoras`, nuevo en
+  `src/stats.js`); no recalcula la mora ni toca su regla (atraso
+  acumulado al último día cerrado, con festivos). La diferencia se
+  redondea a 1 decimal para comparar y mostrar lo mismo. La marca
+  `alerta-mora-<cartera>-<semana>` en `avisos_enviados` garantiza
+  que no se repita, y solo se pone si la alerta llegó a por lo menos
+  un celular (patrón de los demás avisos). La revisión
+  (`revisarAlertasMora`) corre en el ciclo de 10 minutos de
+  `iniciarRecordatorios`, en la mañana (8:00–12:00, Chihuahua).
+  Si ninguna cartera cruza el umbral, no se manda nada.
+- **Pantalla de detalle** (`src/app.js`): la push abre
+  **`/mora-semana`** (requireSupervision: maestra y coordinador;
+  asesor 403), enlazada también con un botón «📈 Mora de la semana»
+  en el panel «Resumen de carteras». Lista las 8 carteras con su %
+  de la última semana cerrada, su diferencia en puntos (▲ roja si
+  subió, ▼ verde si bajó, con el `difPuntosHtml` del resumen de
+  ayer) y su nº de clientes en mora, ordenadas con las que más
+  subieron primero. Solo % y conteos: sin saldos ni montos.
+- **Prueba local** (base fresca conciliada, $1,369,806): receptor
+  push HTTPS local con suscripciones de mentira para la maestra, un
+  coordinador de prueba y una asesora. Escenario fabricado
+  (Jennifer +3.5 pts, 14 en mora): el payload sale exacto al
+  ejemplo; la alerta llegó a maestra y coordinador (1 c/u) y NO a
+  la asesora; la segunda corrida no repitió nada (marca en
+  `avisos_enviados`); sin subidas ≥3 no se manda nada. La pantalla
+  respondió 200 para maestra y coordinador y 403 para la asesora,
+  con las 8 carteras ordenadas por diferencia y sin ningún «$».
+  Dato de la base real importada: en la última semana cerrada
+  (23–29 nov) Nathanael subió +9.9 pts y Luis +3.1 pts, así que con
+  los datos reales esas dos carteras SÍ cruzan el umbral (la alerta
+  que reciban al entrar en la ventana de la mañana es la función
+  trabajando con datos reales, no una prueba). SW a **v13**.
+
+## Tarjeta «Sin registrar» en gris medio-oscuro (2026-12-04)
+
+Víctor, en la misma entrega: la tarjeta de Ventas del cliente **sin
+pago registrado hoy** (estado «Sin registrar») se veía en **vino
+pastel** (el borde izquierdo de la tarjeta) y la quiere en un **gris
+un poco oscuro**: que se vea «sin nada» —inactivo, aún sin
+movimiento— pero bonito, elegante y con el texto legible, en
+armonía con la paleta suave. Cambio solo en `public/style.css`:
+
+- Nueva regla `.client-card.cc[data-status="sin-registrar"]`: el
+  borde izquierdo pasa del vino pastel a **#5f6b7a** (gris
+  medio-oscuro) y la tarjeta gana un tinte gris muy suave de fondo
+  (`linear-gradient(180deg, #f4f5f7, #eceef1)`), sobre el que el
+  texto se lee igual que siempre.
+- Como el tono cuelga del atributo `data-status` que la tarjeta ya
+  trae, también aplica cuando el navegador repinta la tarjeta sin
+  recargar (quitar un pago local, sincronizar, etc.).
+- Los demás estados NO se tocaron: «✓ Pago» y «Venta saldada» con
+  su halo verde, «Adelanto» naranja, «No dio pago» rojo y el
+  semáforo Atrasado/Crítico con sus colores.
+- Verificado en local: el CSS servido trae la regla nueva y las 41
+  tarjetas de Jennifer en la base fresca salen con
+  `data-status="sin-registrar"`. SW a **v13** (con la sección
+  anterior).

@@ -535,6 +535,18 @@ function moraSemana(portfolioId, weekStart) {
   return { weekStart, ...moraAlDia(portfolioId, addDaysKey(weekStart, 6)) };
 }
 
+// Los dos cortes semanales de mora más recientes de una cartera (el de la
+// última semana cerrada y el de la anterior), tal como quedaron guardados
+// en mora_semanal. Base de la «Alerta de mora» y de la pantalla «Mora de
+// la semana»: la diferencia entre ambos es en PUNTOS porcentuales.
+// Devuelve { actual, previa } con filas de mora_semanal o null.
+function ultimasMoras(portfolioId) {
+  const rows = db.prepare(
+    'SELECT * FROM mora_semanal WHERE portfolio_id = ? ORDER BY week_start DESC LIMIT 2'
+  ).all(portfolioId);
+  return { actual: rows[0] || null, previa: rows[1] || null };
+}
+
 // Datos de la pantalla «Tu resumen de ayer» del asesor para el día que se
 // cerró (cierreDay): clientes en mora y % de mora al cierre, su diferencia
 // en puntos contra el cierre de la semana anterior, clientes activos y su
@@ -568,5 +580,5 @@ module.exports = {
   cajaAbierta, diaDeTrabajo, cajaDelDia, ultimaCaja, nombreUsuario, aperturaDelDia, cierreDelDia,
   statsCartera, resumenGeneral,
   conteosSemana, ensureWeeklySnapshots, semanaActual, historialSemanas,
-  moraAlDia, moraSemana, resumenAsesor,
+  moraAlDia, moraSemana, ultimasMoras, resumenAsesor,
 };

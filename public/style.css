@@ -237,6 +237,16 @@ details.card summary { cursor: pointer; }
    renglones y un toque la letra chica) buscando el punto medio entre
    la tarjeta original y la compacta, sin quitar ningún dato. */
 .client-card.cc { padding: 11px 14px; margin: 8px 0; border-left: 4px solid var(--vino-line); }
+/* Estado «Sin registrar» de la tarjeta de Ventas (Víctor, 2026-12-04):
+   la tarjeta sin pago ni marca de hoy se veía en vino pastel (el
+   borde izquierdo) y Víctor lo quiere en un GRIS un poco oscuro: que
+   se vea «sin nada» —inactivo, aún sin movimiento— pero bonito, un
+   gris medio-oscuro elegante con el texto legible, en armonía con la
+   paleta suave. Solo cambia el tono de ESTE estado: su borde y un
+   tinte gris muy suave de fondo. Los demás estados no se tocan
+   (Pagado con su halo verde, Venta saldada, Adelanto naranja,
+   No dio pago rojo, semáforo Atrasado/Crítico con sus colores). */
+.client-card.cc[data-status="sin-registrar"] { border-left-color: #5f6b7a; background: linear-gradient(180deg, #f4f5f7, #eceef1); }
 /* Cabecera en dos pisos: la fila del nombre (con avatar y WhatsApp) y
    debajo los datos a ANCHO COMPLETO. Antes los datos compartían
    columna con el avatar y el botón, quedaban en ~230px y todo se iba

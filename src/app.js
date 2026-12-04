@@ -3818,6 +3818,53 @@ function selectorResumenHtml(req, portfolio) {
     </script>`;
 }
 
+// ================= Mora de la semana (supervisión) =================
+// Pantalla que abre la alerta push de mora: las 8 carteras con su % de
+// mora de la última semana cerrada, su diferencia en PUNTOS contra la
+// semana anterior (▲ roja si subió, ▼ verde si bajó) y su nº de
+// clientes en mora, ordenadas con las que más subieron primero. Solo
+// porcentajes y conteos, sin saldos ni montos: por eso tampoco se
+// prepara req.drawerData. Los datos son los cortes guardados en
+// mora_semanal (la misma regla de mora de siempre, al cierre del
+// domingo de cada semana); no se calcula nada nuevo.
+app.get('/mora-semana', auth.requireSupervision, (req, res) => {
+  stats.ensureWeeklySnapshots();
+  const portfolios = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
+  const filas = portfolios.map(p => {
+    const { actual, previa } = stats.ultimasMoras(p.id);
+    return {
+      nombre: p.name,
+      weekStart: actual ? actual.week_start : null,
+      pct: actual ? actual.pct_mora : null,
+      clientesMora: actual ? actual.clientes_mora : null,
+      dif: (actual && previa) ? Math.round((actual.pct_mora - previa.pct_mora) * 10) / 10 : null,
+    };
+  });
+  filas.sort((a, b) => {
+    if (a.dif === null && b.dif === null) return (b.pct || 0) - (a.pct || 0);
+    if (a.dif === null) return 1;
+    if (b.dif === null) return -1;
+    return b.dif - a.dif || (b.pct || 0) - (a.pct || 0);
+  });
+  const semana = filas.reduce((m, f) => (f.weekStart && (!m || f.weekStart > m) ? f.weekStart : m), null);
+  const tarjetas = filas.map(f => `
+      <div class="card stat">
+        <span>${esc(f.nombre)}</span>
+        <b>${f.pct === null ? '—' : f.pct.toFixed(1) + '%'}</b>
+        <small>${f.clientesMora === null ? 'Todavía sin corte semanal' : `${f.clientesMora} cliente${f.clientesMora === 1 ? '' : 's'} en mora`}</small>
+        <small>${f.dif === null ? '<span class="diff none">— sin semana anterior para comparar</span>' : difPuntosHtml(f.dif)}</small>
+      </div>`).join('');
+  res.send(layout(req, 'Mora de la semana', `
+    <p><a href="/resumen-carteras">← Volver al resumen de carteras</a></p>
+    <h1>📈 Mora de la semana</h1>
+    <p class="muted">${semana
+      ? `Semana del ${esc(fmtFechaCorta(semana))} al ${esc(fmtFechaCorta(addDaysKey(semana, 6)))} (última semana cerrada) · la diferencia es en puntos contra la semana anterior.`
+      : 'Todavía no hay una semana cerrada para mostrar.'}</p>
+    <div class="grid stats-grid">${tarjetas}</div>
+    <p class="muted">Cuando la mora de una cartera sube ${push.UMBRAL_ALERTA_MORA.toFixed(1)} puntos o más en la semana, llega una notificación a la cuenta maestra y al coordinador. Aquí solo se ven porcentajes y conteos, sin montos.</p>
+  `));
+});
+
 app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
   const portfolios = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
   const tarjetas = portfolios.map(p => {
@@ -3870,6 +3917,7 @@ app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
     ${req.user.role === 'admin'
       ? '<p class="muted">Panel de cajas de la cuenta maestra: desde aquí se abre y se cierra la caja de cada cartera. Toca «Ver resumen» para el detalle completo de una caja.</p>'
       : '<p class="muted">Panel de supervisión del coordinador (solo consulta): aquí ves el estado y los totales de todas las cajas; abrir y cerrar cajas es solo de la cuenta maestra. Toca «Ver resumen» para el detalle completo de una caja.</p>'}
+    <p><a class="btn" href="/mora-semana">📈 Mora de la semana</a></p>
     ${totalesHtml}
     ${tarjetas}
     ${comoSeCalcula}
