@@ -181,7 +181,6 @@ function drawerHtml(req) {
       <a href="/cartera/${d.portfolio.id}/semana">📅 Clientes por semana</a>
       <a href="/cartera/${d.portfolio.id}/lista">🖨️ Lista imprimible</a>
       ${user.role !== 'admin' ? `<a href="/cartera/${d.portfolio.id}/resumen-ayer">📊 Tu resumen de ayer</a>` : ''}
-      <a href="/cartera/${d.portfolio.id}/mapa">🗺️ Ruta en mapa</a>
       <a href="/cartera/${d.portfolio.id}/movimientos">💸 Movimientos</a>` : ''}
       ${auth.esSupervision(user) ? '<a href="/resumen-carteras">🧾 Resumen de carteras</a>' : ''}${user.role === 'admin' ? '<a href="/admin">Administración</a>' : ''}${auth.esSupervision(user) ? '<a href="/bitacora">Bitácora</a>' : ''}
       <a href="/cambiar-clave">Mi contraseña</a>
@@ -1309,11 +1308,10 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
     })();
     </script>
       <div class="drow"><span>Día</span><b>${esc(fmtFechaLarga(day))}</b></div>
-      <div class="drow"><span>Día de cobranza</span><b>${diaCobranzaNombre(portfolio)}</b></div>
       <div class="cartera-estado-pie">${caja ? `<span class="rc-chip abierta">🟢 Caja abierta desde ${esc(fmtFechaHora(caja.opened_at))}</span>` : s.cerrado ? '<span class="rc-chip info">Día cerrado ✔</span>' : '<span class="rc-chip cerrada">🔒 Caja cerrada</span>'}</div>
     </div>
     ${soloLectura ? `<div class="card caja-cerrada-aviso"><b>🔒 Caja cerrada.</b> <span>Esta cartera está en modo de consulta: no se pueden registrar pagos, marcas ni movimientos hasta que se abra la caja. ${req.user.role === 'admin' ? 'Ábrela desde <b>Resumen de carteras</b>.' : 'Víctor la abre desde su panel de carteras.'}</span></div>` : ''}
-    <div class="formas-strip">💵 En efectivo hoy: <b data-forma="efectivo">${fmtMoney(s.recaudadoEfectivo)}</b> <span class="formas-sep">·</span> 🏦 Por transferencia hoy: <b data-forma="transferencia">${fmtMoney(s.recaudadoTransferencia)}</b></div>
+    <div class="formas-strip">💰 Recaudado hoy: <b data-forma="recaudado">${fmtMoney(s.recaudado)}</b></div>
     <div class="actions-row">
       <a class="btn" href="/cartera/${portfolio.id}/corte">Corte del día</a>
     </div>
@@ -3246,49 +3244,17 @@ function resumenTexto(portfolio, day, s) {
   L.push(`Saldo de caja: ${fmtMoney(cuadre.saldo)}`);
   return L.join('\n');
 }
-// ---------- Ruta en mapa (clientes con ubicación GPS guardada) ----------
+// ---------- Ruta en mapa: RETIRADA (Víctor, 2026-12-03) ----------
+// La opción «Ruta en mapa» se quitó de las opciones de la cartera
+// «porque no se ocupa»: ya no aparece en el menú lateral ni en ninguna
+// pantalla. La ruta queda como un simple regreso a la cartera, para que
+// cualquier enlace guardado aterrice en Ventas en vez de romperse. (El
+// mapa de ubicaciones de pagos del estado de cuenta es otra función y
+// sigue como estaba.)
 app.get('/cartera/:id/mapa', auth.requireLogin, (req, res) => {
   const portfolio = getPortfolio(req, res, req.params.id);
   if (!portfolio) return;
-  req.drawerData = { portfolio, s: stats.statsCartera(portfolio, stats.diaDeTrabajo(portfolio.id) || todayKey()) };
-  const activos = stats.clientesActivos(portfolio.id);
-  const conUbi = activos.filter(c => c.lat && c.lng);
-  const sinUbi = activos.filter(c => !c.lat || !c.lng);
-  const puntos = conUbi.map(c => ({ id: c.id, name: c.name, lat: c.lat, lng: c.lng, cuota: fmtMoney(c.cuota_cents), saldo: fmtMoney(c.saldo_cents) }));
-  const mapaHtml = conUbi.length ? `
-    <div id="mapa" class="mapa"></div>
-    <p><button type="button" class="btn small" id="btn-mi-ubicacion">Mostrar mi ubicación</button></p>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script>
-      (function () {
-        var puntos = ${JSON.stringify(puntos).replace(/</g, '\\u003c')};
-        var map = L.map('mapa');
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
-        var grupo = [];
-        puntos.forEach(function (p) {
-          var m = L.marker([p.lat, p.lng]).addTo(map);
-          m.bindPopup('<b>' + p.name + '</b><br>Cuota: ' + p.cuota + '<br>Saldo: ' + p.saldo + '<br><a href="/cliente/' + p.id + '/estado">Estado de cuenta</a> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lng + '">Cómo llegar</a>');
-          grupo.push([p.lat, p.lng]);
-        });
-        map.fitBounds(grupo, { padding: [30, 30] });
-        var btn = document.getElementById('btn-mi-ubicacion');
-        if (btn) btn.addEventListener('click', function () {
-          if (!navigator.geolocation) return;
-          navigator.geolocation.getCurrentPosition(function (pos) {
-            var ll = [pos.coords.latitude, pos.coords.longitude];
-            L.circleMarker(ll, { radius: 8, color: '#0d2b52', fillColor: '#2f7fe0', fillOpacity: 0.9 }).addTo(map).bindPopup('Estás aquí').openPopup();
-            map.setView(ll, 15);
-          }, function () { alert('No se pudo obtener tu ubicación.'); }, { enableHighAccuracy: true, timeout: 8000 });
-        });
-      })();
-    </script>` : '<div class="card"><p class="muted">Todavía ningún cliente de esta cartera tiene ubicación guardada. La ubicación se guarda desde <b>Editar</b> de cada cliente, con el botón «Guardar mi ubicación actual», estando en su domicilio.</p></div>';
-  res.send(layout(req, `Ruta en mapa — ${portfolio.name}`, `
-    <p><a href="/cartera/${portfolio.id}">← Volver a la cartera</a></p>
-    <h1>Ruta en mapa · ${esc(portfolio.name)}</h1>
-    <p class="muted">${conUbi.length} de ${activos.length} clientes con ubicación guardada.</p>
-    ${mapaHtml}
-    ${sinUbi.length ? `<div class="card"><h2>Sin ubicación guardada (${sinUbi.length})</h2>${sinUbi.map(c => `<div class="sec-row"><div class="sec-main"><div class="sec-nombre">${esc(c.name)}</div><div class="sec-det"><a href="/cliente/${c.id}/editar">Editar para guardar su ubicación</a></div></div></div>`).join('')}</div>` : ''}
-  `, '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">'));
+  res.redirect(`/cartera/${portfolio.id}`);
 });
 
 // ---------- Bitácora de actividad (supervisión: maestra y coordinador, solo lectura) ----------
@@ -4029,8 +3995,8 @@ app.get('/admin', auth.requireAdmin, (req, res) => {
       <h3>Crear usuario</h3>
       <form method="post" action="/admin/usuarios">
         ${csrfField(req)}
-        <label>Usuario (para entrar)<input name="username" required pattern="[a-zA-Z0-9._-]+" placeholder="ej. adriel"></label>
-        <label>Nombre<input name="display_name" required placeholder="ej. Adriel"></label>
+        <label>Usuario (para entrar)<input name="username" required pattern="[a-zA-Z0-9._-]+" placeholder="ej. jennifer"></label>
+        <label>Nombre<input name="display_name" required placeholder="ej. Jennifer"></label>
         <label>Contraseña<input name="password" required minlength="6"></label>
         <label>Rol
           <select name="role">

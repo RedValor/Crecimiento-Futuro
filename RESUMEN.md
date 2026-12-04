@@ -577,6 +577,62 @@ Tres ajustes pedidos por Víctor la misma noche:
    JS en Ventas, Carteras, Resumen, Clientes, Corte, Bitácora y Admin.
    SW a **v7**.
 
+## Navegación del Resumen, encabezado de Ventas simple, sin «Ruta en mapa» y ejemplos de CF en Administración (2026-12-04)
+
+Cuatro pedidos de Víctor, en una sola entrega:
+
+- **Selector de cartera en el detalle del Resumen**: al abrir el
+  resumen de una cartera desde el panel «Resumen de carteras», arriba
+  a la derecha va el selector con el nombre de la cartera actual
+  (mismo patrón del selector de Ventas: mismas clases `cartera-switch`
+  y el mismo script en línea, con la variante `.der` que alinea la
+  lista al borde derecho; helper `selectorResumenHtml` en
+  `src/app.js`). Despliega las carteras accesibles y salta directo al
+  resumen de otra sin regresar al panel. Lo ven la cuenta maestra y el
+  coordinador (la ruta ya es `requireSupervision`).
+- **Abrir/cerrar caja SIN salir del Resumen**: los formularios de
+  abrir/cerrar del panel y del detalle mandan el campo oculto
+  `volver` (`/resumen-carteras` o `/resumen-carteras/<id>`) y las
+  rutas `abrir-caja`/`cerrar-dia` regresan ahí mismo con su mensaje
+  flash, con el estado de la caja ya actualizado (helper
+  `destinoTrasCaja`, que valida el valor contra el patrón exacto del
+  resumen). Víctor abre todas las cajas en una sola pasada desde el
+  resumen y ya no tiene que regresarse con cada una. Sin `volver`
+  válido, los destinos son los de siempre (Ventas al abrir, el Corte
+  al cerrar); quién puede abrir/cerrar no cambió (solo la maestra; el
+  coordinador recibe 403, verificado).
+- **Encabezado de Ventas simple**: fuera el renglón «Día de cobranza»
+  de la tarjeta de estado de Ventas (todas las carteras); quedan el
+  «Día» y la píldora de la caja como estaban. La tira de dinero del
+  encabezado ya no desglosa: un solo total **«💰 Recaudado hoy: $X»**
+  (efectivo + transferencia, `s.recaudado`), que se refresca en vivo
+  al registrar pagos con el nuevo `data-forma="recaudado"` en
+  `public/app.js`. El desglose efectivo/transferencia sigue intacto
+  en el Corte, el Resumen y el menú lateral; ningún cálculo cambió.
+- **«Ruta en mapa» retirada**: la opción salió de las «Opciones de la
+  cartera» del menú lateral («porque no se ocupa», Víctor) y la ruta
+  `GET /cartera/:id/mapa` quedó como un regreso directo a Ventas, para
+  que ningún enlace guardado se rompa. El mapa de ubicaciones de pagos
+  del estado de cuenta (`/cliente/:id/mapa-pagos`) es otra función y
+  no se tocó.
+- **Ejemplos de Administración con nombres de CF**: el formulario de
+  crear usuarios traía placeholders heredados de la otra financiera
+  («ej. adriel» / «ej. Adriel»); quedaron «ej. jennifer» /
+  «ej. Jennifer». Barrido con grep de `src/` y `public/`: sin ningún
+  otro nombre ni texto de la otra empresa.
+
+**Pruebas locales** (base temporal sembrada y, aparte, base fresca con
+la cadena completa de importadores): batería de 18 verificaciones del
+Resumen (selector presente y enlazando a los 8 resúmenes, abrir/cerrar
+desde panel y detalle quedándose en el Resumen con su mensaje, flujos
+sin `volver` intactos, `volver` externo ignorado, coordinador con
+selector y 403 al intentar abrir) y batería integral de 23 (encabezado
+de Ventas de Jennifer y de Rafaela sin «Día de cobranza» ni desglose y
+con «Recaudado hoy», mapa redirigiendo a Ventas, placeholders nuevos,
+personas «Sin crédito» de los directorios visibles en Clientes, mora
+de Jennifer reproduciendo $1,785 / 1.41% al corte del 03-dic). SW a
+**v8** por los cambios en `public/app.js` y `public/style.css`.
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es

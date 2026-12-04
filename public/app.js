@@ -1066,11 +1066,12 @@
         : 'Sin mora';
       moraCard.classList.toggle('mora-on', hayMora);
     }
-    // Desglose por forma de pago (efectivo / transferencia) del día.
-    var fE = document.querySelector('[data-forma="efectivo"]');
-    if (fE && typeof st.recaudadoEfectivo === 'number') fE.textContent = fmtCents(st.recaudadoEfectivo);
-    var fT = document.querySelector('[data-forma="transferencia"]');
-    if (fT && typeof st.recaudadoTransferencia === 'number') fT.textContent = fmtCents(st.recaudadoTransferencia);
+    // Total recaudado del día en el encabezado de Ventas: un solo monto
+    // (efectivo + transferencia sumados). El desglose por forma de pago
+    // ya no va en ese encabezado; vive en el Corte y en el Resumen, y
+    // las bandas del menú lateral se refrescan abajo con dineroMapa.
+    var fR = document.querySelector('[data-forma="recaudado"]');
+    if (fR && typeof st.recaudado === 'number') fR.textContent = fmtCents(st.recaudado);
     // Bloque «DINERO DEL DÍA» del menú lateral: las bandas de colores se
     // refrescan en vivo con el pago (recaudado, efectivo, transferencia,
     // desembolsado, movimientos manuales y saldo de caja).
