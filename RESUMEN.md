@@ -372,6 +372,67 @@ vez cerrado el día desaparecerá de la lista». Quedó así:
   ayer — en la base local fresca, sin actividad, la mora reproduce
   1.4% / $1,785 exactos.
 
+## Paleta suave: blanco, grises claros y vino suave (2026-12-03)
+
+Víctor pidió que la aplicación «se vea más limpia»: colores «un poco
+no tan fuertes», cada apartado «más claro», y señaló Ventas como la
+pantalla que «se ve muy fuerte». Su precisión del mismo día fijó la
+dirección: el **gris** como parte importante del lenguaje visual
+(fondos, bandas, bordes y textos de apoyo en grises claros y medios),
+el **azul marino deja de ser protagonista** — queda solo como acento
+menor en textos puntuales donde ya existía (encabezados, montos, el
+logo) — y la base queda **blanco + grises claros + vino suave como
+color de marca principal**. Es solo presentación (`public/style.css`):
+no cambia estructura, textos ni comportamiento.
+
+- **Variables nuevas en `:root`:** `--vino-soft #9e4353`,
+  `--vino-tint2 #f3dde1`, `--vino-line #dfaeb6`, `--gray-tint #eef1f4`,
+  `--gray-tint2 #e3e8ed`, `--gray-line #c3ccd6`, `--slate #43536a` y los
+  pasteles de categoría (`--ok-tint`, `--bad-tint`, `--warn-tint`,
+  `--teal-tint` con sus textos oscuros). El fondo general bajó a un
+  gris neutro (`--bg #f3f4f6`) y el borde general a `#d9dee4`.
+- **Bandas y encabezados:** la barra superior y el encabezado del menú
+  lateral pasaron del degradado vino sólido a un degradado claro
+  (tinte vino → gris claro) con texto oscuro y la marca en vino; el
+  login, de fondo vino sólido a degradado de tintes claros; los
+  encabezados de pantalla completa («Nuevo pago», «Nuevo movimiento»)
+  y el pie de totales de «Nueva Venta», de bloques azul marino sólidos
+  a bandas gris claro con el total en vino.
+- **Ventas (la prioridad):** tarjetas con borde izquierdo vino suave,
+  avatar de iniciales en gris claro con texto pizarra, insignias en
+  gris («Paga los…») y verde pastel («● Hoy»), chips de filtro activos
+  en tinte vino (y los de categoría en su pastel), y los bloques de
+  estado que eran sólidos (Pagado, Desembolso, Venta saldada,
+  Condonada, Adelanto) ahora son pasteles claros con texto de su color.
+  El halo de color de los filtros (Pagaron/No pagaron/Condonaciones/
+  Adelantos) bajó ~1/3 de intensidad (alfas ~.55/.42/.20) sin
+  quitarse. El sello nuevo **«Venta saldada»** nació ya en pastel
+  verde (se retiró una regla duplicada que lo pintaba verde oscuro
+  sólido).
+- **Resto de pantallas, mismo lenguaje:** botones base en gris claro y
+  botón primario en vino suave; barras de avance en degradado vino
+  suave; nodos de la línea de tiempo del estado de cuenta en pasteles;
+  bandas de totales del Corte y el Resumen con el monto fuerte en
+  vino; barras del Resumen general (capital en vino suave, interés en
+  gris); gráfica de mora semanal en grises con el cierre en vino
+  suave; FAB y botón «+» del stepper en vino suave; enlaces en vino.
+  Los anillos de avance de las tarjetas de cartera conservan su arco
+  marino/verde (trazo fino, acento menor).
+- **Service worker v4:** las cachés subieron a
+  `crecimientofuturo-estaticos-v4` / `-paginas-v4` para que el nuevo
+  `style.css` llegue de inmediato a los celulares.
+- **Pruebas locales (base fresca, siembra + 8 importadores):** panel
+  con el total $1,369,806; Ventas de Jennifer con sus 41 tarjetas,
+  mora 1.4% e insignias «● Hoy» / «Diario · Lun a Vie» y atrasos en
+  pesos ($610 y $75); Luis 68 tarjetas y Rafaela 63. Sobre la misma
+  base se ejercitó el flujo completo del registro único: Denisse
+  liquidó con $1,175 y Dulce con dos capturas ($300 + $310) que se
+  fusionaron en UN registro de $610 (el reenvío del mismo `reg_id`
+  respondió «ya estaba registrado», sin duplicar); ambas tarjetas
+  quedaron con el sello «✅ Venta saldada» en su pastel y el Corte
+  mostró un solo renglón de Dulce con el desglose «Efectivo $300.00 ·
+  Transferencia $310.00».
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es
