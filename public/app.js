@@ -570,6 +570,12 @@
   // La define la sección de tarjetas si está en la página; el registro de pago
   // por AJAX la llama tras reemplazar una tarjeta para refrescar conteos.
   var refrescarListaClientes = function () {};
+  // Igual que la anterior, pero además limpia el texto del buscador: es la
+  // que llaman las operaciones hechas desde la hoja del cliente que lo
+  // sacan de los pendientes (pago, «No dio pago», adelanto, condonación),
+  // para que al volver a la lista se vean todos los que faltan por
+  // registrar sin borrar el nombre a mano (Víctor, 2026-12-03).
+  var limpiarBusquedaVentas = function () {};
   (function () {
     // Altura real de la barra superior, para que el buscador fijo no la tape.
     var topbar = document.querySelector('.topbar');
@@ -664,6 +670,11 @@
       });
     }
     refrescarListaClientes = function () { contarChips(); aplicarFiltro(); };
+    limpiarBusquedaVentas = function () {
+      if (inputBuscar) inputBuscar.value = '';
+      contarChips();
+      aplicarFiltro();
+    };
     if (inputBuscar) inputBuscar.addEventListener('input', aplicarFiltro);
     if (chipsRow) chipsRow.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-filter]');
@@ -672,6 +683,16 @@
       chipsRow.querySelectorAll('.fchip').forEach(function (b) { b.classList.toggle('active', b === btn); });
       aplicarFiltro();
     });
+    // Las operaciones que terminan recargando la página («No dio pago» en
+    // línea y la condonación) dejan una marca en sessionStorage antes de
+    // salir: si viene esa marca, el buscador nace limpio aunque el
+    // navegador restaure en el campo el texto que traía al recargar.
+    try {
+      if (sessionStorage.getItem('rvLimpiarBusqueda')) {
+        sessionStorage.removeItem('rvLimpiarBusqueda');
+        if (inputBuscar) inputBuscar.value = '';
+      }
+    } catch (e) {}
     contarChips();
     aplicarFiltro();
   })();
@@ -1124,7 +1145,7 @@
           var nueva = tmp.firstElementChild;
           nueva.classList.add('flash-once');
           card.replaceWith(nueva);
-          refrescarListaClientes();
+          limpiarBusquedaVentas();
           cerrarHojaCliente();
         }
         if (data.stats) actualizarTotales(data.stats);
@@ -1175,7 +1196,7 @@
           var nueva = tmp.firstElementChild;
           nueva.classList.add('flash-once');
           card.replaceWith(nueva);
-          refrescarListaClientes();
+          limpiarBusquedaVentas();
           cerrarHojaCliente();
         }
         if (data.stats) actualizarTotales(data.stats);
@@ -1274,7 +1295,7 @@
     });
     marcarTarjetaLocal(card, '⏳ Pago guardado en el celular · se enviará al volver el internet', 'pagado');
     cerrarHojaCliente();
-    refrescarListaClientes();
+    limpiarBusquedaVentas();
     mostrarAnimacion('guardado');
     toast('📴 Sin conexión: el pago quedó guardado en tu celular y se enviará solo al volver el internet.');
   }
@@ -1293,6 +1314,7 @@
       descripcion: (datos.get('descripcion') || '').trim().slice(0, 200) || null,
     });
     cerrarHojaCliente();
+    limpiarBusquedaVentas();
     mostrarAnimacion('guardado');
     toast('📴 Sin conexión: el adelanto quedó guardado en tu celular y se enviará solo al volver el internet.');
   }
@@ -1410,7 +1432,11 @@
       if (tipo === 'sin_pago') marcarTarjetaLocal(card, '⏳ «No dio pago» guardado · se enviará al volver el internet', 'nopago');
       else marcarTarjetaLocal(card, '⏳ Marca quitada en el celular · se enviará al volver el internet', 'sin-registrar');
       cerrarHojaCliente();
-      refrescarListaClientes();
+      // Solo «No dio pago» saca al cliente de los pendientes y limpia el
+      // buscador; «Quitar marca» lo regresa a la lista, así que en ese
+      // caso la búsqueda se conserva y solo se refresca la lista.
+      if (tipo === 'sin_pago') limpiarBusquedaVentas();
+      else refrescarListaClientes();
       mostrarAnimacion('guardado');
       toast('📴 Sin conexión: quedó guardado en tu celular y se enviará solo al volver el internet.');
     }
@@ -1423,9 +1449,24 @@
       .then(function (r) {
         if (!r.ok) throw new Error('http');
         mostrarAnimacion(tipo === 'sin_pago' ? 'nopago' : 'pago');
+        // «No dio pago» saca al cliente de los pendientes: antes de
+        // recargar se deja la marca para que la lista nazca con el
+        // buscador limpio (la lee el arranque de la lista). «Quitar
+        // marca» no la pone: ese cliente vuelve a los pendientes.
+        if (tipo === 'sin_pago') { try { sessionStorage.setItem('rvLimpiarBusqueda', '1'); } catch (e) {} }
         setTimeout(function () { window.location.reload(); }, 1000);
       })
       .catch(guardar);
+  });
+
+  // La condonación es un envío normal del formulario (al volver, la
+  // página se recarga): se deja la misma marca de «limpiar el buscador»
+  // para que la lista regrese sin el nombre del cliente condonado. No se
+  // intercepta nada: el formulario se envía como siempre.
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form.classList || !form.classList.contains('condonar-form')) return;
+    try { sessionStorage.setItem('rvLimpiarBusqueda', '1'); } catch (err) {}
   });
 
   // Aviso antes de cerrar el día con registros aún guardados en el celular:

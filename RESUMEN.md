@@ -469,6 +469,60 @@ no cambia estructura, textos ni comportamiento.
   «✓ Pago» (su caja sigue abierta en producción) y la mora en 0.5%
   ($610), sin regresiones.
 
+## El buscador de Ventas se limpia tras registrar, y WhatsApp directo en la tarjeta (2026-12-03)
+
+Dos pedidos de Víctor de la misma tarde, en un solo despliegue:
+
+1. **El buscador se limpia al completar una operación desde la hoja.**
+   Molestia: buscaba un nombre, registraba el pago (o el «No dio pago»)
+   y al volver a la lista el nombre seguía en el buscador, así que la
+   lista seguía filtrada y había que borrarlo a mano para ver a los
+   demás pendientes. Ahora, al completarse desde la hoja una operación
+   que saca al cliente de los pendientes — **pago, «No dio pago»,
+   adelanto o condonación** — el buscador queda limpio y la lista
+   muestra a todos los que faltan por registrar. Si solo se busca y se
+   abre/cierra la hoja **sin registrar nada, la búsqueda se conserva**.
+   Mecanismo (todo en `public/app.js`, sin tocar cifras ni el filtro):
+   - La sección del buscador expone `limpiarBusquedaVentas()` (vacía el
+     input y reaplica el filtro con conteos), hermana de
+     `refrescarListaClientes()`. La llaman los éxitos en línea del pago
+     y del adelanto (tras reemplazar la tarjeta) y los guardados sin
+     conexión de pago y adelanto (al encolarse desde la hoja se limpia
+     igual).
+   - Los flujos que **recargan la página** («No dio pago» en línea y la
+     condonación, que es un envío normal del formulario) dejan antes de
+     salir una marca `rvLimpiarBusqueda` en `sessionStorage`; el
+     arranque de la lista la consume y nace con el buscador limpio
+     (aunque el navegador restaure el texto que traía el campo al
+     recargar). «Quitar marca» NO pone la marca ni limpia: ese cliente
+     vuelve a los pendientes.
+   - La actualización en vivo de la cartera (cambios de OTRA persona)
+     sigue conservando el texto del buscador, como siempre.
+2. **Botón de WhatsApp directo en la tarjeta de Ventas.** Cada tarjeta
+   trae, junto al avatar, un botón chico redondo verde suave
+   (`.cc-wa`, solo si el cliente tiene teléfono; sin número no aparece)
+   que abre `wa.me` con **el mismo mensaje de siempre**
+   (`waMensajePagoLink`: saludo con el nombre y SOLO el monto de su
+   pago/cuota, nunca el saldo). Es un enlace: el clic de la tarjeta ya
+   ignora los enlaces, así que tocarlo **no abre la hoja**. La hoja del
+   cliente ya traía la opción «Enviar mensaje por WhatsApp» en sus dos
+   vistas (opciones y «Más opciones»), así que ahí no se agregó nada.
+   SW a **v6**.
+
+   Probado en local (base fresca, caja de Jennifer abierta, suite jsdom
+   contra el servidor local con la página y el `app.js` reales, 17/17):
+   buscar «denisse» filtra la lista; abrir y cerrar su hoja sin
+   registrar conserva la búsqueda; registrar su cuota limpia el
+   buscador, Denisse queda «pagado» fuera de los pendientes y los demás
+   (Dulce) se ven sin borrar nada; su saldo bajó de $1,175 a $900. La
+   tarjeta de Denisse trae el botón con
+   `https://wa.me/529221778088?text=…` (mensaje con su nombre y su pago
+   de $275, sin saldo) y tocarlo no abre la hoja; 36 de 41 tarjetas
+   traen el botón (las que tienen teléfono) y la de Susana Sarmiento
+   (sin teléfono) no. Con la marca de recarga puesta, la lista nace con
+   el buscador limpio y la marca se consume; sin marca, el texto
+   restaurado se conserva (control).
+
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
 Un cliente está **en mora** cuando va **en atraso**, y el atraso es
