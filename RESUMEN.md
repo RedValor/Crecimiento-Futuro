@@ -1207,3 +1207,23 @@ servicio en Render**.
   Garcia con 9221628181) y el saldo total se mantiene en $1,369,806
   (la diferencia de $660 vista después en el panel es un pago real
   que Jorge Borvonio registró en producción, según la bitácora).
+- **Tercera subida (2026-12-04):** directorios de las 7 carteras
+  restantes (ver «Directorios de las 7 carteras restantes» arriba):
+  `import-once-directorios.js` + `import-directorios.json` +
+  `importacion/extraer_directorios.py`, enganchados al arranque tras
+  los contactos de Jennifer. La subida se hizo sobre el árbol que ya
+  traía el trabajo simultáneo de «Nueva Venta solo Diario» (SW v7),
+  sin tocarlo. Commit: `cb13bf376966162a48ec25c3cf46cc6bb921c93d`
+  (51 archivos). Verificado en vivo tras el redespliegue con la
+  cuenta maestra: el Directorio de cada cartera muestra las personas
+  «Sin crédito» nuevas (Rafaela 108, Jorge 96, Luis 94, Mayra 69,
+  Virginia 65, Nathanael 59, Daniel 49) y los teléfonos cargados
+  (Dora Simota con 9221576618 y su dirección de Cartera 1, con botón
+  de WhatsApp; Zuleyma Morales Joaquin con 9221954775; Estefana
+  Gonzalez Sanchez con 9221778692; las sin-datos — Celinda Bautista
+  Lopez, entre otras — sin teléfono, como quedó asentado); el saldo
+  total en el panel es $1,362,509.50, menor que los $1,369,806 de la
+  importación por la cobranza real de los asesores desde el
+  2026-12-03 (la carga en sí no mueve dinero: en local dejó el saldo
+  idéntico); y la Nueva Venta sigue solo Diario en Jennifer y con
+  los tres tipos en Luis, con el SW en v7.
