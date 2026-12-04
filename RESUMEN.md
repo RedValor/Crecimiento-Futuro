@@ -432,6 +432,20 @@ no cambia estructura, textos ni comportamiento.
   quedaron con el sello «✅ Venta saldada» en su pastel y el Corte
   mostró un solo renglón de Dulce con el desglose «Efectivo $300.00 ·
   Transferencia $310.00».
+- **Despliegue y verificación en vivo (2026-12-03):** commit `82a3e9f`
+  (48 archivos; el árbol subido ya incluía completo el trabajo del
+  registro único y la venta saldada del commit `2def639`). Render
+  redesplegó: `/style.css` sirve la paleta nueva y `/sw.js` la v4.
+  Con la cuenta maestra en producción: Ventas de Jennifer con sus 41
+  tarjetas e insignias, Luis con sus 68 y sus días («Paga los jueves»
+  ×19, «Lun y Vie» ×8…), Mayra con sus 30 y **Jorge Libert intacto**
+  tras el redespliegue (saldo $275.00, «✓ Pago: $275.00», un solo
+  pago); **Arturo** entra como coordinador y el panel responde 200.
+  La mora de Jennifer en vivo marca **0.5% ($610, solo Dulce)** y NO
+  es regresión de este pase visual: es la actividad real de hoy
+  (Jennifer cobró $12,005 en 36 pagos y Denisse salió de la mora, como
+  quedó asentado en la sección anterior); en la base local fresca la
+  misma regla reproduce **1.4% / $1,785** exactos.
 
 ## Mora por atraso acumulado (regla de CF, confirmada por Víctor el 2026-12-03)
 
