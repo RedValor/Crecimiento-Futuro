@@ -3892,10 +3892,14 @@ app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
   // Totales globales: lo que antes mostraba el «Resumen general», sumado
   // de todas las carteras, cada una con el día de su caja abierta (la
   // función resumenGeneral ya resuelve el día de trabajo por cartera).
+  // El coordinador NO ve saldos de cartera (Víctor, 2026-12-04): la
+  // tarjeta global de saldo por recaudar con su capital/interés solo
+  // se pinta para la cuenta maestra; los totales operativos del día
+  // (esperado, recaudo y mora del día) los sigue viendo igual.
   const { global } = stats.resumenGeneral(todayKey());
   const totalesHtml = `
     <div class="grid stats-grid">
-      <div class="card stat"><span>Saldo por recaudar (todas)</span><b>${fmtMoney(global.saldoPorRecaudar)}</b><small>Capital ${fmtMoney(global.capitalPorRecaudar)} · Interés ${fmtMoney(global.interesPorRecaudar)}</small></div>
+      ${req.user.role === 'admin' ? `<div class="card stat"><span>Saldo por recaudar (todas)</span><b>${fmtMoney(global.saldoPorRecaudar)}</b><small>Capital ${fmtMoney(global.capitalPorRecaudar)} · Interés ${fmtMoney(global.interesPorRecaudar)}</small></div>` : ''}
       <div class="card stat"><span>Esperado (todas)</span><b>${fmtMoney(global.esperado)}</b><small>del día de trabajo de cada cartera</small></div>
       <div class="card stat"><span>Recaudo del día (todas)</span><b>${fmtMoney(global.recaudado)}</b><small>${global.pctCobrado.toFixed(1)}% de lo esperado</small></div>
       <div class="card stat"><span>Mora del día (todas)</span><b>${fmtMoney(global.moraCents)}</b><small>${global.pctMora.toFixed(1)}% · ${global.conteos.noDieronPago} no dieron pago</small></div>
@@ -3916,7 +3920,7 @@ app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
     <h1>🧾 Resumen de carteras</h1>
     ${req.user.role === 'admin'
       ? '<p class="muted">Panel de cajas de la cuenta maestra: desde aquí se abre y se cierra la caja de cada cartera. Toca «Ver resumen» para el detalle completo de una caja.</p>'
-      : '<p class="muted">Panel de supervisión del coordinador (solo consulta): aquí ves el estado y los totales de todas las cajas; abrir y cerrar cajas es solo de la cuenta maestra. Toca «Ver resumen» para el detalle completo de una caja.</p>'}
+      : '<p class="muted">Panel de supervisión del coordinador (solo consulta): aquí ves el estado de todas las cajas y las cifras operativas del día, sin los saldos totales de las carteras; abrir y cerrar cajas es solo de la cuenta maestra. Toca «Ver resumen» para el detalle de una caja.</p>'}
     <p><a class="btn" href="/mora-semana">📈 Mora de la semana</a></p>
     ${totalesHtml}
     ${tarjetas}
@@ -3955,14 +3959,19 @@ app.get('/resumen-carteras/:id', auth.requireSupervision, (req, res) => {
   // Lo que el «Resumen general» mostraba de esta cartera, calculado para
   // el mismo día del detalle (el día de la caja): saldo por recaudar con
   // su desglose, esperado, avance y la conciliación completa del día.
+  // El coordinador NO ve saldos de cartera (Víctor, 2026-12-04): el
+  // saldo por recaudar y su desglose capital/interés solo se pintan
+  // para la cuenta maestra; esperado, avance y conciliación del día
+  // (cifras operativas) los sigue viendo igual.
+  const esMaestra = req.user.role === 'admin';
   const resumenGeneralCartera = `
     <div class="card">
       <h2>Resumen general de la cartera</h2>
-      <div class="big-num">${fmtMoney(s.saldoPorRecaudar)}</div>
-      <div class="muted">saldo por recaudar</div>
+      ${esMaestra ? `<div class="big-num">${fmtMoney(s.saldoPorRecaudar)}</div>
+      <div class="muted">saldo por recaudar</div>` : ''}
       <div class="rc-rows">
-        <div class="drow"><span>Capital por recaudar</span><b>${fmtMoney(s.capitalPorRecaudar)}</b></div>
-        <div class="drow"><span>Interés por recaudar</span><b>${fmtMoney(s.interesPorRecaudar)}</b></div>
+        ${esMaestra ? `<div class="drow"><span>Capital por recaudar</span><b>${fmtMoney(s.capitalPorRecaudar)}</b></div>
+        <div class="drow"><span>Interés por recaudar</span><b>${fmtMoney(s.interesPorRecaudar)}</b></div>` : ''}
         <div class="drow"><span>Esperado del día</span><b>${fmtMoney(s.esperado)}</b></div>
         <div class="drow"><span>Avance del día</span><b>${s.pctCobrado.toFixed(1)}%</b></div>
       </div>

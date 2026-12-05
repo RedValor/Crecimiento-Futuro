@@ -1514,3 +1514,47 @@ sesión.
   la cuenta de la asesora Jennifer, navegando = también 0. La prueba
   del pago con GPS se hizo en local para no registrar pagos de prueba
   en producción.
+
+## Coordinadores sin saldos de cartera en el Resumen (2026-12-04, noche)
+
+Pedido de Víctor (2026-12-04, 15:08, programado para después de las
+21:00 para no estorbar la cobranza): en «Resumen de carteras», los
+coordinadores (Arturo y Antonio) siguen viendo los resúmenes, pero
+SIN los saldos completos de las carteras. Solo visibilidad por rol en
+`src/app.js`; no se tocó ningún cálculo, dato ni permiso de operación
+(el coordinador sigue sin poder operar):
+
+- **Panel `/resumen-carteras`**: para el rol `coordinador` ya NO se
+  pinta la tarjeta global «Saldo por recaudar (todas)» con su desglose
+  «Capital · Interés». El texto de bienvenida del coordinador ahora
+  dice que ve las cifras operativas del día sin los saldos totales.
+- **Detalle `/resumen-carteras/:id`**: en la sección «Resumen general
+  de la cartera», para el coordinador ya NO se pintan el número grande
+  de saldo por recaudar ni los renglones «Capital por recaudar» e
+  «Interés por recaudar» (guardados tras `req.user.role === 'admin'`).
+- **Lo que el coordinador SÍ sigue viendo, igual que hoy**: las 8
+  carteras con asesor, día de cobranza, clientes activos, estado y
+  apertura de cada caja y su saldo de caja; los totales operativos
+  globales (esperado, recaudo del día y mora del día, con su %); y en
+  el detalle, esperado del día, avance %, la conciliación completa del
+  día, el «Resumen de caja» con recaudado/efectivo/transferencia,
+  desembolsado, ingresos, egresos y saldo de caja, y las bandas
+  RECAUDO DEL DÍA / DESEMBOLSOS / TOTAL CAJA. El saldo de caja NO es
+  saldo de cartera: es el dinero operativo del día, por eso se queda.
+  El menú lateral de estas pantallas ya no traía saldo por recaudar
+  para nadie (solo el % de mora), así que ahí no hubo que tocar nada.
+  La explicación «Cómo se calcula» se queda: es texto sin cifras.
+- La cuenta maestra ve todo exactamente como hoy, en panel y en los
+  8 detalles. Los asesores siguen sin acceso al panel (403).
+- SW a **v15**.
+
+**Probado en local** (base fresca: siembra + los 8 importadores,
+conciliada en $1,369,806, con un coordinador de prueba): el panel del
+coordinador no trae «Saldo por recaudar (todas)» ni el total
+$1,369,806 y conserva esperado/recaudo/mora del día, saldo de caja y
+clientes activos; en los 8 detalles el coordinador no ve el saldo de
+ninguna cartera (126,450 / 179,703 / 152,877 / 157,501 / 81,695 /
+111,450 / 299,945 / 260,185, todos ocultos) ni los renglones de
+capital/interés, y conserva esperado, avance, conciliación, resumen
+de caja y bandas del día; la maestra ve todos los saldos en panel y
+en los 8 detalles, como hoy.
