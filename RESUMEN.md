@@ -1558,3 +1558,16 @@ ninguna cartera (126,450 / 179,703 / 152,877 / 157,501 / 81,695 /
 capital/interés, y conserva esperado, avance, conciliación, resumen
 de caja y bandas del día; la maestra ve todos los saldos en panel y
 en los 8 detalles, como hoy.
+- **Publicación**: commit `bd5b3b156f59c7bb2b09cc97c8e19b344faa442e`
+  (51 archivos, sobre `6f8a68e`; antes de tocar se verificó que el
+  árbol de despliegue local coincidía archivo por archivo con el
+  HEAD de GitHub). Verificado EN VIVO tras el redespliegue
+  (`sw.js` sirve **v15**) con la cuenta maestra y con la cuenta real
+  del coordinador **Arturo**: su panel ya no trae «Saldo por
+  recaudar (todas)» ni el total global ($1,358,444.50 al momento de
+  la revisión, solo visible para la maestra) y conserva esperado,
+  recaudo y mora del día, saldos de caja, clientes activos y días de
+  cobranza; en los 8 detalles en vivo el saldo grande de cada cartera
+  y los renglones de capital/interés no aparecen para Arturo y sí
+  para la maestra, y él conserva esperado, avance, conciliación,
+  resumen de caja y bandas del día en todos. Sin regresiones.
