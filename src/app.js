@@ -1964,9 +1964,39 @@ function aplicarCondonacionAlCliente(c, amount, dayKey) {
 // cliente condonado a $0 sale de las ventas activas al cerrar el día,
 // como cualquier cliente terminado, y su historial queda guardado igual.
 // Requiere internet (no entra al modo sin conexión), como los desembolsos.
+// Respuesta JSON para las acciones de la hoja del cliente hechas sin
+// recargar la página (Víctor, 2026-12-06): al registrar o quitar un
+// pago, una marca «No dio pago», un adelanto o una condonación desde
+// Ventas, la página NO se recarga y el asesor se queda en el mismo
+// lugar de la lista donde estaba trabajando (antes varias de estas
+// acciones recargaban y lo devolvían hasta arriba). El cuerpo trae la
+// tarjeta del cliente ya actualizada y los totales del día, igual que
+// la respuesta del registro de pago.
+function respuestaTarjeta(req, res, clientId, portfolioId, day, msg) {
+  const portfolio = db.prepare('SELECT * FROM portfolios WHERE id = ?').get(portfolioId);
+  const s = stats.statsCartera(portfolio, day);
+  const cuadre = cuadreCaja(portfolio.id, day, s);
+  const actualizado = db.prepare('SELECT * FROM clients WHERE id = ?').get(clientId);
+  return res.json({
+    ok: true,
+    msg,
+    cardHtml: clienteCardHtml(req, actualizado, s),
+    stats: {
+      recaudado: s.recaudado, esperado: s.esperado, desembolsado: s.desembolsado,
+      recaudadoEfectivo: s.recaudadoEfectivo, recaudadoTransferencia: s.recaudadoTransferencia,
+      saldoCaja: cuadre.saldo, ingMan: cuadre.ingMan, egrMan: cuadre.egrMan,
+      movimientosHtml: movManualesListaHtml(cuadre),
+      ...(req.user.role === 'admin' ? { saldoPorRecaudar: s.saldoPorRecaudar } : {}),
+      pctCobrado: s.pctCobrado, cerrado: s.cerrado,
+      moraSaldoCents: s.moraSaldoCents, pctMoraSaldo: s.pctMoraSaldo, moraClientes: s.moraClientes,
+    },
+  });
+}
+
 app.post('/cliente/:id/condonar', auth.requireLogin, (req, res) => {
   const c = getClient(req, res, req.params.id);
   if (!c) return;
+  const wantsJson = String(req.body.ajax || '') === '1' || String(req.headers.accept || '').includes('application/json');
   // Condonar deuda es facultad solo de la cuenta maestra (Víctor lo
   // confirmó el 2026-12-01), igual que registrar desembolsos: el asesor
   // ni ve la opción en la hoja ni puede usar la ruta directamente.
@@ -1975,10 +2005,13 @@ app.post('/cliente/:id/condonar', auth.requireLogin, (req, res) => {
   // y queda con el day_key de la caja.
   const day = stats.diaDeTrabajo(c.portfolio_id);
   const destino = `/cartera/${c.portfolio_id}`;
-  if (!day) return res.redirect(back(destino, { err: MSJ_SIN_CAJA }));
-  if (c.termino_day_key) return res.redirect(back(destino, { err: 'Este cliente ya terminó; no tiene deuda que condonar.' }));
+  const fail = (msg) => wantsJson
+    ? res.status(400).json({ ok: false, error: msg })
+    : res.redirect(back(destino, { err: msg }));
+  if (!day) return fail(MSJ_SIN_CAJA);
+  if (c.termino_day_key) return fail('Este cliente ya terminó; no tiene deuda que condonar.');
   let amount = parsePesosToCents(req.body.monto);
-  if (!amount || amount <= 0) return res.redirect(back(destino, { err: 'Escribe el monto a condonar.' }));
+  if (!amount || amount <= 0) return fail('Escribe el monto a condonar.');
   if (amount > c.saldo_cents) amount = c.saldo_cents;
   const descripcion = String(req.body.descripcion || '').trim().slice(0, 200) || null;
   let saldoDespues = 0;
@@ -1991,6 +2024,7 @@ app.post('/cliente/:id/condonar', auth.requireLogin, (req, res) => {
   // Igual que un pago: condonar quita la marca de «No dio pago» de hoy.
   db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(c.id, day);
   logActividad(req.user, 'Condonó deuda', `${c.name}: ${fmtMoney(amount)}${descripcion ? ` · ${descripcion}` : ''}`, { portfolioId: c.portfolio_id, clientId: c.id });
+  if (wantsJson) return respuestaTarjeta(req, res, c.id, c.portfolio_id, day, `Deuda condonada a ${c.name}: ${fmtMoney(amount)}.`);
   res.redirect(back(destino, { msg: `Deuda condonada a ${c.name}: ${fmtMoney(amount)}. Su saldo quedó en ${fmtMoney(saldoDespues)} (ese dinero no entró a la caja).` }));
 });
 
@@ -2157,13 +2191,18 @@ app.post('/pago/:id/eliminar', auth.requireLogin, (req, res) => {
   if (!auth.canAccessPortfolio(req.user, p.portfolio_id)) return res.status(403).send(auth.forbiddenPage());
   const cliPago = db.prepare('SELECT name FROM clients WHERE id = ?').get(p.client_id);
   const nombreCli = cliPago ? cliPago.name : 'Cliente';
+  const wantsJson = String(req.body.ajax || '') === '1' || String(req.headers.accept || '').includes('application/json');
+  const fail = (msg) => wantsJson
+    ? res.status(400).json({ ok: false, error: msg })
+    : res.redirect(back(`/cartera/${p.portfolio_id}`, { err: msg }));
   if (p.saldo_antes_cents == null) {
     // Pago de antes de la aplicación inmediata (o del historial importado):
     // si ya se aplicó al cerrar su día no se puede quitar; si quedó
     // pendiente de su cierre, se quita sin tocar el saldo (nunca se aplicó).
-    if (p.applied) return res.redirect(back(`/cartera/${p.portfolio_id}`, { err: 'Ese pago ya se aplicó al cerrar el día; no se puede quitar.' }));
+    if (p.applied) return fail('Ese pago ya se aplicó al cerrar el día; no se puede quitar.');
     db.prepare('DELETE FROM payments WHERE id = ?').run(p.id);
     logActividad(req.user, 'Pago eliminado', `${nombreCli}: ${fmtMoney(p.amount_cents)}`, { portfolioId: p.portfolio_id, clientId: p.client_id, lat: p.lat, lng: p.lng });
+    if (wantsJson) return respuestaTarjeta(req, res, p.client_id, p.portfolio_id, stats.diaDeTrabajo(p.portfolio_id) || p.day_key, 'Pago eliminado.');
     return res.redirect(back(`/cartera/${p.portfolio_id}`, { msg: 'Pago eliminado.' }));
   }
   // Pago nuevo: ya se aplicó al saldo en el momento del registro. Solo se
@@ -2171,18 +2210,19 @@ app.post('/pago/:id/eliminar', auth.requireLogin, (req, res) => {
   // trabajo de la cartera), revirtiendo su efecto.
   const day = stats.diaDeTrabajo(p.portfolio_id);
   if (!day || p.day_key !== day || stats.diaCerrado(p.portfolio_id, day)) {
-    return res.redirect(back(`/cartera/${p.portfolio_id}`, { err: 'Ese pago ya quedó en una caja cerrada; no se puede quitar.' }));
+    return fail('Ese pago ya quedó en una caja cerrada; no se puede quitar.');
   }
   // Los pagos se quitan del más reciente al más antiguo: si este cliente
   // tiene un pago posterior, primero hay que quitar ese.
   const posterior = db.prepare('SELECT 1 AS ok FROM payments WHERE client_id = ? AND id > ?').get(p.client_id, p.id);
-  if (posterior) return res.redirect(back(`/cartera/${p.portfolio_id}`, { err: 'Este cliente tiene un pago más reciente; quita primero ese.' }));
+  if (posterior) return fail('Este cliente tiene un pago más reciente; quita primero ese.');
   db.tx(() => {
     db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ?, termino_day_key = NULL, termino_motivo = NULL WHERE id = ?')
       .run(p.saldo_antes_cents, p.cuotas_antes, p.client_id);
     db.prepare('DELETE FROM payments WHERE id = ?').run(p.id);
   });
   logActividad(req.user, 'Pago eliminado', `${nombreCli}: ${fmtMoney(p.amount_cents)} (saldo revertido)`, { portfolioId: p.portfolio_id, clientId: p.client_id, lat: p.lat, lng: p.lng });
+  if (wantsJson) return respuestaTarjeta(req, res, p.client_id, p.portfolio_id, day, 'Pago eliminado y saldo actualizado.');
   res.redirect(back(`/cartera/${p.portfolio_id}`, { msg: 'Pago eliminado y saldo actualizado.' }));
 });
 
@@ -2199,12 +2239,17 @@ app.post('/adelanto/:id/quitar', auth.requireLogin, (req, res) => {
   const cliAd = db.prepare('SELECT name FROM clients WHERE id = ?').get(a.client_id);
   const nombreAd = cliAd ? cliAd.name : 'Cliente';
   const destino = `/cartera/${a.portfolio_id}`;
+  const wantsJson = String(req.body.ajax || '') === '1' || String(req.headers.accept || '').includes('application/json');
+  const fail = (msg) => wantsJson
+    ? res.status(400).json({ ok: false, error: msg })
+    : res.redirect(back(destino, { err: msg }));
   const day = stats.diaDeTrabajo(a.portfolio_id);
   if (!day || a.day_key !== day || stats.diaCerrado(a.portfolio_id, day)) {
-    return res.redirect(back(destino, { err: 'Ese adelanto ya quedó en una caja cerrada; no se puede quitar.' }));
+    return fail('Ese adelanto ya quedó en una caja cerrada; no se puede quitar.');
   }
   db.prepare('DELETE FROM adelantos WHERE id = ?').run(a.id);
   logActividad(req.user, 'Quitó un adelanto', `${nombreAd}: vuelve a contar como sin registrar hoy`, { portfolioId: a.portfolio_id, clientId: a.client_id });
+  if (wantsJson) return respuestaTarjeta(req, res, a.client_id, a.portfolio_id, day, 'Adelanto quitado: el cliente vuelve a contar como sin registrar hoy.');
   res.redirect(back(destino, { msg: 'Adelanto quitado: el cliente vuelve a contar como sin registrar hoy.' }));
 });
 
@@ -2226,9 +2271,13 @@ app.post('/condonacion/:id/cancelar', auth.requireLogin, (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).send(auth.forbiddenPage());
   const volverEstado = req.body.volver === 'estado';
   const destino = volverEstado ? `/cliente/${cd.client_id}/estado` : `/cartera/${cd.portfolio_id}`;
+  const wantsJson = String(req.body.ajax || '') === '1' || String(req.headers.accept || '').includes('application/json');
+  const fail = (msg) => wantsJson
+    ? res.status(400).json({ ok: false, error: msg })
+    : res.redirect(back(destino, { err: msg }));
   const day = stats.diaDeTrabajo(cd.portfolio_id);
   if (!day || cd.day_key !== day || stats.diaCerrado(cd.portfolio_id, day)) {
-    return res.redirect(back(destino, { err: 'La caja de ese día ya está cerrada; ya no se puede cancelar la condonación.' }));
+    return fail('La caja de ese día ya está cerrada; ya no se puede cancelar la condonación.');
   }
   const cli = db.prepare('SELECT * FROM clients WHERE id = ?').get(cd.client_id);
   if (!cli) return res.status(404).send('Cliente no encontrado');
@@ -2237,12 +2286,12 @@ app.post('/condonacion/:id/cancelar', auth.requireLogin, (req, res) => {
   // de antes se calculó ya con la condonación aplicada): primero hay que
   // quitar lo posterior, igual que con los pagos.
   const posteriorCond = db.prepare('SELECT 1 AS ok FROM condonaciones WHERE client_id = ? AND id > ?').get(cd.client_id, cd.id);
-  if (posteriorCond) return res.redirect(back(destino, { err: 'Este cliente tiene una condonación más reciente; cancela primero esa.' }));
+  if (posteriorCond) return fail('Este cliente tiene una condonación más reciente; cancela primero esa.');
   const saldoTrasCond = cd.saldo_antes_cents != null ? Math.max(0, cd.saldo_antes_cents - cd.amount_cents) : null;
   const pagoPosterior = db.prepare(`SELECT 1 AS ok FROM payments WHERE client_id = ? AND day_key = ?
     AND (created_at > ? OR (created_at = ? AND saldo_antes_cents = ?))`)
     .get(cd.client_id, cd.day_key, cd.created_at, cd.created_at, saldoTrasCond);
-  if (pagoPosterior) return res.redirect(back(destino, { err: 'Este cliente tiene un pago registrado después de la condonación; quita primero ese pago.' }));
+  if (pagoPosterior) return fail('Este cliente tiene un pago registrado después de la condonación; quita primero ese pago.');
   let saldoRestaurado;
   db.tx(() => {
     // Si el término del cliente vino de ESTA condonación, se limpia: el
@@ -2265,16 +2314,21 @@ app.post('/condonacion/:id/cancelar', auth.requireLogin, (req, res) => {
     db.prepare('DELETE FROM condonaciones WHERE id = ?').run(cd.id);
   });
   logActividad(req.user, 'Canceló una condonación', `${cli.name}: ${fmtMoney(cd.amount_cents)} (su saldo volvió a ${fmtMoney(saldoRestaurado)})`, { portfolioId: cd.portfolio_id, clientId: cd.client_id });
+  if (wantsJson) return respuestaTarjeta(req, res, cd.client_id, cd.portfolio_id, day, `Condonación cancelada: ${cli.name} vuelve a deber ${fmtMoney(saldoRestaurado)}.`);
   res.redirect(back(destino, { msg: `Condonación cancelada: ${cli.name} vuelve a deber ${fmtMoney(saldoRestaurado)}.` }));
 });
 
 app.post('/cliente/:id/nopago', auth.requireLogin, (req, res) => {
   const c = getClient(req, res, req.params.id);
   if (!c) return;
+  const wantsJson = String(req.body.ajax || '') === '1' || String(req.headers.accept || '').includes('application/json');
+  const fail = (msg) => wantsJson
+    ? res.status(400).json({ ok: false, error: msg })
+    : res.redirect(back(`/cartera/${c.portfolio_id}`, { err: msg }));
   // La marca va al día de trabajo (el de la caja abierta); sin caja no
   // se marca nada.
   const day = stats.diaDeTrabajo(c.portfolio_id);
-  if (!day) return res.redirect(back(`/cartera/${c.portfolio_id}`, { err: MSJ_SIN_CAJA }));
+  if (!day) return fail(MSJ_SIN_CAJA);
   // La marca «Desembolsó de nuevo» implica un crédito nuevo: solo la maestra.
   if (req.user.role !== 'admin' && req.body.reason === 'nuevo_desembolso') {
     return res.status(403).send(auth.forbiddenPage());
@@ -2284,21 +2338,27 @@ app.post('/cliente/:id/nopago', auth.requireLogin, (req, res) => {
   // puede contar como «No dio pago»: ese día no le tocaba pagar.
   if (reason === 'sin_pago') {
     const cubierto = db.prepare('SELECT 1 AS ok FROM adelantos WHERE client_id = ? AND day_key = ?').get(c.id, day);
-    if (cubierto) return res.redirect(back(`/cartera/${c.portfolio_id}`, { err: `${c.name} está cubierto por adelanto hoy; no se puede marcar como no pago.` }));
+    if (cubierto) return fail(`${c.name} está cubierto por adelanto hoy; no se puede marcar como no pago.`);
   }
   db.prepare(`INSERT INTO no_payments (client_id, portfolio_id, day_key, reason) VALUES (?, ?, ?, ?)
               ON CONFLICT(client_id, day_key) DO UPDATE SET reason = excluded.reason`)
     .run(c.id, c.portfolio_id, day, reason);
   logActividad(req.user, reason === 'sin_pago' ? 'Marcó «No dio pago»' : 'Marcó «Desembolsó de nuevo»', c.name, { portfolioId: c.portfolio_id, clientId: c.id });
+  if (wantsJson) return respuestaTarjeta(req, res, c.id, c.portfolio_id, day, `${c.name}: marcado como ${reason === 'sin_pago' ? 'No dio pago' : 'Desembolsó de nuevo'}.`);
   res.redirect(back(`/cartera/${c.portfolio_id}`, { msg: `${c.name}: marcado como ${reason === 'sin_pago' ? 'No dio pago' : 'Desembolsó de nuevo'}.` }));
 });
 app.post('/cliente/:id/quitar-nopago', auth.requireLogin, (req, res) => {
   const c = getClient(req, res, req.params.id);
   if (!c) return;
+  const wantsJson = String(req.body.ajax || '') === '1' || String(req.headers.accept || '').includes('application/json');
+  const fail = (msg) => wantsJson
+    ? res.status(400).json({ ok: false, error: msg })
+    : res.redirect(back(`/cartera/${c.portfolio_id}`, { err: msg }));
   const day = stats.diaDeTrabajo(c.portfolio_id);
-  if (!day) return res.redirect(back(`/cartera/${c.portfolio_id}`, { err: MSJ_SIN_CAJA }));
+  if (!day) return fail(MSJ_SIN_CAJA);
   db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(c.id, day);
   logActividad(req.user, 'Quitó la marca', c.name, { portfolioId: c.portfolio_id, clientId: c.id });
+  if (wantsJson) return respuestaTarjeta(req, res, c.id, c.portfolio_id, day, 'Marca quitada.');
   res.redirect(back(`/cartera/${c.portfolio_id}`, { msg: 'Marca quitada.' }));
 });
 
