@@ -9,7 +9,7 @@ const pdfs = require('./pdf');
 const push = require('./push');
 const {
   fmtMoney, parsePesosToCents, fmtCuotas, todayKey,
-  fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto,
+  fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, esc, waLink, creditoDesdeMonto, ajustarMontoCerrado, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto,
   TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tipoDe, totalPagosDe, diaPagoNombre, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar,
   atrasoPagos, nivelAtraso, fmtAtrasoPesos, primerDiaPago,
 } = require('./util');
@@ -1574,7 +1574,7 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
     }
     data = { fecha: req.body.fecha_lista || diaCaja, cuotas, saldo, cuota, monto: null, tipo: tipoDatos.error ? 'semanal' : tipoDatos.tipo, diaPago: tipoDatos.diaPago, diaPago2: tipoDatos.diaPago2 };
   } else {
-    const monto = parsePesosToCents(req.body.monto);
+    const monto = ajustarMontoCerrado(parsePesosToCents(req.body.monto));
     if (!monto) return res.redirect(back(`/cartera/${portfolio.id}`, { err: 'Escribe el monto otorgado.' }));
     const c = creditoDesdeMonto(monto, tipoDatos.tipo);
     data = { fecha: req.body.fecha || diaCaja, cuotas: c.cuotas, saldo: c.saldoCents, cuota: c.cuotaCents, monto, tipo: c.tipo, diaPago: tipoDatos.diaPago, diaPago2: tipoDatos.diaPago2 };
@@ -2532,7 +2532,7 @@ app.post('/cliente/:id/desembolso', auth.requireLogin, (req, res) => {
   // Y con la caja abierta: el desembolso entra al día de la caja.
   const day = stats.diaDeTrabajo(c.portfolio_id);
   if (!day) return res.redirect(back(`/cartera/${c.portfolio_id}`, { err: MSJ_SIN_CAJA }));
-  const monto = parsePesosToCents(req.body.monto);
+  const monto = ajustarMontoCerrado(parsePesosToCents(req.body.monto));
   if (!monto) return res.redirect(back(`/cartera/${c.portfolio_id}`, { err: 'Escribe el monto otorgado del nuevo crédito.' }));
   const pagoHoy = db.prepare('SELECT 1 AS ok FROM payments WHERE client_id = ? AND day_key = ?').get(c.id, day);
   if (pagoHoy) return res.redirect(back(`/cartera/${c.portfolio_id}`, { err: `${c.name} ya tiene un pago registrado hoy; no se le puede registrar un desembolso.` }));

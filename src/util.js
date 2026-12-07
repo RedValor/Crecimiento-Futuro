@@ -155,6 +155,13 @@ function factorDe(c) {
   const f = Number(c && c.factor);
   return Number.isFinite(f) && f > 0 ? f : tipoDe(c).factor;
 }
+// Los desembolsos son cantidades cerradas SIEMPRE (Víctor, 2026-12-06:
+// «aquí no damos centavos»): todo monto otorgado se redondea al peso
+// entero más cercano, traiga los centavos que traiga.
+function ajustarMontoCerrado(cents) {
+  return Math.round(cents / 100) * 100;
+}
+
 function creditoDesdeMonto(montoCents, tipoKey) {
   const t = tipoCredito(tipoKey);
   const saldo = Math.round(montoCents * t.factor);
@@ -354,4 +361,4 @@ function metodoPagoTexto(p) {
   return 'Efectivo';
 }
 
-module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto, TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diaPagoCorto, diasPagoDe, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };
+module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, ajustarMontoCerrado, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto, TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diaPagoCorto, diasPagoDe, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };
