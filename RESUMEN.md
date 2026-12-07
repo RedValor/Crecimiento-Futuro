@@ -1696,3 +1696,10 @@ muestran «Registrado por Arturo» y la bitácora trae sus capturas con
 su usuario; sus pagos quedan con `lat/lng` NULL; el pago del asesor
 Daniel sigue igual y el panel del coordinador sigue sin «Saldo por
 recaudar» (el de la maestra sí).
+
+**Publicación**: commit `155eea7e58d8460448853b463537a4e161a268ba`
+(51 archivos), SW a **v20**. Verificado EN VIVO con la cuenta real de
+Arturo (entró sin problema): su panel sigue sin «Saldo por recaudar»
+y en Ventas de la cartera de Daniel (caja de hoy abierta) ya le
+aparece «💵 Registrar pago», sin «Adelanto» ni «No dio pago». No se
+capturó ningún pago real en producción.
