@@ -43,20 +43,26 @@ app.use((req, res, next) => {
   next();
 });
 
-// ---------- Coordinador: solo consulta (Víctor, 2026-12-03) ----------
+// ---------- Coordinador: supervisión + registro de pagos ----------
 // El rol «coordinador» supervisa: ve todas las carteras, el panel con
-// totales y la bitácora, pero NO opera. Cualquier POST que no sea de su
-// propia sesión (salir, su contraseña, sus notificaciones) se rechaza
-// con 403 aquí, en un solo lugar, para que ninguna ruta de operación
-// (pagos, marcas, adelantos, movimientos, cajas, altas, ediciones,
-// condonaciones, sincronización sin conexión…) quede abierta por
-// descuido. Las rutas de administración ya exigen rol admin además.
+// totales y la bitácora. Desde el 2026-12-07 (Víctor: Arturo cubre la
+// cartera de Daniel y debe capturar sus pagos) TAMBIÉN puede registrar
+// pagos en cualquier cartera, con su propia cuenta y quedando como
+// autor del pago. Todo lo demás sigue cerrado: cualquier POST que no
+// sea de su propia sesión (salir, su contraseña, sus notificaciones),
+// el registro de un pago o la sincronización sin conexión se rechaza
+// con 403 aquí, en un solo lugar, para que ninguna otra ruta de
+// operación (marcas, adelantos, movimientos, cajas, altas, ediciones,
+// condonaciones…) quede abierta por descuido. La sincronización además
+// se limita por dentro a operaciones de pago (ver /sync-offline). Las
+// rutas de administración ya exigen rol admin además.
 app.use((req, res, next) => {
   if (req.method === 'POST' && req.user && req.user.role === 'coordinador') {
-    const permitidas = ['/logout', '/cambiar-clave', '/push/suscribir', '/push/desuscribir'];
-    if (!permitidas.includes(req.path)) {
+    const permitidas = ['/logout', '/cambiar-clave', '/push/suscribir', '/push/desuscribir', '/sync-offline'];
+    const esPago = /^\/cliente\/\d+\/pago$/.test(req.path);
+    if (!permitidas.includes(req.path) && !esPago) {
       const esJson = req.path.startsWith('/api/') || String(req.headers['content-type'] || '').includes('json');
-      if (esJson) return res.status(403).json({ error: 'El coordinador es de solo consulta: no puede registrar operaciones.' });
+      if (esJson) return res.status(403).json({ error: 'El coordinador solo puede registrar pagos: no puede registrar otras operaciones.' });
       return res.status(403).send(auth.forbiddenPage());
     }
   }
@@ -419,6 +425,10 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // la caja aunque el calendario ya haya cambiado. En soloLectura (sin
   // caja abierta) la hoja del cliente no ofrece registrar pago, marcas ni
   // condonar: solo consulta (estado de cuenta, recibos, información).
+  // El coordinador (2026-12-07) registra pagos como el asesor cuando la
+  // caja está abierta, pero su hoja es reducida: solo «Registrar pago»
+  // (sin Adelanto, sin «No dio pago», sin quitar pagos ni marcas).
+  const esCoordinador = req.user.role === 'coordinador';
   const day = s.dayKey;
   // ¿Hoy le toca pagar a este cliente? La lista de Ventas muestra a
   // TODOS los activos (2026-12-03): los de hoy llevan la insignia
@@ -501,8 +511,9 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // que corrige. En la tarjeta del condonado de hoy no se ofrece:
   // quitar un pago de un crédito ya condonado desacomodaría el saldo
   // que la condonación dejó en $0; tampoco en modo consulta ni con el
-  // día cerrado.
-  const quitarPagoHtml = (condonadaHoy || soloLectura) ? '' : pagosHoy.map(p =>
+  // día cerrado. Al coordinador tampoco: él solo registra pagos, no los
+  // quita (si captura mal, lo corrige el asesor o la cuenta maestra).
+  const quitarPagoHtml = (condonadaHoy || soloLectura || esCoordinador) ? '' : pagosHoy.map(p =>
     (p.saldo_antes_cents != null || !p.applied) && !s.cerrado ? `<form method="post" action="/pago/${p.id}/eliminar" class="inline" onsubmit="return confirm('¿Quitar este pago? El saldo del cliente se regresa a como estaba.')">${csrfField(req)}<button class="btn small danger" type="submit">🗑️ Quitar pago</button></form>` : ''
   ).join(' ');
   let statusBar = '';
@@ -535,7 +546,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // condonaciones de hoy con su «Quitar condonación» (solo la cuenta
   // maestra). Quitar sigue la regla de siempre: solo con la caja de ese
   // día abierta y sin cerrar.
-  const puedeQuitar = !soloLectura && !s.cerrado;
+  const puedeQuitar = !soloLectura && !s.cerrado && !esCoordinador;
   const adelantoGrupoFilas = [
     ...adelantosHoyCliente.map(a => `<span class="sheet-group-title">Adelanto de hoy:</span> cubierto, hoy no paga${puedeQuitar ? ` <form method="post" action="/adelanto/${a.id}/quitar" class="inline" onsubmit="return confirm('¿Quitar el adelanto de hoy? El cliente vuelve a contar como sin registrar hoy.')">${csrfField(req)}<button class="btn small danger" type="submit">🗑️ Quitar adelanto</button></form>` : ''}`),
   ];
@@ -689,12 +700,13 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         </form>
         </div>
         <div class="sheet-view sheet-view-opciones">
-        ${soloLectura ? (req.user.role === 'coordinador' ? `<p class="muted">👁️ Estás en modo consulta: el coordinador puede ver todo, pero no registrar pagos ni marcas.</p>` : `<p class="muted">🔒 Caja cerrada: esta cartera está en modo de consulta. Víctor debe abrir la caja para registrar pagos o marcas.</p>`)
-        : condonadaHoy ? `<p class="muted">💙 Venta condonada hoy por ${fmtMoney(condonadoHoyCents)}. Después del corte del día ya no aparecerá en la lista.</p>` : saldadaHoy ? `<p class="muted">✅ <b>Venta saldada</b>: liquidó hoy con ${fmtMoney(totalPagadoHoy)} y su saldo quedó en $0. Si fue un error, quita el pago de hoy aquí abajo y el cliente vuelve a estar activo con su saldo. Después del corte del día ya no aparecerá en esta lista.</p>` : `<button type="button" class="btn primary big abrir-pago">💵 Registrar pago</button>
-        ${tocaHoy ? '<button type="button" class="btn adelanto big abrir-adelanto">🟠 Adelanto</button>' : ''}
-        ${marca ? `<form method="post" action="/cliente/${c.id}/quitar-nopago">${csrfField(req)}<button class="btn big danger" type="submit">Quitar marca</button></form>`
+        ${soloLectura ? `<p class="muted">🔒 Caja cerrada: esta cartera está en modo de consulta. Víctor debe abrir la caja para registrar pagos o marcas.</p>`
+        : condonadaHoy ? `<p class="muted">💙 Venta condonada hoy por ${fmtMoney(condonadoHoyCents)}. Después del corte del día ya no aparecerá en la lista.</p>` : saldadaHoy ? (esCoordinador ? `<p class="muted">✅ <b>Venta saldada</b>: liquidó hoy con ${fmtMoney(totalPagadoHoy)} y su saldo quedó en $0. Después del corte del día ya no aparecerá en esta lista.</p>` : `<p class="muted">✅ <b>Venta saldada</b>: liquidó hoy con ${fmtMoney(totalPagadoHoy)} y su saldo quedó en $0. Si fue un error, quita el pago de hoy aquí abajo y el cliente vuelve a estar activo con su saldo. Después del corte del día ya no aparecerá en esta lista.</p>`) : `<button type="button" class="btn primary big abrir-pago">💵 Registrar pago</button>
+        ${esCoordinador ? '' : tocaHoy ? '<button type="button" class="btn adelanto big abrir-adelanto">🟠 Adelanto</button>' : ''}
+        ${esCoordinador ? ''
+          : marca ? `<form method="post" action="/cliente/${c.id}/quitar-nopago">${csrfField(req)}<button class="btn big danger" type="submit">Quitar marca</button></form>`
           : tocaHoy ? `<form method="post" action="/cliente/${c.id}/nopago">${csrfField(req)}<input type="hidden" name="reason" value="sin_pago"><button class="btn big nopago" type="submit">No dio pago</button></form>` : ''}
-        ${!tocaHoy && !marca ? `<p class="muted">Hoy no le toca pagar (${esc(marcaDiasPago(c))}). Si paga hoy, se registra como pago normal en la caja de hoy y cubre su próximo pago; por eso aquí no van «No dio pago» ni «Adelanto»: hoy no debe pago.</p>` : ''}`}
+        ${!tocaHoy && !marca ? `<p class="muted">Hoy no le toca pagar (${esc(marcaDiasPago(c))}). Si paga hoy, se registra como pago normal en la caja de hoy y cubre su próximo pago${esCoordinador ? '.' : '; por eso aquí no van «No dio pago» ni «Adelanto»: hoy no debe pago.'}</p>` : ''}`}
         <div class="sheet-btnrow">
           ${pagoReciboDia ? `<a class="btn sheet-mid" href="/pago/${pagoReciboDia.id}/recibo">🧾 Recibo del pago del día</a>` : ''}
           <a class="btn sheet-mid" href="/cliente/${c.id}/estado">📄 Estado de cuenta</a>
@@ -1354,7 +1366,7 @@ ${agregarClienteHtml}
       </div>
     </div>
     <div id="lista-clientes" data-sello="${selloPagina}" data-day="${day}" data-cerrado="${s.cerrado ? 1 : 0}" data-caja="${caja ? 1 : 0}">
-    ${listaClientes.map(c => clienteCardHtml(req, c, s, soloLectura || req.user.role === 'coordinador')).join('') || '<p class="muted">Sin clientes.</p>'}
+    ${listaClientes.map(c => clienteCardHtml(req, c, s, soloLectura)).join('') || '<p class="muted">Sin clientes.</p>'}
     </div>
     <p class="muted" id="sin-resultados" hidden>Ningún cliente coincide con el filtro.</p>
     <div id="terminados-wrap">${terminadosHtml}</div>
@@ -1403,7 +1415,7 @@ app.get('/cartera/:id/estado', auth.requireLogin, (req, res) => {
     cerrado: s.cerrado,
     cajaAbierta: !!v.caja,
     totalClientes: v.listaClientes.length,
-    cardsHtml: v.listaClientes.map(c => clienteCardHtml(req, c, s, v.soloLectura || req.user.role === 'coordinador')).join('') || '<p class="muted">Sin clientes.</p>',
+    cardsHtml: v.listaClientes.map(c => clienteCardHtml(req, c, s, v.soloLectura)).join('') || '<p class="muted">Sin clientes.</p>',
     terminadosHtml: terminadosHtmlDe(s, v.idsOcultarTerminados),
     // Mismos totales que la respuesta en vivo del registro de pago: la
     // tira de efectivo/transferencia, las bandas «DINERO DEL DÍA» del
@@ -1638,7 +1650,7 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
 app.get('/cliente/:id/editar', auth.requireLogin, (req, res) => {
   const c = getClient(req, res, req.params.id);
   if (!c) return;
-  // El coordinador es solo consulta: ni siquiera abre el formulario.
+  // El coordinador no edita clientes: ni siquiera abre el formulario.
   if (req.user.role === 'coordinador') return res.status(403).send(auth.forbiddenPage());
   // Asesores: el formulario solo trae los datos de contacto del Directorio.
   // Los datos del crédito (nombre, saldo, cuota, pagos, fecha) no se muestran
@@ -1913,9 +1925,14 @@ function pagoFusionableDelDia(clientId, dayKey) {
 // (aplicarPagoAlCliente) y lo guarda fusionándolo con el registro que
 // el cliente ya tenga hoy, si lo hay (ver la regla de arriba). createdAt
 // solo lo pasa la sincronización sin conexión (la hora de campo); en
-// línea el registro nace con la hora del servidor. Devuelve
-// { pagoId, fusionado, total } con el total del registro del día.
-function registrarPagoDelDia(c, dayKey, amount, metodo, coords, descripcion, createdAt) {
+// línea el registro nace con la hora del servidor. userId es quien
+// captura (desde 2026-12-07 el coordinador también registra pagos y el
+// pago debe quedar atribuido a él): se guarda al crear el registro; si
+// la captura se fusiona con un registro ya existente, el autor del
+// renglón sigue siendo el de la primera captura y esta queda en la
+// bitácora, como siempre. Devuelve { pagoId, fusionado, total } con el
+// total del registro del día.
+function registrarPagoDelDia(c, dayKey, amount, metodo, coords, descripcion, createdAt, userId) {
   const existente = pagoFusionableDelDia(c.id, dayKey);
   const antes = aplicarPagoAlCliente(c, amount, dayKey);
   if (existente) {
@@ -1932,11 +1949,11 @@ function registrarPagoDelDia(c, dayKey, amount, metodo, coords, descripcion, cre
   const tr0 = metodo === 'transferencia' ? amount : 0;
   let info;
   if (createdAt) {
-    info = db.prepare('INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, lat, lng, created_at, metodo, saldo_antes_cents, cuotas_antes, descripcion, efectivo_cents, transferencia_cents) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(c.id, c.portfolio_id, dayKey, amount, coords.lat, coords.lng, createdAt, metodo, antes.saldoAntes, antes.cuotasAntes, descripcion, ef0, tr0);
+    info = db.prepare('INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, lat, lng, created_at, metodo, saldo_antes_cents, cuotas_antes, descripcion, efectivo_cents, transferencia_cents, user_id) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(c.id, c.portfolio_id, dayKey, amount, coords.lat, coords.lng, createdAt, metodo, antes.saldoAntes, antes.cuotasAntes, descripcion, ef0, tr0, userId || null);
   } else {
-    info = db.prepare('INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, lat, lng, metodo, saldo_antes_cents, cuotas_antes, descripcion, efectivo_cents, transferencia_cents) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(c.id, c.portfolio_id, dayKey, amount, coords.lat, coords.lng, metodo, antes.saldoAntes, antes.cuotasAntes, descripcion, ef0, tr0);
+    info = db.prepare('INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, lat, lng, metodo, saldo_antes_cents, cuotas_antes, descripcion, efectivo_cents, transferencia_cents, user_id) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(c.id, c.portfolio_id, dayKey, amount, coords.lat, coords.lng, metodo, antes.saldoAntes, antes.cuotasAntes, descripcion, ef0, tr0, userId || null);
   }
   return { pagoId: Number(info.lastInsertRowid), fusionado: false, total: amount };
 }
@@ -2167,7 +2184,7 @@ app.post('/cliente/:id/pago', auth.requireLogin, (req, res) => {
   // misma transacción, para que un reenvío idéntico no lo duplique.
   let reg;
   db.tx(() => {
-    reg = registrarPagoDelDia(c, day, amount, metodo, coords, descripcion, null);
+    reg = registrarPagoDelDia(c, day, amount, metodo, coords, descripcion, null, req.user.id);
     if (regKey) db.prepare('INSERT INTO sync_ops (op_id, user_id) VALUES (?, ?)').run(regKey, req.user.id);
   });
   logActividad(req.user, 'Pago registrado', `${c.name}: ${fmtMoney(amount)}${metodo === 'transferencia' ? ' · Transferencia' : ''}${reg.fusionado ? ` (sumado a su pago de hoy: ${fmtMoney(reg.total)})` : ''}`, { portfolioId: c.portfolio_id, clientId: c.id, lat: coords.lat, lng: coords.lng });
@@ -2438,6 +2455,13 @@ app.post('/sync-offline', auth.requireLogin, (req, res) => {
       const dayKey = cajaSync.day_key;
       const coords = coordsDe({ body: op });
       const marcarAplicada = () => db.prepare('INSERT INTO sync_ops (op_id, user_id) VALUES (?, ?)').run(opId, req.user.id);
+      // El coordinador solo sincroniza PAGOS (Víctor, 2026-12-07): la
+      // ruta le está permitida por la guarda global, pero su cola sin
+      // conexión solo puede traer pagos; cualquier otra operación suya
+      // se rechaza aquí.
+      if (req.user.role === 'coordinador' && op.tipo !== 'pago') {
+        throw new Error('El coordinador solo puede registrar pagos.');
+      }
       if (op.tipo === 'pago') {
         if (c.termino_day_key) throw new Error('Este cliente ya terminó de pagar.');
         let amount;
@@ -2457,7 +2481,7 @@ app.post('/sync-offline', auth.requireLogin, (req, res) => {
         // se aplica dos veces.
         let regSync;
         db.tx(() => {
-          regSync = registrarPagoDelDia(c, dayKey, amount, metodoSync, coords, descripcionSync, createdAt);
+          regSync = registrarPagoDelDia(c, dayKey, amount, metodoSync, coords, descripcionSync, createdAt, req.user.id);
           db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(c.id, dayKey);
           marcarAplicada();
         });
@@ -2696,7 +2720,8 @@ app.get('/cartera/:id/movimientos', auth.requireLogin, (req, res) => {
   req.drawerData = { portfolio, s };
   const cuadre = cuadreCaja(portfolio.id, day, s);
   // Se captura solo en el día de la caja abierta mientras siga abierta.
-  // El coordinador solo consulta: para él la lista nunca es editable.
+  // El coordinador no edita movimientos: para él la lista nunca es
+  // editable (él solo registra pagos, desde Ventas).
   const editable = !!s.caja && day === s.caja.day_key && !s.cerrado && req.user.role !== 'coordinador';
   const items = [];
   for (const p of s.pagos) items.push({ ts: p.created_at || '', tipo: 'ingreso', desc: `Pago de ${p.client_name}`, detalle: metodoPagoLabel(p.metodo), monto: p.amount_cents });
@@ -2847,11 +2872,15 @@ function metodoDetallePago(p) {
 }
 // Detalle de un pago en las secciones: método · hora · «Ver ubicación»
 // y la nota 📝 si trae descripción. Es la misma información que antes
-// salía revuelta en la misma línea del nombre y el monto.
+// salía revuelta en la misma línea del nombre y el monto. Si el pago lo
+// registró alguien que no es el asesor de la cartera (la cuenta maestra
+// o, desde 2026-12-07, el coordinador cubriendo la ruta), se muestra su
+// nombre: «Registrado por …».
 function pagoDetalleHtml(p) {
   const partes = [metodoDetallePago(p)];
   const hora = fmtHora(p.created_at);
   if (hora) partes.push(hora);
+  if (p.autor_nombre && p.autor_rol && p.autor_rol !== 'asesor') partes.push(`Registrado por ${p.autor_nombre}`);
   let det = esc(partes.join(' · '));
   if (p.lat) det += ` · <a target="_blank" rel="noopener" href="${mapaLink(p.lat, p.lng)}">Ver ubicación</a>`;
   if (p.descripcion) det += `<div class="pago-desc">📝 ${esc(p.descripcion)}</div>`;
@@ -3485,7 +3514,9 @@ app.get('/cartera/:id/mora', auth.requireLogin, (req, res) => {
 function estadoDatos(clientId) {
   const c = db.prepare('SELECT * FROM clients WHERE id = ?').get(clientId);
   const portfolio = db.prepare('SELECT * FROM portfolios WHERE id = ?').get(c.portfolio_id);
-  const pagos = db.prepare('SELECT * FROM payments WHERE client_id = ? ORDER BY day_key ASC, id ASC').all(clientId);
+  const pagos = db.prepare(`SELECT p.*, u.display_name AS autor_nombre, u.role AS autor_rol FROM payments p
+                            LEFT JOIN users u ON u.id = p.user_id
+                            WHERE p.client_id = ? ORDER BY p.day_key ASC, p.id ASC`).all(clientId);
   const marcas = db.prepare('SELECT * FROM no_payments WHERE client_id = ? ORDER BY day_key ASC, id ASC').all(clientId);
   const desembolsos = db.prepare('SELECT * FROM disbursements WHERE client_id = ? ORDER BY day_key ASC, id ASC').all(clientId);
   const condonaciones = db.prepare('SELECT * FROM condonaciones WHERE client_id = ? ORDER BY day_key ASC, id ASC').all(clientId);
@@ -3599,6 +3630,7 @@ app.get('/cliente/:id/estado', auth.requireLogin, (req, res) => {
           <div class="tl-sub">${fmtFechaCorta(p.day_key)}${hora ? ` · ${hora}` : ''} · #${p.id}</div>
           <div class="tl-div"></div>
           <div class="tl-row"><span class="muted">Forma de pago</span><b>${metodoDetallePago(p)}</b></div>
+          ${p.autor_nombre && p.autor_rol && p.autor_rol !== 'asesor' ? `<div class="tl-row"><span class="muted">Registrado por</span><span>${esc(p.autor_nombre)}</span></div>` : ''}
           ${p.descripcion ? `<div class="tl-row"><span class="muted">Descripción</span><span>${esc(p.descripcion)}</span></div>` : ''}
         </div>
       </div>`;
@@ -4036,7 +4068,7 @@ app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
     <h1>🧾 Resumen de carteras</h1>
     ${req.user.role === 'admin'
       ? '<p class="muted">Panel de cajas de la cuenta maestra: desde aquí se abre y se cierra la caja de cada cartera. Toca «Ver resumen» para el detalle completo de una caja.</p>'
-      : '<p class="muted">Panel de supervisión del coordinador (solo consulta): aquí ves el estado de todas las cajas y las cifras operativas del día, sin los saldos totales de las carteras; abrir y cerrar cajas es solo de la cuenta maestra. Toca «Ver resumen» para el detalle de una caja.</p>'}
+      : '<p class="muted">Panel de supervisión del coordinador: aquí ves el estado de todas las cajas y las cifras operativas del día, sin los saldos totales de las carteras; abrir y cerrar cajas es solo de la cuenta maestra. Puedes registrar pagos entrando a la cartera que cubras. Toca «Ver resumen» para el detalle de una caja.</p>'}
     <p><a class="btn" href="/mora-semana">📈 Mora de la semana</a></p>
     ${totalesHtml}
     ${tarjetas}
@@ -4157,7 +4189,7 @@ app.get('/admin', auth.requireAdmin, (req, res) => {
     const checks = portfolios.map(p => `<label class="check"><input type="checkbox" name="portfolio_${p.id}" ${asignadas.has(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('');
     return `<div class="card">
       <h3>${esc(u.display_name)} <span class="muted">(${esc(u.username)})</span> ${u.role === 'admin' ? '<span class="chip warn">Maestra</span>' : u.role === 'coordinador' ? '<span class="chip warn">Coordinador</span>' : '<span class="chip neutral">Asesor</span>'} ${u.active ? '' : '<span class="chip bad">Desactivado</span>'}</h3>
-      ${u.role === 'asesor' ? `<form method="post" action="/admin/usuarios/${u.id}/carteras">${csrfField(req)}<div class="checks">${checks}</div><button class="btn small" type="submit">Guardar carteras</button></form>` : u.role === 'coordinador' ? '<p class="muted">El coordinador ve todas las carteras, en modo de solo consulta: no puede registrar operaciones.</p>' : '<p class="muted">La cuenta maestra ve todas las carteras.</p>'}
+      ${u.role === 'asesor' ? `<form method="post" action="/admin/usuarios/${u.id}/carteras">${csrfField(req)}<div class="checks">${checks}</div><button class="btn small" type="submit">Guardar carteras</button></form>` : u.role === 'coordinador' ? '<p class="muted">El coordinador ve todas las carteras y puede registrar pagos en cualquiera; no abre ni cierra cajas, no condona, no desembolsa ni administra.</p>' : '<p class="muted">La cuenta maestra ve todas las carteras.</p>'}
       <div class="actions-row">
         <form method="post" action="/admin/usuarios/${u.id}/clave" class="inline">${csrfField(req)}<input type="text" name="password" placeholder="Nueva contraseña" required minlength="6"><button class="btn small" type="submit">Restablecer contraseña</button></form>
         <form method="post" action="/admin/usuarios/${u.id}/activar" class="inline">${csrfField(req)}<button class="btn small ${u.active ? 'danger' : 'primary'}" type="submit">${u.active ? 'Desactivar' : 'Activar'}</button></form>
@@ -4178,7 +4210,7 @@ app.get('/admin', auth.requireAdmin, (req, res) => {
         <label>Rol
           <select name="role">
             <option value="asesor" selected>Asesor (solo sus carteras, cobra)</option>
-            <option value="coordinador">Coordinador (ve todas las carteras, solo consulta)</option>
+            <option value="coordinador">Coordinador (ve todas las carteras y registra pagos)</option>
             <option value="admin">Maestra (ve y opera todo, como esta cuenta)</option>
           </select>
         </label>

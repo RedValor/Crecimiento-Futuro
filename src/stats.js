@@ -24,7 +24,9 @@ function clientesTerminados(portfolioId) {
 }
 function pagosDelDia(portfolioId, dayKey) {
   return db.prepare(
-    `SELECT p.*, c.name AS client_name FROM payments p JOIN clients c ON c.id = p.client_id
+    `SELECT p.*, c.name AS client_name, u.display_name AS autor_nombre, u.role AS autor_rol
+     FROM payments p JOIN clients c ON c.id = p.client_id
+     LEFT JOIN users u ON u.id = p.user_id
      WHERE p.portfolio_id = ? AND p.day_key = ? ORDER BY p.id ASC`
   ).all(portfolioId, dayKey);
 }

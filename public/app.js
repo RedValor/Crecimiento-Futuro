@@ -703,8 +703,10 @@
   // envío de .pay-form). NUNCA al cargar una página: antes se pedía al
   // abrir cualquier apartado y el navegador le preguntaba al usuario en
   // cada navegación (a Antonio, coordinador, le pasaba en todas).
-  // El coordinador es solo consulta y jamás registra pagos: para su rol
-  // no se pide ubicación en NINGUNA pantalla.
+  // Al coordinador NO se le pide ubicación en NINGUNA pantalla, ni
+  // siquiera al registrar un pago (desde 2026-12-07 sí puede registrar
+  // pagos, pero los suyos quedan sin GPS): para su rol la ubicación
+  // está bloqueada por completo.
   var geoCache = null; // última posición conocida del celular: { lat, lng, t }
   var rolActual = document.body ? document.body.getAttribute('data-rol') : null;
   var geoBloqueada = rolActual === 'coordinador' || !navigator.geolocation;
@@ -893,6 +895,10 @@
     if (!form) return;
     var el = form.querySelector('.gps-estado');
     if (!el) return;
+    if (geoBloqueada && rolActual === 'coordinador') {
+      el.textContent = 'Tu rol no registra ubicación: el pago se guarda sin GPS.';
+      return;
+    }
     if (geoCache) {
       el.textContent = '✅ Ubicación GPS lista' + (geoCache.acc ? ' (±' + Math.round(geoCache.acc) + ' m de precisión)' : '');
     } else {

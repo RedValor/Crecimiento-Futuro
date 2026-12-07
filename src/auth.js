@@ -84,10 +84,11 @@ function requireAdmin(req, res, next) {
   next();
 }
 // Supervisión: la cuenta maestra y el coordinador. El coordinador es el
-// rol de SOLO CONSULTA de Víctor (2026-12-03): ve todo lo que ve la
-// maestra (todas las carteras, panel de carteras con totales, bitácora)
-// pero no opera nada: las rutas de operación le responden 403 (ver la
-// guarda de POST en app.js y los requireAdmin de administración).
+// rol de supervisión de Víctor (2026-12-03): ve todo lo que ve la
+// maestra (todas las carteras, panel de carteras, bitácora) y desde el
+// 2026-12-07 también puede REGISTRAR PAGOS en cualquier cartera; todo
+// lo demás le sigue respondiendo 403 (ver la guarda de POST en app.js
+// y los requireAdmin de administración).
 function esSupervision(user) {
   return !!user && (user.role === 'admin' || user.role === 'coordinador');
 }

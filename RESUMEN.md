@@ -1571,3 +1571,128 @@ en los 8 detalles, como hoy.
   y los renglones de capital/interés no aparecen para Arturo y sí
   para la maestra, y él conserva esperado, avance, conciliación,
   resumen de caja y bandas del día en todos. Sin regresiones.
+
+## 2026-12-07 — Cajas sin perder el lugar, comparativo semanal de mora, apartado semanal de dinero y Resumen simplificado (SW v19)
+
+Cuatro pedidos de Víctor en una sola pasada (la misma se aplicó en Red
+Valor con sus diferencias: allá la semana de dinero corre de miércoles
+a martes y el GPS sí acosaba):
+
+- **Abrir/cerrar caja sin perder el lugar**: en el PANEL
+  «Resumen de carteras» el envío de abrir/cerrar se hace en segundo
+  plano (fetch urlencoded; con FormData el servidor no lee los campos
+  y devolvía 403) y solo se re-pinta la tarjeta de esa cartera y los
+  totales globales (`data-cartera-id` en `.rc-card`, `id="rc-totales"`);
+  la página NO se recarga, el scroll no se mueve y el aviso llega como
+  toast. En el DETALLE y como respaldo, la posición del scroll se
+  guarda en sessionStorage (`scrollCajaResumen`) y se restaura al
+  volver (inmediato, rAF, load y 350 ms; `history.scrollRestoration`
+  en manual). La confirmación (confirm) sigue igual.
+- **Comparativo semanal de mora por asesor** (`stats.ultimasMoras()`,
+  lee los cortes `mora_semanal`, sin cambiar ningún cálculo): en la
+  vista de mora de su cartera (`/cartera/:id/mora`) cada asesor ve la
+  tarjeta «📊 Comparativo semanal de mora» SOLO con su renglón: % de la
+  última semana cerrada con sus fechas, clientes en mora, % de la
+  semana anterior y la diferencia en PUNTOS (`difPuntosHtml`); si no
+  hay semana anterior, la diferencia sale «—». Sin montos en pesos. La
+  tabla completa sigue en `/mora-semana` para maestra y coordinador,
+  sin cambios.
+- **Apartado semanal de dinero** (`stats.flujoSemanal()`): tarjeta
+  «📅 Recibido y desembolsado por semana» en el panel, DESPUÉS de las
+  tarjetas de cartera y antes de «Cómo se calcula». Semanas de LUNES a
+  DOMINGO (como los cortes de CF): Recibido = suma de pagos por su
+  `day_key`; Desembolsado = renglones de `disbursements` más, por si
+  algún crédito no tuviera renglón, su `monto_otorgado_cents` por
+  `fecha_desembolso` (sin duplicar). Muestra la semana en curso
+  (marcada «en curso») y las últimas 4 semanas con datos, cada una
+  etiquetada con sus fechas («lun 30 de nov – dom 6 de dic»), con
+  desglose por cartera y renglón Total. Lo ve también el coordinador
+  (son cifras operativas del periodo, no saldos; sus saldos siguen
+  ocultos).
+- **Auditoría de redundancias del Resumen** (Víctor: «lo más detallado
+  posible pero lo más simple»): se quitaron SOLO presentaciones
+  repetidas de la misma cifra en la misma pantalla del DETALLE; cada
+  dato único sigue accesible:
+  1. La franja de bandas bajo los botones (RECAUDO DEL DÍA /
+     DESEMBOLSOS / TOTAL CAJA): las tres cifras quedan en las bandas
+     de «Totales de caja» del mismo detalle.
+  2. El párrafo «🟢 Apertura / 🔴 Último cierre» bajo las píldoras: la
+     apertura (con hora y autor) y el cierre quedan en «Información».
+  3. Renglones de «Información»: «Abierta por» (ya va dentro de la
+     apertura), «Día de cobranza» y «Estado» (ambos ya van en las
+     píldoras de arriba).
+  4. Renglones de «Operativo»: «Pagos en efectivo» y «Pagos por
+     transferencia» (quedan como bandas de «Totales de caja»).
+  5. «Esperado del día» en «Resumen general de la cartera» (queda como
+     «= Lo esperado» de la conciliación de la misma tarjeta).
+  El panel no perdió nada: sus tarjetas no repetían cifras entre sí.
+  El menú lateral conserva sus bandas de dinero en vivo (es global).
+  La ubicación NO se tocó: ya estaba corregida (685de4b).
+
+**Probado en local** (base fresca conciliada en $1,369,806, 391
+clientes): panel — abrir y cerrar la tarjeta de Rafaela (la última)
+sin recarga, scroll intacto al pixel (2368), tarjeta re-pintada y
+toast con el aviso; detalle — cerrar a 650 px de scroll y volver
+exactamente a 650; asesora Jennifer ve su comparativo sin mencionar a
+otra cartera y con 0 peticiones de GPS navegando; el coordinador de
+prueba ve el apartado semanal, no ve «Saldo por recaudar (todas)» y sí
+abre /mora-semana. **Conciliación del apartado semanal a mano**: semana
+23–29 nov: Recibido $284,459.00 y Desembolsado $244,500.00; semana
+30 nov–6 dic: $195,426.00 y $189,000.00 (Jennifer $33,190.00 y
+$24,345.00 de recibido) — idénticos a las sumas directas de la base.
+**Publicación**: commit `d8ec3c9a1569056e74fd4d7983afc8e820d98531`
+(51 archivos). Verificado EN VIVO: `sw.js` sirve **v19**, el panel en
+producción muestra el apartado semanal con las semanas reales y las 8
+tarjetas, y /mora-semana muestra la tabla completa de la semana
+30 nov–6 dic. SW a **v19**.
+
+## 2026-12-07 — El coordinador ya puede registrar pagos (SW v20)
+
+Pedido urgente de Víctor (12:19): hoy Arturo (coordinador) cubre la
+cartera de Daniel Ficachi y debe capturar los pagos con su propia
+cuenta. El rol coordinador deja de ser de solo consulta SOLO en eso:
+
+- **Guarda global de POST** (`src/app.js`): al coordinador se le
+  permiten, además de su sesión, `POST /cliente/:id/pago` y
+  `POST /sync-offline`. Todo lo demás le sigue dando 403 (marcas,
+  adelantos, quitar pago, condonar, desembolsar, abrir/cerrar cajas,
+  movimientos, altas, ediciones, administración).
+- **Sync sin conexión**: la ruta le está permitida, pero por dentro
+  solo se le aplican operaciones `tipo === 'pago'`; cualquier otra
+  (sin_pago, adelanto, quitar_marca) se rechaza por operación.
+- **Hoja del cliente reducida**: con caja abierta sus tarjetas ya no
+  salen en solo lectura (Ventas y el refresco en vivo usan el
+  `soloLectura` de la caja, sin el forzado por rol), pero su hoja solo
+  trae «💵 Registrar pago»: sin «Adelanto», sin «No dio pago»/«Quitar
+  marca», sin «Quitar pago» ni «Quitar adelanto» (`esCoordinador` en
+  `clienteCardHtml`). Con caja cerrada queda en consulta con candado,
+  como todos. Editar sigue sin mostrarse y su GET da 403.
+- **Autor del pago**: nueva columna `payments.user_id` (migración en
+  `src/db.js`); `registrarPagoDelDia` la guarda al crear el registro
+  (en la fusión del día manda el autor de la primera captura; las
+  demás quedan en bitácora). `stats.pagosDelDia` y el estado de
+  cuenta traen el autor, y el Corte, el Resumen del día y la línea de
+  tiempo del estado muestran «Registrado por {nombre}» cuando el autor
+  no es un asesor (coordinador o cuenta maestra). La bitácora ya lo
+  registraba por usuario, sin cambios.
+- **Ubicación: intacta la regla** — al coordinador NUNCA se le pide
+  (`geoBloqueada` en `public/app.js` no cambió); sus pagos quedan sin
+  GPS y la hoja le avisa «Tu rol no registra ubicación». La respuesta
+  AJAX de su pago no incluye `saldoPorRecaudar` (solo admin), y su
+  panel sigue sin saldos de cartera ni totales globales (cambio del
+  2026-12-04 intacto).
+- Textos actualizados: Administración (chip del rol y nota del
+  usuario), el aviso del panel del coordinador y comentarios.
+
+**Probado en local** (base fresca sembrada + coordinador de prueba +
+cliente en la cartera de Daniel; 30 comprobaciones, todas ✔): el
+coordinador ve «Registrar pago» y no las marcas; registra en línea
+($570 → recaudado $570.00), la segunda captura se suma al registro
+del día ($670.00), el reenvío con el mismo `reg_id` no duplica;
+sincroniza un pago sin conexión (aplicado) y su `sin_pago` se
+rechaza; «No dio pago», Adelanto, Condonar, Quitar pago, abrir/cerrar
+caja, Editar y Administración le dan 403; el Corte y el estado
+muestran «Registrado por Arturo» y la bitácora trae sus capturas con
+su usuario; sus pagos quedan con `lat/lng` NULL; el pago del asesor
+Daniel sigue igual y el panel del coordinador sigue sin «Saldo por
+recaudar» (el de la maestra sí).

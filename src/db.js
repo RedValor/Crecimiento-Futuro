@@ -245,6 +245,12 @@ CREATE TABLE IF NOT EXISTS sync_ops (
   // columna metodo, como siempre.
   if (!pcols.includes('efectivo_cents')) db.exec('ALTER TABLE payments ADD COLUMN efectivo_cents INTEGER');
   if (!pcols.includes('transferencia_cents')) db.exec('ALTER TABLE payments ADD COLUMN transferencia_cents INTEGER');
+  // Quién registró el pago (Víctor, 2026-12-07): el coordinador ya puede
+  // capturar pagos cubriendo una cartera ajena, así que cada pago guarda
+  // a su autor y el Corte y el estado de cuenta lo muestran cuando no
+  // fue el asesor de la cartera. Los pagos anteriores quedan en NULL
+  // (fueron del asesor de su cartera) y se ven como siempre.
+  if (!pcols.includes('user_id')) db.exec('ALTER TABLE payments ADD COLUMN user_id INTEGER');
 }
 
 // Notificaciones push: las claves VAPID del servidor (se generan una sola
