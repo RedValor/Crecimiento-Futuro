@@ -1333,6 +1333,7 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
     <div class="formas-strip">💰 Recaudado hoy: <b data-forma="recaudado">${fmtMoney(s.recaudado)}</b></div>
     <div class="actions-row">
       <a class="btn" href="/cartera/${portfolio.id}/corte">Corte del día</a>
+      <button type="button" class="btn" id="btn-actualizar-vivo">↻ Actualizar</button>
     </div>
 
 ${agregarClienteHtml}

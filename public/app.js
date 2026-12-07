@@ -1752,27 +1752,42 @@
       window.scrollTo(0, y);
       selloVivo = data.sello;
     }
-    function consultarVivo() {
-      if (consultando || document.hidden) return;
+    var btnVivo = document.getElementById('btn-actualizar-vivo');
+    function finManual() {
+      if (btnVivo) { btnVivo.disabled = false; btnVivo.textContent = '↻ Actualizar'; }
+    }
+    function consultarVivo(manual) {
+      if (consultando) return;
+      if (document.hidden && !manual) return;
       consultando = true;
+      if (manual && btnVivo) { btnVivo.disabled = true; btnVivo.textContent = 'Actualizando…'; }
       var url = urlEstado + (selloVivo ? '?sello=' + encodeURIComponent(selloVivo) : '');
       fetch(url, { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
         .then(function (data) {
           consultando = false;
-          if (!data || !data.ok) return;
-          if (!data.cambiado) { selloVivo = data.sello; return; }
+          if (!data || !data.ok) { if (manual) { finManual(); toast('No se pudo actualizar. Revisa tu conexión.', true); } return; }
+          if (!data.cambiado) { selloVivo = data.sello; if (manual) { finManual(); toast('✔ Ya está actualizado'); } return; }
           if (data.dayKey !== diaVivo || !!data.cerrado !== cerradoVivo || !!data.cajaAbierta !== cajaViva) {
             window.location.reload();
             return;
           }
-          if (algoAbierto()) return; // Se aplica en un ciclo posterior.
-          if (leerCola().length) return; // Registros locales por enviar: su sincronización ya recarga.
+          if (algoAbierto()) { if (manual) { finManual(); toast('Tienes una hoja abierta: se actualiza al cerrarla.'); } return; } // Se aplica en un ciclo posterior.
+          if (leerCola().length) { if (manual) { finManual(); toast('Tienes registros por enviar: se actualiza al sincronizar.'); } return; } // Registros locales por enviar: su sincronización ya recarga.
           aplicarVivo(data);
+          if (manual) { finManual(); toast('✔ Lista actualizada'); }
         })
-        .catch(function () { consultando = false; });
+        .catch(function () { consultando = false; if (manual) { finManual(); toast('No se pudo actualizar. Revisa tu conexión.', true); } });
     }
-    setInterval(consultarVivo, 20000);
+    // Tiempo real más rápido (Víctor, 2026-12-06): la lista se revisa
+    // cada 5 segundos (antes cada 20), al volver a la app o a la
+    // ventana se revisa de inmediato (sin esperar al siguiente ciclo),
+    // y el botón «↻ Actualizar» de la cartera fuerza la revisión al
+    // momento — sirve igual para la cuenta maestra y los asesores.
+    setInterval(function () { consultarVivo(false); }, 5000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) consultarVivo(false); });
+    window.addEventListener('focus', function () { consultarVivo(false); });
+    if (btnVivo) btnVivo.addEventListener('click', function () { consultarVivo(true); });
   })();
 
   // ---------- Selector flotante de cartera (página de Ventas) ----------
