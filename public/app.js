@@ -1753,6 +1753,7 @@
       selloVivo = data.sello;
     }
     var btnVivo = document.getElementById('btn-actualizar-vivo');
+    var ultimaVivo = 0;
     function finManual() {
       if (btnVivo) { btnVivo.disabled = false; btnVivo.textContent = '↻ Actualizar'; }
     }
@@ -1760,6 +1761,7 @@
       if (consultando) return;
       if (document.hidden && !manual) return;
       consultando = true;
+      ultimaVivo = Date.now();
       if (manual && btnVivo) { btnVivo.disabled = true; btnVivo.textContent = 'Actualizando…'; }
       var url = urlEstado + (selloVivo ? '?sello=' + encodeURIComponent(selloVivo) : '');
       fetch(url, { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
@@ -1788,6 +1790,42 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) consultarVivo(false); });
     window.addEventListener('focus', function () { consultarVivo(false); });
     if (btnVivo) btnVivo.addEventListener('click', function () { consultarVivo(true); });
+
+    // El refresh es el gesto de scrollear (Víctor, 2026-12-06): sin
+    // botón. Estando hasta arriba de la lista de Ventas, jalar la
+    // lista hacia abajo y soltar actualiza al momento (pull-to-
+    // refresh, como en las demás apps); y con solo regresar hasta
+    // arriba también se revisa si hay cambios.
+    window.addEventListener('scroll', function () {
+      if (window.scrollY === 0 && Date.now() - ultimaVivo > 5000) consultarVivo(false);
+    }, { passive: true });
+    document.body.classList.add('con-lista-viva');
+    var ptrInd = document.createElement('div');
+    ptrInd.id = 'ptr-indicador';
+    ptrInd.textContent = '↓ Jala para actualizar';
+    ptrInd.hidden = true;
+    document.body.appendChild(ptrInd);
+    var ptrY = null, ptrListo = false;
+    document.addEventListener('touchstart', function (e) {
+      if (window.scrollY > 0 || algoAbierto() || !e.touches.length) { ptrY = null; return; }
+      ptrY = e.touches[0].clientY; ptrListo = false;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (ptrY == null || !e.touches.length) return;
+      var dy = e.touches[0].clientY - ptrY;
+      if (dy > 10 && window.scrollY <= 0) {
+        ptrListo = dy > 70;
+        ptrInd.hidden = false;
+        ptrInd.textContent = ptrListo ? '↻ Suelta para actualizar' : '↓ Jala para actualizar';
+        ptrInd.classList.toggle('listo', ptrListo);
+      } else {
+        ptrInd.hidden = true;
+      }
+    }, { passive: true });
+    document.addEventListener('touchend', function () {
+      if (ptrY != null && ptrListo) consultarVivo(true);
+      ptrY = null; ptrListo = false; ptrInd.hidden = true;
+    });
   })();
 
   // ---------- Selector flotante de cartera (página de Ventas) ----------

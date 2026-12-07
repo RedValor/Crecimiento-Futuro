@@ -1077,3 +1077,15 @@ a.cartera-switch-item:active { background: var(--bg); }
   .offline-pill { left: calc(320px + (100vw - 320px) / 2); }
   .anim-overlay { left: 320px; }
 }
+
+/* Pull-to-refresh de Ventas (Víctor, 2026-12-06): pastilla que aparece
+   al jalar la lista hacia abajo estando hasta arriba, y freno al
+   refresh nativo del navegador para que mande el gesto de la app. */
+body.con-lista-viva { overscroll-behavior-y: none; }
+#ptr-indicador {
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%;
+  transform: translateX(-50%); z-index: 3000; background: #1f2937; color: #fff;
+  padding: 8px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .35); pointer-events: none;
+}
+#ptr-indicador.listo { background: #1d7a3a; }
