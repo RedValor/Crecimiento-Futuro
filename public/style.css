@@ -1089,3 +1089,9 @@ body.con-lista-viva { overscroll-behavior-y: none; }
   box-shadow: 0 4px 16px rgba(0, 0, 0, .35); pointer-events: none;
 }
 #ptr-indicador.listo { background: #1d7a3a; }
+
+/* Apartado semanal del Resumen de carteras (recibido vs desembolsado) */
+.rc-semana-tit { margin: 18px 0 6px; font-size: 1rem; }
+.rc-semana-tit .rc-chip { vertical-align: 2px; }
+#rc-semanal .tabla { margin-bottom: 6px; }
+#rc-semanal .tabla tr.total td { font-weight: 700; }

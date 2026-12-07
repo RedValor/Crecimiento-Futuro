@@ -746,6 +746,85 @@
     geoPedirAhora();
   }
 
+  // ---------- Resumen de carteras: abrir/cerrar sin perder el lugar ----------
+  // Al abrir o cerrar una caja desde el «Resumen de carteras», Víctor
+  // trabaja todas las carteras en una sola pasada y la tarjeta que está
+  // atendiendo suele quedar hasta abajo: la recarga normal lo regresaba
+  // hasta arriba y perdía su lugar (Víctor, 2026-12-07). Ahora, en el
+  // PANEL, el envío se hace en segundo plano y solo se re-pinta la
+  // tarjeta de esa cartera (y los totales globales), sin recargar la
+  // página ni mover el scroll; el aviso de la acción llega como toast.
+  // En el DETALLE de una cartera, y como respaldo si el envío en
+  // segundo plano falla, se guarda la posición del scroll y se restaura
+  // al volver, para quedar exactamente donde estaba.
+  (function () {
+    var RE_RESUMEN = /^\/resumen-carteras(\/\d+)?$/;
+    var CLAVE = 'scrollCajaResumen';
+    function guardarPos() {
+      try {
+        sessionStorage.setItem(CLAVE, JSON.stringify({ path: location.pathname, y: window.scrollY || 0 }));
+      } catch (e) {}
+    }
+    function restaurarPos() {
+      var datos = null;
+      try { datos = JSON.parse(sessionStorage.getItem(CLAVE) || 'null'); } catch (e) {}
+      if (!datos || datos.path !== location.pathname) return;
+      try { sessionStorage.removeItem(CLAVE); } catch (e) {}
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      var y = Number(datos.y) || 0;
+      var aplicar = function () { window.scrollTo(0, y); };
+      aplicar();
+      requestAnimationFrame(aplicar);
+      window.addEventListener('load', aplicar);
+      setTimeout(aplicar, 350);
+    }
+    if (RE_RESUMEN.test(location.pathname)) restaurarPos();
+
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (e.defaultPrevented || !form || !form.action) return;
+      var m = String(form.action).match(/\/cartera\/(\d+)\/(abrir-caja|cerrar-dia)(?:[?#]|$)/);
+      if (!m) return;
+      var volver = form.querySelector('input[name="volver"]');
+      if (!volver || !RE_RESUMEN.test(volver.value || '')) return;
+      guardarPos(); // respaldo: si toca recargar, la posición se restaura al cargar
+      if (volver.value !== '/resumen-carteras' || !window.fetch || !window.DOMParser) return;
+      var tarjeta = form.closest('.rc-card');
+      if (!tarjeta) return;
+      e.preventDefault();
+      var id = m[1];
+      var botones = form.querySelectorAll('button');
+      botones.forEach(function (b) { b.disabled = true; });
+      // El cuerpo va urlencoded, como el envío normal del formulario y
+      // como ya hace el registro de pagos: con FormData (multipart) el
+      // servidor no lee los campos y rechaza la petición.
+      var datosCaja = new URLSearchParams(new FormData(form));
+      fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: datosCaja.toString(),
+        credentials: 'same-origin',
+      })
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var nueva = doc.querySelector('.rc-card[data-cartera-id="' + id + '"]');
+          if (!nueva) throw new Error('sin tarjeta');
+          var flash = doc.querySelector('.flash');
+          var totalesNuevos = doc.querySelector('#rc-totales');
+          var totalesAqui = document.querySelector('#rc-totales');
+          tarjeta.replaceWith(document.importNode(nueva, true));
+          if (totalesNuevos && totalesAqui) totalesAqui.replaceWith(document.importNode(totalesNuevos, true));
+          try { sessionStorage.removeItem(CLAVE); } catch (e2) {}
+          if (flash) toast(flash.textContent.trim(), flash.classList.contains('error'));
+        })
+        .catch(function () {
+          // Respaldo: envío normal; la posición guardada se restaura al cargar.
+          HTMLFormElement.prototype.submit.call(form);
+        });
+    });
+  })();
+
   // ---------- Hoja de opciones del cliente (al tocar su tarjeta) ----------
   var sheetEl = document.getElementById('client-sheet');
   var sheetOverlay = document.getElementById('sheet-overlay');

@@ -573,6 +573,64 @@ function resumenAsesor(portfolioId, cierreDay) {
   };
 }
 
+// ============ Recibido y desembolsado por semana (panel de la maestra) ============
+// Para el apartado semanal del «Resumen de carteras» (Víctor, 2026-12-07):
+// por semana, cuánto se RECIBIÓ (suma de los pagos registrados, por su
+// day_key de caja) y cuánto se DESMBOLSÓ (suma de los montos otorgados,
+// por la fecha de desembolso), por cartera y en total. La semana de
+// Crecimiento Futuro corre de lunes a domingo, la misma de los cortes
+// mora_semanal. El desembolsado sale de la tabla disbursements (cada
+// desembolso y redesembolso es un renglón) MÁS los créditos importados
+// que no tengan ningún renglón ahí (su monto otorgado y su fecha de
+// desembolso; el mismo criterio de la reposición de desembolsos): así
+// ningún crédito se cuenta dos veces ni se pierde uno importado.
+// Devuelve la semana en curso y las anteriores con datos (al menos las
+// últimas 4 con datos), de la más reciente a la más antigua.
+function flujoSemanal() {
+  const actual = weekStartKey(todayKey());
+  const desde = addDaysKey(actual, -7 * 30);
+  const hasta = addDaysKey(actual, 6);
+  const pagos = db.prepare(
+    `SELECT portfolio_id, day_key AS fecha, SUM(amount_cents) AS total
+       FROM payments WHERE day_key >= ? AND day_key <= ?
+      GROUP BY portfolio_id, day_key`).all(desde, hasta);
+  const desembolsos = db.prepare(
+    `SELECT portfolio_id, fecha, SUM(monto) AS total FROM (
+       SELECT portfolio_id, fecha_desembolso AS fecha, monto_cents AS monto FROM disbursements
+       UNION ALL
+       SELECT c.portfolio_id, c.fecha_desembolso AS fecha, c.monto_otorgado_cents AS monto
+         FROM clients c
+        WHERE c.monto_otorgado_cents IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM disbursements d WHERE d.client_id = c.id)
+     ) WHERE fecha >= ? AND fecha <= ? GROUP BY portfolio_id, fecha`).all(desde, hasta);
+  const porSemana = new Map();
+  const acum = (rows, campo) => {
+    for (const r of rows) {
+      const ws = weekStartKey(r.fecha);
+      if (!porSemana.has(ws)) porSemana.set(ws, new Map());
+      const m = porSemana.get(ws);
+      const e = m.get(r.portfolio_id) || { recibido: 0, desembolsado: 0 };
+      e[campo] += r.total;
+      m.set(r.portfolio_id, e);
+    }
+  };
+  acum(pagos, 'recibido');
+  acum(desembolsos, 'desembolsado');
+  const semanas = [];
+  let previas = 0;
+  for (let i = 0; i <= 30; i++) {
+    const ws = addDaysKey(actual, -7 * i);
+    const datos = porSemana.get(ws) || null;
+    if (i > 0 && !datos) continue; // semana vieja sin movimientos: no se muestra
+    if (i > 0) previas++;
+    let totalRecibido = 0, totalDesembolsado = 0;
+    if (datos) for (const e of datos.values()) { totalRecibido += e.recibido; totalDesembolsado += e.desembolsado; }
+    semanas.push({ weekStart: ws, weekEnd: addDaysKey(ws, 6), enCurso: i === 0, porCartera: datos || new Map(), totalRecibido, totalDesembolsado });
+    if (previas >= 4) break;
+  }
+  return semanas;
+}
+
 module.exports = {
   clientesActivosAlInicio, clientesActivos, clientesTerminados,
   pagosDelDia, marcasDelDia, desembolsosDelDia, condonacionesDelDia,
@@ -580,5 +638,5 @@ module.exports = {
   cajaAbierta, diaDeTrabajo, cajaDelDia, ultimaCaja, nombreUsuario, aperturaDelDia, cierreDelDia,
   statsCartera, resumenGeneral,
   conteosSemana, ensureWeeklySnapshots, semanaActual, historialSemanas,
-  moraAlDia, moraSemana, ultimasMoras, resumenAsesor,
+  moraAlDia, moraSemana, ultimasMoras, resumenAsesor, flujoSemanal,
 };
