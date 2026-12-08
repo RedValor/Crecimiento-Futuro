@@ -1071,6 +1071,13 @@
     if (e.target.closest('.abrir-mas')) { entrarVistaMas(); return; }
     if (e.target.closest('.abrir-info')) { entrarVistaInfo(); return; }
     if (e.target.closest('.abrir-condonar')) { entrarVistaCondonar(); return; }
+    var edBtn = e.target.closest('.abrir-editar-pago');
+    if (edBtn) {
+      var bodyEd = document.getElementById('sheet-body');
+      var formEd = bodyEd ? bodyEd.querySelector('.editar-pago-form[data-editar-form="' + edBtn.getAttribute('data-editar-pago') + '"]') : null;
+      if (formEd) formEd.hidden = !formEd.hidden;
+      return;
+    }
     if (e.target.closest('.volver-opciones')) { salirVistaPago(); return; }
     if (e.target.closest('.volver-mas')) { entrarVistaMas(); return; }
     var atajo = e.target.closest('.cond-atajo');
@@ -1090,6 +1097,18 @@
     if (!inp.classList || !inp.classList.contains('condonar-monto')) return;
     var form = inp.closest('.condonar-form');
     if (form) pintarAtajoCondonar(form, '');
+  });
+  // En el formulario de «Editar pago», el monto total se mantiene como
+  // la suma de efectivo y transferencia al escribir cualquiera de los dos.
+  document.addEventListener('input', function (e) {
+    var inp = e.target;
+    if (!inp.classList || !(inp.classList.contains('ep-efectivo') || inp.classList.contains('ep-transferencia'))) return;
+    var formE = inp.closest('.editar-pago-form');
+    if (!formE) return;
+    var efE = parseFloat(formE.querySelector('.ep-efectivo').value || '0') || 0;
+    var trE = parseFloat(formE.querySelector('.ep-transferencia').value || '0') || 0;
+    var mE = formE.querySelector('.ep-monto');
+    if (mE) mE.value = (efE + trE).toFixed(2);
   });
   document.addEventListener('change', function (e) {
     var tg = e.target;
@@ -1199,6 +1218,12 @@
     // las bandas del menú lateral se refrescan abajo con dineroMapa.
     var fR = document.querySelector('[data-forma="recaudado"]');
     if (fR && typeof st.recaudado === 'number') fR.textContent = fmtCents(st.recaudado);
+    // Desglose del encabezado de Ventas, junto al total: efectivo y
+    // transferencia del día (Víctor, 2026-12-08).
+    var fEf = document.querySelector('[data-forma="efectivo"]');
+    if (fEf && typeof st.recaudadoEfectivo === 'number') fEf.textContent = fmtCents(st.recaudadoEfectivo);
+    var fTr = document.querySelector('[data-forma="transferencia"]');
+    if (fTr && typeof st.recaudadoTransferencia === 'number') fTr.textContent = fmtCents(st.recaudadoTransferencia);
     // Bloque «DINERO DEL DÍA» del menú lateral: las bandas de colores se
     // refrescan en vivo con el pago (recaudado, efectivo, transferencia,
     // desembolsado, movimientos manuales y saldo de caja).
@@ -1621,7 +1646,8 @@
     if (!form.action || !form.closest) return;
     var esCondonar = form.classList && form.classList.contains('condonar-form');
     var esQuitar = /\/pago\/\d+\/eliminar$|\/adelanto\/\d+\/quitar$|\/condonacion\/\d+\/cancelar$/.test(String(form.action));
-    if (!esCondonar && !esQuitar) return;
+    var esEditarPago = form.classList && form.classList.contains('editar-pago-form');
+    if (!esCondonar && !esQuitar && !esEditarPago) return;
     if (!form.closest('#client-sheet')) return;
     e.preventDefault();
     var yAntes = window.scrollY || document.documentElement.scrollTop || 0;

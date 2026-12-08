@@ -833,6 +833,12 @@ details.card summary { cursor: pointer; }
 
 /* ----- Movimientos: tarjetas de la lista ----- */
 .mov-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.mov-seccion { margin: 18px 2px 4px; font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #5a6572); }
+.mov-seccion:first-child { margin-top: 2px; }
+.editar-pago-form { margin-top: 10px; }
+.editar-pago-form[hidden] { display: none; }
+.ep-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.ep-grid label { font-size: .8rem; color: var(--muted, #5a6572); display: flex; flex-direction: column; gap: 4px; }
 .mov-card { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px 14px; box-shadow: 0 1px 4px rgba(13, 43, 82, .05); }
 .mov-ico { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
 .mov-ico.ingreso { background: #e2f3ea; color: var(--ok); }
