@@ -1230,6 +1230,17 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
   // todas las demás la venta es únicamente DIARIO — sin selector y sin
   // pedir día, porque el Diario cobra de lunes a viernes — y el
   // servidor lo impone igual en el alta (ver carteraTiposCompletos).
+  // Fecha de desembolso elegible (Víctor, 2026-12-08): el campo viene
+  // preseleccionado con el día de la caja abierta, pero la maestra puede
+  // escoger un día ANTERIOR (una venta hecha la semana pasada que se
+  // registra hoy): el crédito nace con esa fecha y todo su calendario
+  // (primer pago, vencimientos, atraso) se calcula desde ahí. El egreso
+  // del desembolso se queda en la caja abierta actual (el renglón de
+  // disbursements lleva el day_key de la caja, no el de la fecha
+  // elegida) y la fecha nunca puede ser posterior al día de la caja
+  // (el servidor lo valida; el input trae max = día de la caja). El
+  // resumen en vivo ya recalcula el primer cobro desde la fecha
+  // elegida según el tipo y el/los día(s) de pago (ver public/app.js).
   const tiposCompletos = carteraTiposCompletos(portfolio);
   const primerCobroVenta = tiposCompletos ? addDaysKey(day, 7) : (primerDiaPago({ fecha_desembolso: day, tipo_credito: 'diario' }) || addDaysKey(day, 1));
   const agregarClienteHtml = (req.user.role !== 'admin' || soloLectura) ? '' : `
@@ -1270,7 +1281,7 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
           <option value="">Elige el día…</option><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option>
         </select></div></div>` : `
         <div class="campo-card"><div class="campo-ico">📅</div><div class="campo-main"><div class="campo-label">Tipo de crédito</div><div class="campo-fijo">Diario — 25 pagos, lunes a viernes · interés 37.5%</div><input type="hidden" name="tipo_credito" id="venta-tipo" value="diario"></div></div>`}
-        <div class="campo-card"><div class="campo-ico">🗓️</div><div class="campo-main"><div class="campo-label">Fecha de la venta</div><input class="campo-input" type="date" name="fecha" id="venta-fecha" value="${day}"></div></div>
+        <div class="campo-card"><div class="campo-ico">🗓️</div><div class="campo-main"><div class="campo-label">Fecha de desembolso</div><input class="campo-input" type="date" name="fecha" id="venta-fecha" value="${day}" max="${day}"></div></div>
         <div class="campo-card"><div class="campo-ico">🔔</div><div class="campo-main"><div class="campo-label">Primer cobro</div><div class="campo-fijo" id="venta-primer-cobro">${esc(fmtFechaCorta(primerCobroVenta))}</div></div></div>
         <div class="campo-card"><div class="campo-ico">💵</div><div class="campo-main"><div class="campo-label">Monto otorgado $</div><input class="campo-input" type="number" name="monto" id="venta-monto" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
         <div class="venta-pie" id="venta-pie">
@@ -1606,8 +1617,20 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
   } else {
     const monto = ajustarMontoCerrado(parsePesosToCents(req.body.monto));
     if (!monto) return res.redirect(back(`/cartera/${portfolio.id}`, { err: 'Escribe el monto otorgado.' }));
+    // Fecha de desembolso elegida (Víctor, 2026-12-08): puede ser un día
+    // anterior al de la caja abierta (venta hecha antes que se registra
+    // hoy), pero NUNCA posterior al día de la caja ni una fecha
+    // inexistente. El crédito nace con esa fecha; el egreso se queda en
+    // la caja abierta (ver el INSERT de disbursements, day_key = diaCaja).
+    const fechaElegida = String(req.body.fecha || '').trim();
+    if (fechaElegida && (!/^\d{4}-\d{2}-\d{2}$/.test(fechaElegida) || addDaysKey(fechaElegida, 0) !== fechaElegida)) {
+      return res.redirect(back(`/cartera/${portfolio.id}`, { err: 'La fecha de desembolso no es válida.' }));
+    }
+    if (fechaElegida && fechaElegida > diaCaja) {
+      return res.redirect(back(`/cartera/${portfolio.id}`, { err: 'La fecha de desembolso no puede ser posterior al día de la caja abierta.' }));
+    }
     const c = creditoDesdeMonto(monto, tipoDatos.tipo);
-    data = { fecha: req.body.fecha || diaCaja, cuotas: c.cuotas, saldo: c.saldoCents, cuota: c.cuotaCents, monto, tipo: c.tipo, diaPago: tipoDatos.diaPago, diaPago2: tipoDatos.diaPago2 };
+    data = { fecha: fechaElegida || diaCaja, cuotas: c.cuotas, saldo: c.saldoCents, cuota: c.cuotaCents, monto, tipo: c.tipo, diaPago: tipoDatos.diaPago, diaPago2: tipoDatos.diaPago2 };
   }
   // Persona del cliente: si el alta eligió un registro existente en el
   // buscador de renovaciones, el crédito nuevo queda ENLAZADO a esa
@@ -1661,7 +1684,7 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
     }
   });
   logActividad(req.user, esRenovacion ? 'Agregó un cliente (renovación)' : 'Agregó un cliente',
-    `${nombreAlta} (${portfolio.name})${esRenovacion ? ' — enlazado a su registro anterior' : ''}`, { portfolioId: portfolio.id });
+    `${nombreAlta} (${portfolio.name})${esRenovacion ? ' — enlazado a su registro anterior' : ''}${data.monto && data.fecha !== diaCaja ? ` — fecha de desembolso: ${fmtFechaCorta(data.fecha)} (registrada en la caja del ${fmtFechaCorta(diaCaja)})` : ''}`, { portfolioId: portfolio.id });
   res.redirect(back(`/cartera/${portfolio.id}`, { msg: esRenovacion ? `Cliente agregado (renovación): ${nombreAlta}` : `Cliente agregado: ${nombreAlta}` }));
 });
 
