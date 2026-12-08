@@ -1799,3 +1799,95 @@ con la cuenta maestra (solo lectura): el formulario de Nueva Venta en
 Daniel y Luis muestra «Fecha de desembolso» con valor y max del día
 de la caja. Despliegue solo de código: sin tocar cajas, sesiones ni
 datos.
+
+## Segunda cuenta maestra: Gregorio (2026-12-08)
+
+Víctor pidió un usuario para **Gregorio** que «pueda ver absolutamente
+todo, así como yo». Se creó con el mecanismo propio de la app, el mismo
+con que se creó a Arturo: desde la Administración ya desplegada, con la
+sesión de la cuenta maestra, usando el selector de rol en «Maestra».
+
+- **Cuenta creada en producción**: usuario **`gregorio`**, nombre
+  «Gregorio», rol **`admin`** — el mismo rol de la cuenta `victor`, NO
+  el de coordinador: ve y opera todo. Contraseña temporal
+  `gregorio2026` (la del patrón; debe cambiarla al entrar, en
+  «Mi contraseña»). Sin carteras asignadas: la maestra las ve todas
+  sin asignación, igual que `victor`.
+- **Sin cambios de código**: todas las guardias y vistas de la app ya
+  distinguen por rol (`role === 'admin'`), no por una cuenta única, así
+  que una segunda cuenta con rol `admin` funciona idéntica a la
+  maestra en todo (panel, saldos, cajas, Administración, bitácora).
+- **Verificado EN VIVO** iniciando sesión con la cuenta nueva, solo
+  lectura (sin tocar datos ni cajas): el menú la presenta como
+  «Gregorio · Cuenta maestra»; el panel «Resumen de carteras» muestra
+  las **8 carteras con sus saldos completos** y los botones de
+  «Cerrar caja» de la maestra; **Administración** responde y lista a
+  `gregorio` entre las cuentas maestras; **Bitácora** y **Mora de la
+  semana** abren completas. Las sesiones de verificación se cerraron
+  al terminar.
+
+## Editar venta y Eliminar venta desde la hoja + Editar movimiento (2026-12-08)
+
+Víctor pidió corregir una venta sin pasar por toda la ficha del
+cliente, y poder corregir sus movimientos manuales sin quitarlos y
+volverlos a capturar. Todo solo para la cuenta maestra (rol `admin`),
+con despliegue solo de código (commit `4164db1`, SW **v23**), sin
+cerrar cajas, sin invalidar sesiones y sin tocar datos operativos.
+
+- **«✏️ Editar venta»** — en la hoja del cliente (Ventas → ⋮ Más
+  opciones), botón que abre DENTRO de la misma hoja un formulario
+  compacto estilo «Nueva Venta», solo con los datos de la venta: monto
+  otorgado, fecha de desembolso y —solo en las carteras con los tres
+  tipos (Luis Nicida y Rafaela Ficachi)— tipo de crédito y día(s) de
+  pago; en las demás carteras el tipo queda fijo como el actual. El
+  resumen se recalcula EN VIVO al escribir (valor neto, interés, total
+  a pagar, nº de pagos y cuota, primera cuota según tipo y fecha, y el
+  saldo que resultaría). Ruta nueva `POST /cliente/:id/editar-venta`
+  (solo admin): el crédito se recalcula desde el monto con el factor
+  del tipo (si el tipo cambia, el factor preferencial guardado se
+  descarta y manda el del tipo nuevo; si no cambia, se conserva el
+  factor del crédito, incluido el 44% preferencial de Luis). Los pagos
+  y condonaciones ya registrados SE CONSERVAN aplicados: saldo nuevo =
+  total nuevo − pagado − condonado, y se RECHAZA la edición si el
+  saldo quedaría negativo. La fecha no puede ser posterior al día en
+  que se registró la venta (el `day_key` de su desembolso). El
+  desembolso más reciente se actualiza con los mismos términos
+  conservando su `day_key` (el egreso se queda en su caja). Si el saldo
+  nuevo es $0 la venta queda terminada; si vuelve a tener saldo,
+  revive. Bitácora: «Editó una venta» con monto y total anterior →
+  nuevo. El guardado va por AJAX con la tarjeta refrescada en el
+  lugar, como las demás acciones de la hoja.
+- **«🗑️ Eliminar venta»** — junto a Editar venta en ⋮ Más opciones,
+  con su confirmación clara (ruta nueva `POST
+  /cliente/:id/eliminar-venta`, solo admin): borra el crédito con su
+  desembolso, pagos y registros en cascada (las tablas ya traían
+  `ON DELETE CASCADE`); la PERSONA queda registrada. Bitácora:
+  «Eliminó una venta». Es independiente del «Eliminar cliente» de la
+  ficha completa, que se queda como estaba. El envío es normal (no
+  AJAX) a propósito: así la confirmación puede cancelar el borrado de
+  verdad.
+- **«✏️ Editar» un movimiento** — en Movimientos, junto a «Quitar»,
+  solo en los movimientos MANUALES (ingresos, egresos y ajustes de la
+  maestra) y solo con la caja abierta: despliega en el lugar el
+  formulario con monto y descripción y guarda en el sitio (`POST
+  /movimiento/:id/editar`, solo admin, mismas reglas de caja abierta
+  que al quitar). El saldo de caja y el cuadre se recalculan exactos
+  porque salen de la misma tabla. NO aplica a pagos (esos tienen
+  «Editar pago») ni a desembolsos (se corrigen desde la venta).
+  Bitácora: «Editó un movimiento» con descripción y monto anterior →
+  nuevo.
+- **Probado en local con base fresca** (41 verificaciones): venta
+  Semanal $3,000 (total $4,560, 8 × $570) con un pago de $570 →
+  editar a $4,000 deja saldo $5,510 (total $6,080 − $570), cuota $760;
+  cambio de tipo a Diario → total $5,500, 25 × $220, saldo $4,930;
+  monto que deja saldo negativo rechazado sin mover nada; en cartera
+  de solo Diario el tipo no se puede cambiar aunque la petición lo
+  traiga; fecha de desembolso movida hacia atrás sin tocar el
+  `day_key`; movimiento manual $1,000 → $1,500 con el balance de la
+  página exacto al centavo (Daniel $1,500.00; Luis −$4,430.00 =
+  $570 − $4,000 − $1,000); eliminar venta conserva a la persona; el
+  asesor recibe 403 en ambas rutas nuevas.
+- **Verificado en vivo** con la sesión maestra, solo lectura: la hoja
+  de Ventas de la cartera 1 trae «Editar venta», la vista del
+  formulario y «Eliminar venta», y Movimientos trae «Editar» en un
+  movimiento manual. El mismo cambio se hizo en Red Valor (SW v40).
