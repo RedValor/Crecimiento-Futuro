@@ -1703,3 +1703,99 @@ Arturo (entró sin problema): su panel sigue sin «Saldo por recaudar»
 y en Ventas de la cartera de Daniel (caja de hoy abierta) ya le
 aparece «💵 Registrar pago», sin «Adelanto» ni «No dio pago». No se
 capturó ningún pago real en producción.
+
+## 2026-12-08 — Movimientos ordenados para la maestra, «Editar pago» y desglose en Ventas (SW v21)
+
+Tres pedidos de Víctor, aplicados igual en Red Valor (allá SW v38):
+
+- **Movimientos de la caja**: hasta arriba, uno por uno y en orden
+  cronológico, los movimientos que opera la **cuenta maestra**
+  (desembolsos y movimientos capturados a mano: ingresos, egresos,
+  ajustes y cuadres), bajo el título «Movimientos de la cuenta
+  maestra». Los pagos ya **no se listan uno por uno**: se agrupan en
+  **una línea por quien los registró** («Pagos de {nombre} — $X · N
+  pagos») bajo «Pagos de los asesores»; los pagos sin autor asentado se
+  atribuyen al asesor de la cartera. Solo cambió la presentación: el
+  conteo de movimientos, los totales de Ingresos/Egresos y el BALANCE
+  salen de las mismas cuentas de siempre, y el saldo corrido de cada
+  renglón se acumula en el orden mostrado hasta cerrar en el mismo
+  balance (verificado en local: ingresos $930 − egresos $1,400 =
+  balance −$470, idéntico al cálculo anterior).
+- **«Editar pago»** (ruta nueva `POST /pago/:id/editar`): en la hoja
+  del cliente, junto a «Quitar pago», botón que despliega en el lugar
+  un formulario con el **monto total** y el **desglose
+  efectivo/transferencia** del registro del día (el registro único
+  fusionado de CF); al escribir efectivo o transferencia el total se
+  ajusta a la suma. Guarda por AJAX con el patrón sin-recarga de
+  Ventas (tarjeta actualizada, scroll restaurado). El registro
+  conserva su hora, su GPS y su autor; el saldo y las cuotas se
+  recalculan exactos desde `saldo_antes_cents` (si la corrección
+  liquida, el crédito termina ese día; si lo revive, se le quita el
+  término), y el Corte refleja el nuevo desglose. Reglas: solo con la
+  caja del día del pago abierta; solo si es el último movimiento de
+  dinero del cliente en el día (con un pago o una condonación
+  posteriores, primero se corrige eso); monto > $0 y ≤ saldo actual +
+  monto del pago; efectivo + transferencia = monto total; solo lo
+  edita **quien lo registró o la cuenta maestra** — el coordinador
+  puede editar **los suyos** (el guardia de POST del coordinador
+  admite la ruta y la ruta verifica la autoría; «Quitar pago» sigue
+  sin ofrecérsele). Queda en bitácora como **«Editó un pago»** con
+  monto anterior → nuevo. Los pagos del historial sin aplicar se
+  corrigen sin mover el saldo; los ya aplicados al cerrar su día no
+  se pueden editar.
+- **Encabezado de Ventas**: junto al total ahora va el desglose —
+  «💰 Recaudado hoy: $X · Efectivo $A · Transferencia $B» — de los
+  mismos pagos del día (efectivo + transferencia = total), y se
+  actualiza en vivo con cada registro/edición sin recargar.
+
+**Probado en local** (base fresca sembrada + coordinador de prueba +
+3 clientes en la cartera de Daniel): pagos del asesor y del
+coordinador, movimientos manuales y un desembolso; Movimientos con el
+nuevo orden y el cuadre idéntico; edición 165 → 200 con desglose
+120/80 (saldo $1,450.00 exacto, bitácora «Editó un pago» ×2);
+coordinador edita el suyo (100 → 150) y se le niega el del asesor (y
+al revés); tope, monto $0 y desglose que no suma rechazados; editar
+hasta liquidar ($0) y de vuelta revive el crédito sin término;
+encabezado de Ventas con el desglose correcto ($515 = $270 + $245).
+
+**Publicación**: commits `f1c5471` y `fd7753c` (51 archivos; el
+segundo repitió el mismo árbol tras un corte de red en la primera
+subida), SW a **v21**. Render tardó ~10 minutos en servir la versión
+nueva (502 mientras desplegaba los dos commits en cola). Verificado
+EN VIVO con la cuenta maestra, solo lectura: Ventas de Daniel muestra
+«Recaudado hoy: $11,495.00 · Efectivo $9,845.00 · Transferencia
+$1,650.00» y su Movimientos (caja del 07/12) agrupa los 48 pagos de
+Arturo en una sola línea de $11,495 con los movimientos de la maestra
+arriba; balance e ingresos cuadran ($14,495 = $11,495 + $3,000). No se
+tocó ningún dato real.
+
+## Fecha de desembolso elegible en «Nueva Venta» (2026-12-08)
+
+Víctor pidió registrar ventas hechas días atrás sin que el crédito
+nazca con la fecha de la caja abierta. El campo «Fecha de la venta» de
+la Nueva Venta se renombró a **«Fecha de desembolso»**: viene
+preseleccionado con el día de la caja abierta y la maestra puede
+escoger un día anterior; el input trae `max` = día de la caja y el
+servidor valida en `POST /cartera/:id/clientes` que la fecha sea real
+y **nunca posterior al día de la caja abierta** (antes el campo ya
+viajaba como `fecha_desembolso`, pero sin validación ni ese nombre).
+El crédito nace con la fecha elegida y todo su calendario (primer
+pago según tipo y día(s) de pago, vencimientos y atraso) se calcula
+desde ahí — el resumen en vivo ya recalculaba el «Primer cobro» desde
+la fecha elegida. El **egreso se queda en la caja abierta actual**: el
+renglón de `disbursements` lleva `day_key` = día de la caja y
+`fecha_desembolso` = la elegida; no se reabren cajas. Si la fecha
+difiere, la bitácora lo asienta: «Agregó un cliente … — fecha de
+desembolso: DD/MM/AAAA (registrada en la caja del DD/MM/AAAA)».
+
+**Probado en local** (base fresca): Semanal en Luis con fecha de hace
+7 días (desembolso 01/12, primer pago mié 02/12, saldo $4,560, 8 ×
+$570) y Diario en Daniel de hace 8 días (30/11, primer pago 01/12,
+$2,750, 25 × $110); en ambos el desembolso quedó con day_key del día
+de la caja (08/12) y la bitácora con la nota; fecha futura rechazada
+con su mensaje; venta normal de hoy sin cambios ni nota.
+**Publicación**: commit `e048f78`, SW a **v22**; verificado EN VIVO
+con la cuenta maestra (solo lectura): el formulario de Nueva Venta en
+Daniel y Luis muestra «Fecha de desembolso» con valor y max del día
+de la caja. Despliegue solo de código: sin tocar cajas, sesiones ni
+datos.

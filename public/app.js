@@ -1020,6 +1020,95 @@
     mostrarVistaHoja('condonar');
     encabezadoHojaPantalla('Condonar deuda');
   }
+  function hojaEditarVentaForm() {
+    var body = document.getElementById('sheet-body');
+    return body ? body.querySelector('.venta-editar-form') : null;
+  }
+  function entrarVistaEditarVenta() {
+    var form = hojaEditarVentaForm();
+    if (!form || !sheetEl) return;
+    mostrarVistaHoja('editarventa');
+    encabezadoHojaPantalla('Editar venta');
+    actualizarResumenEditarVenta(form);
+  }
+  // Resumen en vivo del formulario «Editar venta»: la misma cuenta de
+  // la Nueva Venta (total = monto × factor, pago = total ÷ nº de
+  // pagos), con el factor del crédito cuando conserva su tipo y trae
+  // tasa preferencial, y el saldo que resultaría tras la edición
+  // (total nuevo menos lo ya pagado y condonado, que se conserva).
+  function evSumarDias(ymd, n) {
+    var p = String(ymd || '').split('-').map(Number);
+    if (p.length !== 3 || !p[0]) return null;
+    var dt = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12, 0, 0));
+    dt.setUTCDate(dt.getUTCDate() + n);
+    return dt;
+  }
+  function evFmtCorta(dt) {
+    if (!dt) return '—';
+    var d = String(dt.getUTCDate()).padStart(2, '0');
+    var m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    return d + '/' + m + '/' + dt.getUTCFullYear();
+  }
+  function actualizarResumenEditarVenta(form) {
+    if (!form) return;
+    var montoInp = form.querySelector('.ev-monto');
+    var monto = montoInp ? parseFloat(montoInp.value) : 0;
+    // El servidor guarda el monto cerrado al peso entero: el resumen
+    // muestra esa misma cifra para que lo visto sea lo que se guarda.
+    var netoCents = (monto && monto > 0) ? Math.round(monto) * 100 : 0;
+    var tipoSel = form.querySelector('.ev-tipo');
+    var tipoKey = tipoSel ? tipoSel.value : (form.getAttribute('data-tipo-actual') || 'semanal');
+    var tc = TIPOS_CF[tipoKey] || TIPOS_CF.semanal;
+    var factor = tc.factor;
+    var tasaTxt = tc.tasaTxt;
+    var pref = parseFloat(form.getAttribute('data-factor-pref'));
+    if (tipoKey === form.getAttribute('data-tipo-actual') && pref > 0) {
+      factor = pref;
+      tasaTxt = String(Math.round((pref - 1) * 1000) / 10).replace(/\.0$/, '') + '%';
+    }
+    var totalCents = Math.round(netoCents * factor);
+    var cuotaCents = Math.round(totalCents / tc.pagos);
+    var pagado = Number(form.getAttribute('data-pagado-cents')) || 0;
+    var condonado = Number(form.getAttribute('data-condonado-cents')) || 0;
+    var saldoNuevo = totalCents - pagado - condonado;
+    function poner(cls, txt) { var el = form.querySelector(cls); if (el) el.textContent = txt; }
+    poner('.ev-neto', fmtCents(netoCents));
+    poner('.ev-interes', fmtCents(totalCents - netoCents));
+    poner('.ev-interes-label', 'Interés (' + tasaTxt + ')');
+    poner('.ev-total', fmtCents(totalCents));
+    poner('.ev-cuotas', tc.pagos + ' pagos de ' + fmtCents(cuotaCents));
+    poner('.ev-saldo', fmtCents(saldoNuevo));
+    // Primera cuota: el siguiente día de pago según el tipo y el/los
+    // día(s) elegidos, a partir de la fecha de desembolso del formulario.
+    var fechaInp = form.querySelector('.ev-fecha');
+    var dias = [];
+    if (tipoKey === 'diario') dias = [1, 2, 3, 4, 5];
+    else {
+      var d1El = form.querySelector('[name="dia_pago"]');
+      var d1 = d1El ? parseInt(d1El.value, 10) : NaN;
+      if (d1 >= 1 && d1 <= 5) dias.push(d1);
+      if (tipoKey === '2x15') {
+        var d2El = form.querySelector('[name="dia_pago2"]');
+        var d2 = d2El ? parseInt(d2El.value, 10) : NaN;
+        if (d2 >= 1 && d2 <= 5) dias.push(d2);
+      }
+    }
+    var primera = null;
+    if (fechaInp && fechaInp.value && dias.length) {
+      for (var i = 1; i <= 7 && !primera; i++) {
+        var cand = evSumarDias(fechaInp.value, i);
+        if (cand && dias.indexOf(cand.getUTCDay()) >= 0) primera = cand;
+      }
+    }
+    if (!primera && fechaInp && fechaInp.value) primera = evSumarDias(fechaInp.value, 7);
+    poner('.ev-primera', evFmtCorta(primera));
+    var dia1Card = form.querySelector('.ev-dia1-card');
+    var dia2Card = form.querySelector('.ev-dia2-card');
+    if (dia1Card) dia1Card.hidden = (tipoKey === 'diario');
+    if (dia2Card) dia2Card.hidden = (tipoKey !== '2x15');
+    var dia1Label = form.querySelector('.ev-dia1-label');
+    if (dia1Label) dia1Label.textContent = tipoKey === '2x15' ? 'Primer día de pago' : 'Día de pago del cliente';
+  }
   // Atajos de la condonación: 1 pago, 2 pagos o todo el saldo cargan el
   // monto; escribir el valor a mano quita la marca de los atajos.
   function pintarAtajoCondonar(form, cual) {
@@ -1038,9 +1127,9 @@
   }
   var btnBackHoja = document.getElementById('sheet-back');
   if (btnBackHoja) btnBackHoja.addEventListener('click', function () {
-    // Desde «Condonar deuda» se vuelve a «Más opciones»; desde «Nuevo
-    // pago», a las opciones del cliente.
-    if (vistaHoja === 'condonar') entrarVistaMas();
+    // Desde «Condonar deuda» y «Editar venta» se vuelve a «Más
+    // opciones»; desde «Nuevo pago», a las opciones del cliente.
+    if (vistaHoja === 'condonar' || vistaHoja === 'editarventa') entrarVistaMas();
     else salirVistaPago();
   });
   var btnSaveHoja = document.getElementById('sheet-save');
@@ -1050,6 +1139,13 @@
       if (!formC) return;
       var btnC = formC.querySelector('.condonar-guardar');
       if (btnC) btnC.click();
+      return;
+    }
+    if (vistaHoja === 'editarventa') {
+      var formV = hojaEditarVentaForm();
+      if (!formV) return;
+      var btnV = formV.querySelector('.venta-editar-guardar');
+      if (btnV) btnV.click();
       return;
     }
     if (vistaHoja === 'adelanto') {
@@ -1071,6 +1167,13 @@
     if (e.target.closest('.abrir-mas')) { entrarVistaMas(); return; }
     if (e.target.closest('.abrir-info')) { entrarVistaInfo(); return; }
     if (e.target.closest('.abrir-condonar')) { entrarVistaCondonar(); return; }
+    if (e.target.closest('.abrir-editar-venta')) { entrarVistaEditarVenta(); return; }
+    var emBtn = e.target.closest('.abrir-editar-mov');
+    if (emBtn) {
+      var formEm = document.querySelector('.editar-mov-form[data-editar-mov="' + emBtn.getAttribute('data-editar-mov') + '"]');
+      if (formEm) formEm.hidden = !formEm.hidden;
+      return;
+    }
     var edBtn = e.target.closest('.abrir-editar-pago');
     if (edBtn) {
       var bodyEd = document.getElementById('sheet-body');
@@ -1097,6 +1200,22 @@
     if (!inp.classList || !inp.classList.contains('condonar-monto')) return;
     var form = inp.closest('.condonar-form');
     if (form) pintarAtajoCondonar(form, '');
+  });
+  // Resumen en vivo de «Editar venta»: se recalcula al escribir el
+  // monto o cambiar la fecha, el tipo o los días de pago del formulario.
+  document.addEventListener('input', function (e) {
+    var inp = e.target;
+    if (!inp.classList || !inp.closest) return;
+    if (!(inp.classList.contains('ev-monto') || inp.classList.contains('ev-fecha'))) return;
+    var formV = inp.closest('.venta-editar-form');
+    if (formV) actualizarResumenEditarVenta(formV);
+  });
+  document.addEventListener('change', function (e) {
+    var inp = e.target;
+    if (!inp.classList || !inp.closest) return;
+    if (!(inp.classList.contains('ev-tipo') || inp.classList.contains('ev-dia-pago') || inp.classList.contains('ev-dia-pago2') || inp.classList.contains('ev-fecha'))) return;
+    var formV = inp.closest('.venta-editar-form');
+    if (formV) actualizarResumenEditarVenta(formV);
   });
   // En el formulario de «Editar pago», el monto total se mantiene como
   // la suma de efectivo y transferencia al escribir cualquiera de los dos.
@@ -1647,7 +1766,8 @@
     var esCondonar = form.classList && form.classList.contains('condonar-form');
     var esQuitar = /\/pago\/\d+\/eliminar$|\/adelanto\/\d+\/quitar$|\/condonacion\/\d+\/cancelar$/.test(String(form.action));
     var esEditarPago = form.classList && form.classList.contains('editar-pago-form');
-    if (!esCondonar && !esQuitar && !esEditarPago) return;
+    var esEditarVenta = form.classList && form.classList.contains('venta-editar-form');
+    if (!esCondonar && !esQuitar && !esEditarPago && !esEditarVenta) return;
     if (!form.closest('#client-sheet')) return;
     e.preventDefault();
     var yAntes = window.scrollY || document.documentElement.scrollTop || 0;

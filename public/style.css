@@ -839,6 +839,9 @@ details.card summary { cursor: pointer; }
 .editar-pago-form[hidden] { display: none; }
 .ep-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .ep-grid label { font-size: .8rem; color: var(--muted, #5a6572); display: flex; flex-direction: column; gap: 4px; }
+.editar-mov-form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 200px; }
+.editar-mov-form[hidden] { display: none; }
+.editar-mov-form label { font-size: .8rem; color: var(--muted, #5a6572); display: flex; flex-direction: column; gap: 4px; text-align: left; }
 .mov-card { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px 14px; box-shadow: 0 1px 4px rgba(13, 43, 82, .05); }
 .mov-ico { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
 .mov-ico.ingreso { background: #e2f3ea; color: var(--ok); }

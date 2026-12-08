@@ -10,7 +10,7 @@ const push = require('./push');
 const {
   fmtMoney, parsePesosToCents, fmtCuotas, todayKey,
   fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, esc, waLink, creditoDesdeMonto, ajustarMontoCerrado, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto,
-  TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tipoDe, totalPagosDe, diaPagoNombre, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar,
+  TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tipoDe, factorDe, totalPagosDe, diaPagoNombre, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar,
   atrasoPagos, nivelAtraso, fmtAtrasoPesos, primerDiaPago,
 } = require('./util');
 
@@ -570,6 +570,61 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   ];
   const adelantoSheetHtml = adelantoGrupoFilas.length ? `<div class="sheet-group">${adelantoGrupoFilas.join('<br>')}</div>` : '';
   const condSheetHtml = condonacionesHoyCliente.length ? `<div class="sheet-group"><span class="sheet-group-title">Condonación de hoy:</span> ${condonacionesHoyCliente.map(cd => `${fmtMoney(cd.amount_cents)}${req.user.role === 'admin' && puedeQuitar ? ` <form method="post" action="/condonacion/${cd.id}/cancelar" class="inline" onsubmit="return confirm('¿Quitar esta condonación? El saldo del cliente sube de vuelta a como estaba.')">${csrfField(req)}<button class="btn small danger" type="submit">🗑️ Quitar condonación</button></form>` : ''}`).join(' · ')}</div>` : '';
+  // «Editar venta» (solo la cuenta maestra, Víctor, 2026-12-08):
+  // formulario compacto estilo «Nueva Venta» dentro de la misma hoja,
+  // sin pasar por la ficha completa del cliente: solo los datos de la
+  // venta (monto otorgado, fecha de desembolso y tipo de crédito) con
+  // su resumen en vivo. Al guardar, el crédito se recalcula conservando
+  // los pagos (y las condonaciones) ya registrados: el saldo nuevo es
+  // el total nuevo menos lo ya aplicado (ver POST /cliente/:id/editar-venta).
+  // El selector de tipo solo va en las carteras con tipos completos
+  // (Luis y Rafaela), como en la Nueva Venta; en las demás la venta
+  // conserva su tipo y solo se corrigen monto y fecha.
+  let editarVentaHtml = '';
+  if (req.user.role === 'admin') {
+    const pagadoReal = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS t FROM payments WHERE client_id = ?').get(c.id).t;
+    const condonadoReal = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS t FROM condonaciones WHERE client_id = ?').get(c.id).t;
+    const disbVenta = db.prepare('SELECT * FROM disbursements WHERE client_id = ? ORDER BY id DESC LIMIT 1').get(c.id);
+    const totalReal = pagadoReal + condonadoReal + c.saldo_cents;
+    const montoActual = c.monto_otorgado_cents != null ? c.monto_otorgado_cents : Math.round(totalReal / factorDe(c));
+    const factorActual = factorDe(c);
+    const totalCalc = Math.round(montoActual * factorActual);
+    const cuotaCalc = Math.round(totalCalc / totalPagosDe(c));
+    const fechaTopeEv = disbVenta ? disbVenta.day_key : day;
+    const tiposCompletosEv = carteraTiposCompletos(s.portfolio);
+    const optTipoEv = Object.values(TIPOS_CREDITO).map(x => `<option value="${x.key}"${x.key === tipoDe(c).key ? ' selected' : ''}>${x.label} — ${x.pagos} pagos · interés ${(x.tasa * 100).toFixed(1).replace('.0', '')}%</option>`).join('');
+    const optDiaEv = sel => [1, 2, 3, 4, 5].map(d => `<option value="${d}"${Number(sel) === d ? ' selected' : ''}>${diaPagoNombre(d)}</option>`).join('');
+    const primeraEv = primerDiaPago(c);
+    editarVentaHtml = `<div class="sheet-view sheet-view-editarventa" hidden>
+        <form method="post" action="/cliente/${c.id}/editar-venta" class="venta-editar-form sheet-pay" data-cliente="${c.id}" data-tipo-actual="${tipoDe(c).key}" data-factor-pref="${c.factor || ''}" data-pagado-cents="${pagadoReal}" data-condonado-cents="${condonadoReal}">
+          ${csrfField(req)}
+          <div class="pago-resumen">
+            <div><span>Monto</span><b>${fmtMoney(montoActual)}</b></div>
+            <div><span>Total</span><b>${fmtMoney(totalReal)}</b></div>
+            <div><span>Pago</span><b>${fmtMoney(c.cuota_cents)}</b></div>
+            <div><span>Saldo</span><b>${fmtMoney(c.saldo_cents)}</b></div>
+            <div><span>Pagado</span><b>${fmtMoney(pagadoReal)}</b></div>
+          </div>
+          <div class="campo-card"><div class="campo-ico">💵</div><div class="campo-main"><div class="campo-label">Monto otorgado $ *</div><input class="campo-input ev-monto" type="number" name="monto" step="0.01" min="0" inputmode="decimal" value="${(montoActual / 100).toFixed(2)}"></div></div>
+          <div class="campo-card"><div class="campo-ico">🗓️</div><div class="campo-main"><div class="campo-label">Fecha de desembolso</div><input class="campo-input ev-fecha" type="date" name="fecha" value="${esc(c.fecha_desembolso)}" max="${esc(fechaTopeEv)}"></div></div>
+          ${tiposCompletosEv ? `
+          <div class="campo-card"><div class="campo-ico">📅</div><div class="campo-main"><div class="campo-label">Tipo de crédito</div><select class="campo-input ev-tipo" name="tipo_credito">${optTipoEv}</select></div></div>
+          <div class="campo-card ev-dia1-card"><div class="campo-ico">🗓️</div><div class="campo-main"><div class="campo-label ev-dia1-label">Día de pago del cliente</div><select class="campo-input ev-dia-pago" name="dia_pago"><option value="">Elige el día…</option>${optDiaEv(c.dia_pago)}</select></div></div>
+          <div class="campo-card ev-dia2-card" hidden><div class="campo-ico">🗓️</div><div class="campo-main"><div class="campo-label">Segundo día de pago (2x15)</div><select class="campo-input ev-dia-pago2" name="dia_pago2"><option value="">Elige el día…</option>${optDiaEv(c.dia_pago2)}</select></div></div>` : `
+          <div class="campo-card"><div class="campo-ico">📅</div><div class="campo-main"><div class="campo-label">Tipo de crédito</div><div class="campo-fijo">${esc(etiquetaCredito(c))}</div><input type="hidden" name="tipo_credito" value="${tipoDe(c).key}"><input type="hidden" name="dia_pago" value="${c.dia_pago || ''}"><input type="hidden" name="dia_pago2" value="${c.dia_pago2 || ''}"></div></div>`}
+          <div class="venta-pie ev-pie">
+            <div class="venta-pie-row"><span>Valor neto</span><b class="ev-neto">${fmtMoney(montoActual)}</b></div>
+            <div class="venta-pie-row"><span class="ev-interes-label">Interés (${((factorActual - 1) * 100).toFixed(1).replace('.0', '')}%)</span><b class="ev-interes">${fmtMoney(totalCalc - montoActual)}</b></div>
+            <div class="venta-pie-row total"><span>Total a pagar</span><b class="ev-total">${fmtMoney(totalCalc)}</b></div>
+            <div class="venta-pie-row"><span>Pagos</span><b class="ev-cuotas">${totalPagosDe(c)} pagos de ${fmtMoney(cuotaCalc)}</b></div>
+            <div class="venta-pie-row"><span>Primera cuota</span><b class="ev-primera">${primeraEv ? esc(fmtFechaCorta(primeraEv)) : '—'}</b></div>
+            <div class="venta-pie-row"><span>Saldo tras la edición</span><b class="ev-saldo">${fmtMoney(Math.max(0, totalCalc - pagadoReal - condonadoReal))}</b></div>
+          </div>
+          <p class="campo-ayuda">Los pagos ya registrados se conservan aplicados: el saldo nuevo es el total nuevo menos lo ya pagado${condonadoReal ? ' y lo condonado' : ''}.</p>
+          <button class="btn primary big venta-editar-guardar" type="submit">Guardar venta</button>
+        </form>
+        </div>`;
+  }
   // «Nuevo» para el filtro de la lista: dado de alta hoy O con un desembolso
   // de hoy (un redesembolso es de un cliente ya registrado: su created_at no
   // es de hoy, pero su desembolso sí, y ahí se consulta ahora que la tarjeta
@@ -740,6 +795,8 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
           <button type="button" class="sheet-opt-btn volver-opciones">‹ Atrás</button>
           <button type="button" class="sheet-opt-btn abrir-info">ℹ️ Información de la venta</button>
           ${c.phone ? `<a class="sheet-opt" target="_blank" rel="noopener" href="${waMensajePagoLink(c)}">💬 Enviar mensaje por WhatsApp</a>` : ''}
+          ${req.user.role === 'admin' ? '<button type="button" class="sheet-opt-btn abrir-editar-venta">✏️ Editar venta</button>' : ''}
+          ${req.user.role === 'admin' ? `<form method="post" action="/cliente/${c.id}/eliminar-venta" onsubmit="return confirm('¿Eliminar la venta de ${esc(c.name)}? Se borrará el crédito con su desembolso, pagos y registros. La persona queda registrada. Es solo para corregir una venta capturada por error.')">${csrfField(req)}<button class="sheet-opt-btn danger" type="submit">🗑️ Eliminar venta</button></form>` : ''}
           ${req.user.role === 'admin' && !c.termino_day_key && !soloLectura ? '<button type="button" class="sheet-opt-btn abrir-condonar">💙 Condonar deuda</button>' : ''}
         </div>
         <div class="sheet-view sheet-view-info" hidden>
@@ -785,6 +842,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
           <button class="btn primary big condonar-guardar" type="submit">Guardar condonación</button>
         </form>
         </div>` : ''}
+        ${editarVentaHtml}
       </div>
     </div>`;
 }
@@ -1889,6 +1947,92 @@ app.post('/cliente/:id/eliminar', auth.requireLogin, (req, res) => {
   res.redirect(back(destino, { msg: 'Cliente eliminado.' }));
 });
 
+// ================= Editar venta (solo la cuenta maestra) =================
+// Corrección directa de la VENTA desde el menú «Más opciones» de la hoja
+// del cliente en Ventas (Víctor, 2026-12-08): un formulario compacto
+// como el de «Nueva Venta» — monto otorgado, fecha de desembolso y, en
+// las carteras con tipos completos, tipo de crédito — sin pasar por la
+// ficha completa del cliente. El crédito se recalcula desde el monto
+// con el factor del crédito (su tasa preferencial si la trae y el tipo
+// no cambia; si el tipo cambia, manda el factor del tipo nuevo) y los
+// pagos y condonaciones ya registrados SE CONSERVAN aplicados: el
+// saldo nuevo es el total nuevo menos lo ya pagado y condonado, y se
+// valida que no quede negativo. El desembolso más reciente del crédito
+// se actualiza con los mismos términos (su day_key no se toca: el
+// egreso se queda en la caja donde se registró). Queda en bitácora
+// como «Editó una venta», con el monto anterior y el nuevo.
+app.post('/cliente/:id/editar-venta', auth.requireLogin, (req, res) => {
+  const c = getClient(req, res, req.params.id);
+  if (!c) return;
+  if (req.user.role !== 'admin') return res.status(403).send(auth.forbiddenPage());
+  const portfolio = db.prepare('SELECT * FROM portfolios WHERE id = ?').get(c.portfolio_id);
+  const wantsJson = String(req.body.ajax || '') === '1' || String(req.headers.accept || '').includes('application/json');
+  const fail = (msg) => wantsJson
+    ? res.status(400).json({ ok: false, error: msg })
+    : res.redirect(back(`/cartera/${c.portfolio_id}`, { err: msg }));
+  const monto = ajustarMontoCerrado(parsePesosToCents(req.body.monto));
+  if (!monto) return fail('Escribe el monto otorgado de la venta.');
+  // Tipo de crédito: en las carteras sin tipos completos la venta
+  // conserva el suyo (la misma regla de la Nueva Venta); en las de
+  // tipos completos se toma el del formulario, con su validación.
+  const tipoDatos = carteraTiposCompletos(portfolio)
+    ? datosTipoCredito(req.body)
+    : { tipo: tipoDe(c).key, diaPago: c.dia_pago || null, diaPago2: c.dia_pago2 || null };
+  if (tipoDatos.error) return fail(tipoDatos.error);
+  const disb = db.prepare('SELECT * FROM disbursements WHERE client_id = ? ORDER BY id DESC LIMIT 1').get(c.id);
+  const fecha = String(req.body.fecha || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || addDaysKey(fecha, 0) !== fecha) return fail('La fecha de desembolso no es válida.');
+  const fechaTope = disb ? disb.day_key : todayKey();
+  if (fecha > fechaTope) return fail(`La fecha de desembolso no puede ser posterior al día en que se registró la venta (${fmtFechaCorta(fechaTope)}).`);
+  const tipoCambio = tipoDatos.tipo !== tipoDe(c).key;
+  const factor = tipoCambio ? tipoCredito(tipoDatos.tipo).factor : factorDe(c);
+  const pagosN = tipoCredito(tipoDatos.tipo).pagos;
+  const nuevoTotal = Math.round(monto * factor);
+  const nuevaCuota = Math.round(nuevoTotal / pagosN);
+  const pagado = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS t FROM payments WHERE client_id = ?').get(c.id).t;
+  const condonado = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS t FROM condonaciones WHERE client_id = ?').get(c.id).t;
+  const nuevoSaldo = nuevoTotal - pagado - condonado;
+  if (nuevoSaldo < 0) {
+    return fail(`El monto nuevo no alcanza: el total del crédito quedaría en ${fmtMoney(nuevoTotal)}, pero ya se pagaron ${fmtMoney(pagado)}${condonado ? ` y se condonaron ${fmtMoney(condonado)}` : ''} de esta venta. Sube el monto o revisa la venta.`);
+  }
+  const nuevasCuotas = nuevoSaldo === 0 ? 0 : Math.round((nuevoSaldo / nuevaCuota) * 100) / 100;
+  const totalAnterior = pagado + condonado + c.saldo_cents;
+  const montoAnterior = c.monto_otorgado_cents != null ? c.monto_otorgado_cents : Math.round(totalAnterior / factorDe(c));
+  db.tx(() => {
+    // Si el saldo nuevo es $0, la venta queda terminada (con el día de
+    // la caja abierta o el de hoy si no hay caja); si vuelve a tener
+    // saldo, la venta revive (se le quita el término).
+    let terminoDay = c.termino_day_key;
+    let terminoMotivo = c.termino_motivo;
+    if (nuevoSaldo > 0) { terminoDay = null; terminoMotivo = null; }
+    else if (!terminoDay) { terminoDay = stats.diaDeTrabajo(c.portfolio_id) || todayKey(); }
+    db.prepare(`UPDATE clients SET monto_otorgado_cents = ?, fecha_desembolso = ?, saldo_cents = ?, cuota_cents = ?, cuotas_restantes = ?, total_pagos = ?, tipo_credito = ?, dia_pago = ?, dia_pago2 = ?, termino_day_key = ?, termino_motivo = ?${tipoCambio ? ', factor = NULL' : ''} WHERE id = ?`)
+      .run(monto, fecha, nuevoSaldo, nuevaCuota, nuevasCuotas, pagosN, tipoDatos.tipo, tipoDatos.diaPago, tipoDatos.diaPago2, terminoDay, terminoMotivo, c.id);
+    if (disb) {
+      db.prepare(`UPDATE disbursements SET monto_cents = ?, saldo_cents = ?, cuota_cents = ?, cuotas = ?, fecha_desembolso = ?, tipo_credito = ?, dia_pago = ?, dia_pago2 = ?${tipoCambio ? ', factor = NULL' : ''} WHERE id = ?`)
+        .run(monto, nuevoTotal, nuevaCuota, pagosN, fecha, tipoDatos.tipo, tipoDatos.diaPago, tipoDatos.diaPago2, disb.id);
+    }
+  });
+  logActividad(req.user, 'Editó una venta', `${c.name}: monto ${fmtMoney(montoAnterior)} → ${fmtMoney(monto)} (total ${fmtMoney(totalAnterior)} → ${fmtMoney(nuevoTotal)}, pago ${fmtMoney(nuevaCuota)})`, { portfolioId: c.portfolio_id, clientId: c.id });
+  const msg = `Venta actualizada: ${c.name} — monto ${fmtMoney(monto)}, total ${fmtMoney(nuevoTotal)}, pago ${fmtMoney(nuevaCuota)}, saldo ${fmtMoney(nuevoSaldo)}.`;
+  if (wantsJson) return respuestaTarjeta(req, res, c.id, c.portfolio_id, stats.diaDeTrabajo(c.portfolio_id) || todayKey(), msg);
+  res.redirect(back(`/cartera/${c.portfolio_id}`, { msg }));
+});
+
+// ================= Eliminar venta (solo la cuenta maestra) =================
+// Borra el CRÉDITO con su desembolso, pagos y registros (las tablas
+// hijas caen en cascada); la PERSONA queda registrada y su historial
+// de otros créditos no se toca. Es solo para corregir una venta
+// capturada por error, como la de Red Valor. Queda en bitácora.
+app.post('/cliente/:id/eliminar-venta', auth.requireLogin, (req, res) => {
+  const c = getClient(req, res, req.params.id);
+  if (!c) return;
+  if (req.user.role !== 'admin') return res.status(403).send(auth.forbiddenPage());
+  db.prepare('DELETE FROM clients WHERE id = ?').run(c.id);
+  logActividad(req.user, 'Eliminó una venta', c.name, { portfolioId: c.portfolio_id, clientId: c.id });
+  res.redirect(back(`/cartera/${c.portfolio_id}`, { msg: 'Venta eliminada.' }));
+});
+
 // Aplica un pago al saldo del cliente EN EL MOMENTO del registro (Víctor lo
 // pidió el 2026-12-01 para que no haya confusiones con los clientes: antes
 // el saldo bajaba hasta que se cerraba el día). Devuelve el saldo y las
@@ -2859,7 +3003,7 @@ app.get('/cartera/:id/movimientos', auth.requireLogin, (req, res) => {
   // Los adelantos no aparecen en Movimientos: son marcas de control sin
   // dinero, no movimientos de caja.
   for (const d of s.desembolsos) itemsMaestra.push({ ts: d.created_at || '', tipo: 'egreso', desc: `Desembolso a ${d.client_name}`, detalle: d.prev_saldo_cents ? 'Desembolsó de nuevo' : 'Cliente nuevo', monto: d.monto_cents });
-  for (const m of cuadre.manuales) itemsMaestra.push({ ts: m.created_at || '', tipo: m.tipo, desc: m.descripcion, detalle: `Registrado por ${m.username || '—'}`, monto: m.monto_cents, manualId: m.id });
+  for (const m of cuadre.manuales) itemsMaestra.push({ ts: m.created_at || '', tipo: m.tipo, desc: m.descripcion, detalle: `Registrado por ${m.username || '—'}`, monto: m.monto_cents, manualId: m.id, manualDesc: m.descripcion });
   itemsMaestra.sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0));
   // Pagos agrupados por autor: los registros sin autor asentado (los de
   // antes de que el pago guardara quién lo capturó) se atribuyen al
@@ -2885,6 +3029,7 @@ app.get('/cartera/:id/movimientos', auth.requireLogin, (req, res) => {
       <div class="mov-lado">
         <div class="mov-monto ${it.tipo}">${it.tipo === 'ingreso' ? '+' : '−'} ${fmtMoney(it.monto)}</div>
         <div class="mov-saldo">Saldo: ${fmtMoney(acumulado)}</div>
+        ${it.manualId && editable && req.user.role === 'admin' ? `<button type="button" class="btn small abrir-editar-mov" data-editar-mov="${it.manualId}">✏️ Editar</button><form method="post" action="/movimiento/${it.manualId}/editar" class="editar-mov-form" data-editar-mov="${it.manualId}" hidden>${csrfField(req)}<label>Monto $<input class="campo-input" type="number" name="monto" step="0.01" min="0" inputmode="decimal" value="${(it.monto / 100).toFixed(2)}" required></label><label>Descripción<input class="campo-input" type="text" name="descripcion" value="${esc(it.manualDesc || it.desc)}" maxlength="200" required></label><button class="btn small primary" type="submit">Guardar</button></form>` : ''}
         ${it.manualId && editable ? `<form method="post" action="/movimiento/${it.manualId}/eliminar" class="inline" onsubmit="return confirm('¿Quitar este movimiento?')">${csrfField(req)}<button class="btn small danger" type="submit">Quitar</button></form>` : ''}
       </div>
     </div>`;
@@ -2978,6 +3123,33 @@ app.post('/movimiento/:id/eliminar', auth.requireLogin, (req, res) => {
   db.prepare('DELETE FROM movimientos WHERE id = ?').run(m.id);
   logActividad(req.user, 'Quitó un movimiento', `${m.descripcion}: ${fmtMoney(m.monto_cents)} (${portfolio.name})`, { portfolioId: portfolio.id });
   res.redirect(back(destino, { msg: 'Movimiento quitado.' }));
+});
+
+// Editar un movimiento manual (solo la cuenta maestra, Víctor,
+// 2026-12-08): corregir el monto y la descripción de un ingreso, egreso
+// o ajuste capturado a mano, sin quitarlo y volverlo a capturar. El
+// saldo de la caja y el cuadre se recalculan solos con el monto nuevo
+// (salen de la misma tabla). Solo movimientos de la caja abierta y
+// mientras siga abierta, como al quitarlos; los pagos se corrigen con
+// «Editar pago» y los desembolsos desde la venta, no aquí. Queda en
+// bitácora como «Editó un movimiento», con el monto anterior y el nuevo.
+app.post('/movimiento/:id/editar', auth.requireLogin, (req, res) => {
+  const m = db.prepare('SELECT * FROM movimientos WHERE id = ?').get(req.params.id);
+  if (!m) return res.redirect(back('/', { err: 'Movimiento no encontrado.' }));
+  const portfolio = getPortfolio(req, res, m.portfolio_id);
+  if (!portfolio) return;
+  if (req.user.role !== 'admin') return res.status(403).send(auth.forbiddenPage());
+  const destino = `/cartera/${portfolio.id}/movimientos`;
+  if (m.day_key !== stats.diaDeTrabajo(portfolio.id) || diaCerradoDb(portfolio.id, m.day_key)) {
+    return res.redirect(back(destino, { err: 'Solo se pueden editar movimientos del día de la caja abierta, mientras siga abierta.' }));
+  }
+  const monto = parsePesosToCents(req.body.monto);
+  const descripcion = String(req.body.descripcion || '').trim();
+  if (!monto) return res.redirect(back(destino, { err: 'Escribe el monto del movimiento.' }));
+  if (!descripcion) return res.redirect(back(destino, { err: 'Escribe la descripción: qué ingreso o egreso es.' }));
+  db.prepare('UPDATE movimientos SET monto_cents = ?, descripcion = ? WHERE id = ?').run(monto, descripcion, m.id);
+  logActividad(req.user, 'Editó un movimiento', `«${m.descripcion}» ${fmtMoney(m.monto_cents)} → «${descripcion}» ${fmtMoney(monto)} (${portfolio.name})`, { portfolioId: portfolio.id });
+  res.redirect(back(destino, { msg: 'Movimiento actualizado.' }));
 });
 
 // ================= Corte del día (panel) =================

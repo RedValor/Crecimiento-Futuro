@@ -55,6 +55,7 @@ corriente. (La mora del día de la conciliación — la cuota de los marcados
 | Usuario        | Contraseña temporal | Rol     | Cartera          |
 |----------------|---------------------|---------|------------------|
 | `victor`       | `victor2026`        | Maestra | Todas + panel + Administración |
+| `gregorio`     | `gregorio2026`      | Maestra | Todas + panel + Administración (segunda cuenta maestra, creada el 2026-12-08) |
 | `jennifer`     | `jennifer2026`      | Asesora | Jennifer Fonseca |
 | `daniel`       | `daniel2026`        | Asesor  | Daniel Ficachi   |
 | `virginia`     | `virginia2026`      | Asesora | Virginia Sanchez |
