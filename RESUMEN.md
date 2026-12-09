@@ -1891,3 +1891,89 @@ cerrar cajas, sin invalidar sesiones y sin tocar datos operativos.
   de Ventas de la cartera 1 trae «Editar venta», la vista del
   formulario y «Eliminar venta», y Movimientos trae «Editar» en un
   movimiento manual. El mismo cambio se hizo en Red Valor (SW v40).
+
+## Bono por quincena, alertas de atraso a supervisión y blindaje sin conexión (2026-12-09)
+
+Pedido de Víctor SOLO para Crecimiento Futuro (Red Valor no se tocó),
+publicado con su autorización expresa y en **un solo commit**, porque
+los asesores estaban en plena cobranza: sin invalidar sesiones, sin
+cerrar cajas y sin tocar la sincronización existente.
+
+- **Bono por crecimiento de clientes, por QUINCENA** (antes la vista
+  de clientes era por semana). Quincenas: **1 al 15** y **16 al último
+  día del mes**. El asesor gana el bono si su cartera crece **+4
+  clientes netos** en la quincena (`META_BONO_QUINCENA` en stats.js).
+  - **Foto de inicio**: tabla nueva `quincena_snapshots` (cartera +
+    inicio de quincena, única). El conteo de inicio es el de activos
+    al cierre del día anterior (misma fórmula histórica de los conteos
+    semanales: `created_at <= día` y sin término o con término
+    posterior). `ensureQuincenaSnapshots()` rellena hacia atrás desde
+    el primer cliente registrado; como la función nació a media
+    quincena (9-dic), la foto del 1-dic se reconstruyó exacta con esa
+    fórmula, y si un día no hubiera forma de reconstruirla, el primer
+    conteo tomado queda como inicio (`es_inicial`).
+  - **Pantallas**: la ruta `/cartera/:id/semana` ahora es «🎯 Clientes
+    por quincena» (el menú dice lo mismo): el asesor ve SU avance con
+    la tarjeta llamativa; supervisión ve inicio/hoy/meta/estado de su
+    cartera, nuevos y terminados de la quincena y el **historial de
+    quincenas** (inicio, activos al cierre, crecimiento y si hubo
+    bono). En **Resumen de carteras** hay apartado nuevo «🎯 Clientes
+    por quincena — bono de crecimiento» con la tabla de las 8 carteras
+    (conteos, sin saldos: también lo ven los coordinadores). En
+    **Ventas**, cada asesor ve arriba su tarjeta «🎯 Tu bono de
+    quincena» con barra de progreso: «Te faltan N clientes para tu
+    bono 🎯», «Llevas −N clientes 📉» o «¡Bono alcanzado! 🎉», con
+    inicio/hoy/meta y las fechas de la quincena. La maquinaria semanal
+    (mora_semanal, comparativo de mora, flujo semanal) NO se tocó.
+  - **Push a cada asesor con SU avance cada 3 días** dentro de la
+    quincena (días 3, 6, 9, 12 de cada quincena y el **día de cierre**),
+    en la revisión de la mañana (8:00–12:00) de `push.js`, idempotente
+    por cartera y día (marca `bono-quincena-<cartera>-<día>` en
+    `avisos_enviados`, solo si llegó a ≥1 celular). Textos: «Te faltan
+    N clientes para tu bono (llevas X de META)», «📉 Llevas −N clientes
+    esta quincena (…)», y al cierre con la meta cumplida «🎉
+    ¡Alcanzaste tu bono de quincena!». Solo lo recibe el asesor de la
+    cartera, nunca supervisión.
+- **Alertas a coordinadores y maestra por atraso de 2 y 3 pagos**
+  (tabla nueva `atraso_estado` por cliente). En la misma revisión de
+  la mañana, con el corte de mora de CF (programados vencidos hasta
+  **ayer**, con los festivos 16-sep y 16-nov-2026 fuera): cuando un
+  cliente **llega** a 2 pagos de atraso se manda UNA push a los
+  usuarios `admin` y `coordinador` («⚠️ Cliente con 2 pagos de atraso
+  · <Cartera>» + cliente y asesor; abre la mora de la cartera), y otra
+  al llegar a 3. **Una por nivel por episodio**: si el cliente paga y
+  su atraso baja, el episodio se cierra (el nivel se re-arma solo) y
+  si recae a 2/3 se vuelve a alertar. Los asesores NO reciben estas
+  alertas. **Anti-avalancha**: la primera vez que la revisión ve a un
+  cliente, su nivel actual queda como línea base SIN avisar — así el
+  arranque no inundó a supervisión con los atrasos que ya existían;
+  solo se avisa de cruces nuevos.
+- **Service worker v24 — adiós a la pantalla gris de «no encontrado»**:
+  la navegación ahora sirve la **copia guardada** también cuando el
+  servidor responde con error HTTP (el 502 de Render mientras el
+  servicio se reinicia tras un despliegue), no solo cuando la red
+  rechaza; y si no hubiera ninguna copia, sirve una **pantalla propia
+  de «Sin conexión»** de la app (logo y aviso de que lo guardado en el
+  celular se envía solo), nunca la página de error del navegador.
+- **Pagos sin conexión, completos de punta a punta**: se verificó el
+  flujo entero (la hoja del cliente viaja dentro de la página de
+  Ventas, así que abre sin red; el pago queda en la cola del celular
+  marcado «⏳ Pago guardado en el celular» y se sincroniza solo con el
+  `reg_id` anti-duplicados). Se cerró el hueco que faltaba: si el
+  envío del pago o del adelanto recibía una **pantalla de error del
+  servidor (5xx) o una respuesta ilegible** — justo lo que pasa si el
+  servicio se reinicia a media captura — antes salía «Respuesta
+  inesperada del servidor» y el registro se perdía; ahora cuenta como
+  falta de conexión y **se guarda en el celular** igual que sin red.
+- **Probado en local con base fresca** (37 verificaciones de lógica +
+  14 de pantallas HTTP + 9 de navegador real con Chrome headless):
+  el ejemplo de Víctor al pie de la letra (Mayra inicio 30 → meta 34;
+  con 32 «te faltan 2»; con 28 «llevas −2»; con 34 «¡bono
+  alcanzado!»); alertas en 2 y 3 pagos sin duplicar, con reinicio del
+  episodio tras un pago y re-alerta al recaer; línea base silenciosa
+  al arrancar; el push del bono llegó solo a la asesora y el de atraso
+  solo a maestra y coordinador (receptor push local); con el servidor
+  respondiendo 502 el navegador mostró la pantalla guardada de la app;
+  el pago capturado sin conexión y el capturado contra el 502 quedaron
+  en el celular y se sincronizaron **exactamente una vez** al volver
+  el servicio.

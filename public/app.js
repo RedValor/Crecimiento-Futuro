@@ -1405,8 +1405,24 @@
       headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
       body: datos.toString(),
     })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Respuesta inesperada del servidor.' }; }); })
+      .then(function (r) {
+        return r.json()
+          .then(function (j) { j.__status = r.status; return j; })
+          .catch(function () { return { ok: false, __status: r.status, __ilegible: true }; });
+      })
       .then(function (data) {
+        if (!data.ok && (data.__ilegible || (data.__status && data.__status >= 500))) {
+          // El servidor respondió con una pantalla de error (p. ej. el
+          // 502 mientras el servicio se reinicia tras un despliegue) o
+          // con algo que no es su respuesta normal: para el asesor es
+          // lo mismo que quedarse sin conexión, así que el pago se
+          // guarda en el celular y se envía solo al volver el servicio.
+          // El reg_id protege de duplicados si el registro sí alcanzó
+          // a aplicarse antes de que la respuesta se perdiera.
+          guardarPagoOffline(form, datos, card);
+          botones.forEach(function (b) { b.disabled = false; });
+          return;
+        }
         if (!data.ok) {
           toast(data.error || 'No se pudo registrar el pago.', true);
           botones.forEach(function (b) { b.disabled = false; });
@@ -1458,8 +1474,20 @@
       headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
       body: datos.toString(),
     })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Respuesta inesperada del servidor.' }; }); })
+      .then(function (r) {
+        return r.json()
+          .then(function (j) { j.__status = r.status; return j; })
+          .catch(function () { return { ok: false, __status: r.status, __ilegible: true }; });
+      })
       .then(function (data) {
+        if (!data.ok && (data.__ilegible || (data.__status && data.__status >= 500))) {
+          // Igual que en el pago: una pantalla de error del servidor
+          // (reinicio tras un despliegue) cuenta como falta de conexión
+          // y la marca se guarda en el celular.
+          guardarAdelantoOffline(form, datos, card);
+          botones.forEach(function (b) { b.disabled = false; });
+          return;
+        }
         if (!data.ok) {
           toast(data.error || 'No se pudo registrar el adelanto.', true);
           botones.forEach(function (b) { b.disabled = false; });

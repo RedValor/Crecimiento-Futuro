@@ -12,7 +12,7 @@
 const webpush = require('web-push');
 const db = require('./db');
 const stats = require('./stats');
-const { fmtMoney, todayKey, addDaysKey } = require('./util');
+const { fmtMoney, todayKey, addDaysKey, atrasoPagos } = require('./util');
 
 const SUJETO = 'mailto:victorpinedafu@gmail.com';
 let claves = null;
@@ -213,12 +213,156 @@ async function revisarAlertasMora() {
   await enviarAlertasMora();
 }
 
+// ---------- Bono de quincena por crecimiento de clientes ----------
+// Víctor (2026-12-09): cada asesor gana un bono si su cartera crece +4
+// clientes netos en la quincena (del 1 al 15 y del 16 al fin de mes).
+// Para empujarlo, SU avance le llega por push CADA 3 DÍAS dentro de la
+// quincena (días 3, 6, 9 y 12 de cada quincena) y el día de cierre, en
+// la misma ventana de la mañana (8:00–12:00, Chihuahua) y con la misma
+// idempotencia de los demás avisos: la marca bono-quincena-<cartera>-
+// <fecha> en avisos_enviados, que solo se pone si el aviso llegó a por
+// lo menos un celular del asesor. El avance sale de
+// stats.avanceQuincena (foto fija del inicio contra los activos de
+// hoy); el push va SOLO al asesor de la cartera, con SUS números.
+function esDiaAvisoBono(hoy) {
+  const q = stats.quincenaDe(hoy);
+  if (hoy === q.fin) return true; // día de cierre de la quincena
+  const dia = Number(hoy.split('-')[2]);
+  const diaInicio = Number(q.inicio.split('-')[2]);
+  return [2, 5, 8, 11].includes(dia - diaInicio); // días 3, 6, 9 y 12 de la quincena
+}
+
+function payloadBono(portfolio, a, esCierre) {
+  const url = `/cartera/${portfolio.id}`;
+  if (a.estado === 'bono') {
+    return esCierre
+      ? { title: '🎉 ¡Alcanzaste tu bono de quincena!', body: `Cerraste la quincena con ${a.actuales} clientes (tu meta era ${a.meta}). ¡Felicidades!`, url }
+      : { title: '🎉 ¡Ya alcanzaste tu bono de quincena!', body: `Llevas ${a.actuales} clientes y tu meta era ${a.meta}. ¡Sigue así!`, url };
+  }
+  if (a.estado === 'abajo') {
+    return {
+      title: '🎯 Tu bono de quincena',
+      body: `📉 Llevas ${a.crecimiento} clientes esta quincena (${a.actuales} de ${a.inicio}; tu meta es ${a.meta}). ¡A darle!`,
+      url,
+    };
+  }
+  return {
+    title: '🎯 Tu bono de quincena',
+    body: `Te falta${a.faltan === 1 ? '' : 'n'} ${a.faltan} cliente${a.faltan === 1 ? '' : 's'} para tu bono (llevas ${a.actuales} de ${a.meta}).`,
+    url,
+  };
+}
+
+async function enviarAvisosBono() {
+  const hoy = todayKey();
+  if (!esDiaAvisoBono(hoy)) return 0;
+  stats.ensureQuincenaSnapshots();
+  const esCierre = hoy === stats.quincenaDe(hoy).fin;
+  const carteras = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
+  let avisos = 0;
+  for (const p of carteras) {
+    const clave = `bono-quincena-${p.id}-${hoy}`;
+    if (db.prepare('SELECT 1 FROM avisos_enviados WHERE clave = ?').get(clave)) continue;
+    const asesores = db.prepare(`SELECT up.user_id AS id FROM user_portfolios up
+      JOIN users u ON u.id = up.user_id WHERE up.portfolio_id = ? AND u.role != 'admin'`)
+      .all(p.id).map(r => r.id);
+    if (!asesores.length) continue;
+    const enviados = await enviarAUsuarios(asesores, payloadBono(p, stats.avanceQuincena(p.id, hoy), esCierre));
+    if (enviados > 0) {
+      db.prepare('INSERT OR IGNORE INTO avisos_enviados (clave) VALUES (?)').run(clave);
+      avisos++;
+      console.log(`push: aviso de bono de quincena de ${p.name} enviado a ${enviados} celular(es)`);
+    }
+  }
+  return avisos;
+}
+
+async function revisarBonoQuincena() {
+  const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chihuahua' }));
+  const hora = ahora.getHours();
+  if (hora < 8 || hora >= 12) return;
+  await enviarAvisosBono();
+}
+
+// ---------- Alertas de atraso a supervisión (2 y 3 pagos) ----------
+// Víctor (2026-12-09): cuando un cliente LLEGA a 2 pagos de atraso —y
+// otra vez cuando llega a 3— y su cuenta no se ha movido, los
+// coordinadores y la cuenta maestra reciben una push para darle
+// seguimiento a la cobranza. El atraso es el de la regla de CF
+// (atrasoPagos con corte a AYER, como las pantallas) y «no se ha
+// movido» se lee del propio atraso: un pago que lo baja del nivel
+// cierra el episodio. El estado por cliente vive en atraso_estado:
+// nivel_alertado es el nivel ya avisado del episodio actual; si el
+// atraso baja del nivel avisado, el guardado se re-arma al nivel real
+// y un nuevo cruce vuelve a avisar. La primera vez que se ve a un
+// cliente se guarda su nivel SIN avisar (línea base): la función no
+// inunda de avisos con el atraso que ya existía cuando nació. El nivel
+// guardado solo sube si el aviso llegó a por lo menos un celular. Los
+// asesores NO reciben estas alertas.
+function nivelAtrasoAlerta(atraso) {
+  return atraso >= 3 ? 3 : atraso >= 2 ? 2 : 0;
+}
+
+async function enviarAlertasAtraso() {
+  const corte = addDaysKey(todayKey(), -1);
+  const destinatarios = db.prepare("SELECT id FROM users WHERE role IN ('admin', 'coordinador') AND active = 1")
+    .all().map(r => r.id);
+  if (!destinatarios.length) return 0;
+  const carteras = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
+  let alertas = 0;
+  for (const p of carteras) {
+    const asesor = db.prepare(`SELECT u.display_name FROM user_portfolios up
+      JOIN users u ON u.id = up.user_id WHERE up.portfolio_id = ? AND u.role = 'asesor' ORDER BY u.id LIMIT 1`)
+      .get(p.id);
+    const nombreAsesor = asesor ? asesor.display_name : p.name;
+    for (const c of stats.clientesActivos(p.id)) {
+      const nivel = nivelAtrasoAlerta(atrasoPagos(c, corte));
+      const est = db.prepare('SELECT * FROM atraso_estado WHERE client_id = ?').get(c.id);
+      if (!est) {
+        // Línea base silenciosa: se guarda el nivel actual sin avisar.
+        db.prepare('INSERT OR IGNORE INTO atraso_estado (client_id, portfolio_id, nivel_alertado) VALUES (?, ?, ?)')
+          .run(c.id, p.id, nivel);
+        continue;
+      }
+      if (nivel <= est.nivel_alertado) {
+        if (nivel !== est.nivel_alertado) {
+          // Bajó del nivel avisado (se movió su cuenta): se re-arma.
+          db.prepare("UPDATE atraso_estado SET nivel_alertado = ?, actualizado = datetime('now') WHERE client_id = ?")
+            .run(nivel, c.id);
+        }
+        continue;
+      }
+      const enviados = await enviarAUsuarios(destinatarios, {
+        title: `⚠️ Cliente con ${nivel} pagos de atraso · ${p.name}`,
+        body: `${c.name} llegó a ${nivel} pagos de atraso y su cuenta no se ha movido. Asesor: ${nombreAsesor}. Toca para ver el detalle.`,
+        url: `/cartera/${p.id}/mora`,
+      });
+      if (enviados > 0) {
+        db.prepare("UPDATE atraso_estado SET nivel_alertado = ?, actualizado = datetime('now') WHERE client_id = ?")
+          .run(nivel, c.id);
+        alertas++;
+        console.log(`push: alerta de atraso (${nivel} pagos) de ${c.name} en ${p.name} enviada a ${enviados} celular(es)`);
+      }
+    }
+  }
+  return alertas;
+}
+
+async function revisarAlertasAtraso() {
+  const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chihuahua' }));
+  const hora = ahora.getHours();
+  if (hora < 8 || hora >= 12) return;
+  await enviarAlertasAtraso();
+}
+
 function iniciarRecordatorios() {
   asegurarClaves();
   const revisar = () => {
     revisarRecordatorios().catch(e => console.error('push: recordatorios:', e.message));
     revisarResumenesAyer().catch(e => console.error('push: resumen de ayer:', e.message));
     revisarAlertasMora().catch(e => console.error('push: alerta de mora:', e.message));
+    revisarBonoQuincena().catch(e => console.error('push: bono de quincena:', e.message));
+    revisarAlertasAtraso().catch(e => console.error('push: alertas de atraso:', e.message));
   };
   setTimeout(revisar, 30 * 1000);
   setInterval(revisar, 10 * 60 * 1000);
@@ -286,6 +430,8 @@ module.exports = {
   enviarAUsuarios, enviarASuscripcion, avisarCierreDia, iniciarRecordatorios,
   enviarResumenesAyer, revisarResumenesAyer,
   enviarAlertasMora, revisarAlertasMora, payloadAlertaMora, UMBRAL_ALERTA_MORA,
+  enviarAvisosBono, revisarBonoQuincena, payloadBono, esDiaAvisoBono,
+  enviarAlertasAtraso, revisarAlertasAtraso, nivelAtrasoAlerta,
   avisarPago, avisarPagosSincronizados,
   avisarAdelanto, avisarAdelantosSincronizados,
 };

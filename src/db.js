@@ -364,6 +364,44 @@ CREATE TABLE IF NOT EXISTS mora_semanal (
 );
 `);
 
+// Bono por crecimiento de clientes, por QUINCENA (Víctor, 2026-12-09):
+// foto fija de los clientes activos al INICIO de cada quincena (la del
+// día 1 y la del día 16 de cada mes) por cartera. La meta del bono es
+// inicio + 4 clientes netos al cierre de la quincena. La foto se guarda
+// la primera vez que se consulta esa quincena (aunque sea a media
+// quincena: el conteo se reconstruye al cierre del día anterior a su
+// inicio desde created_at/termino_day_key) y ya no se mueve, igual que
+// los cortes de mora_semanal.
+db.exec(`
+CREATE TABLE IF NOT EXISTS quincena_snapshots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  quincena_start TEXT NOT NULL,
+  activos_inicio INTEGER NOT NULL,
+  es_inicial INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (portfolio_id, quincena_start)
+);
+CREATE INDEX IF NOT EXISTS idx_quincena_portfolio ON quincena_snapshots (portfolio_id, quincena_start);
+`);
+
+// Alertas de atraso a supervisión (Víctor, 2026-12-09): por cliente, el
+// nivel de atraso (2 o 3 pagos) ya avisado a coordinadores y maestra en
+// su episodio actual de atraso. El episodio se cierra cuando el atraso
+// baja de 2 (el cliente se movió y se puso al corriente de ese nivel):
+// el nivel guardado se re-arma al nivel real y un nuevo cruce vuelve a
+// avisar. La primera vez que se ve a un cliente se guarda su nivel SIN
+// avisar (línea base), para no inundar de avisos con el atraso que ya
+// existía cuando la función nació.
+db.exec(`
+CREATE TABLE IF NOT EXISTS atraso_estado (
+  client_id INTEGER PRIMARY KEY REFERENCES clients(id) ON DELETE CASCADE,
+  portfolio_id INTEGER NOT NULL REFERENCES portfolios(id),
+  nivel_alertado INTEGER NOT NULL DEFAULT 0,
+  actualizado TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
+
 // Personas (Víctor, 2026-12-01): la mayoría de los clientes nuevos son
 // RENOVACIONES — la misma persona ya registrada en alguna cartera. Para no
 // crear registros dobles por un error de dedo y para que los créditos de

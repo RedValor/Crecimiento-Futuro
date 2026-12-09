@@ -1104,3 +1104,23 @@ body.con-lista-viva { overscroll-behavior-y: none; }
 .rc-semana-tit .rc-chip { vertical-align: 2px; }
 #rc-semanal .tabla { margin-bottom: 6px; }
 #rc-semanal .tabla tr.total td { font-weight: 700; }
+
+/* Bono de quincena por crecimiento de clientes (Víctor, 2026-12-09):
+   la tarjeta llamativa del avance en Ventas del asesor y las pastillas
+   de estado del panel y de la pantalla «Clientes por quincena». */
+.bono-quincena { border: 2px solid var(--vino-line); background: linear-gradient(180deg, #fdf3f4, #fff); }
+.bono-quincena.bono { border-color: #1d7a3a; background: linear-gradient(180deg, #e9f7ee, #fff); }
+.bono-quincena.abajo { border-color: #c0453e; background: linear-gradient(180deg, #fdeeec, #fff); }
+.bq-titulo { font-weight: 800; font-size: 1.05rem; color: var(--vino); margin-bottom: 2px; }
+.bono-quincena.bono .bq-titulo { color: #14663a; }
+.bono-quincena.abajo .bq-titulo { color: #a02c26; }
+.bq-texto { font-size: 1.02rem; margin: 2px 0 8px; }
+.bq-barra { height: 12px; border-radius: 999px; background: var(--gray-tint2); overflow: hidden; }
+.bq-relleno { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--vino-soft), var(--vino)); transition: width .4s ease; }
+.bono-quincena.bono .bq-relleno { background: linear-gradient(90deg, #2e9e57, #14663a); }
+.bono-quincena.abajo .bq-relleno { background: linear-gradient(90deg, #d06a63, #a02c26); }
+.bq-detalle { margin-top: 7px; font-size: .88rem; color: var(--muted); }
+.qb-chip { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: .88rem; font-weight: 700; white-space: nowrap; }
+.qb-chip.faltan { background: #fdf3f4; color: var(--vino); border: 1px solid var(--vino-line); }
+.qb-chip.bono { background: #e6f4ec; color: #14663a; border: 1px solid #9fd3ae; }
+.qb-chip.abajo { background: #fdeeec; color: #a02c26; border: 1px solid #e5aca6; }

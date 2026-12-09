@@ -7,10 +7,41 @@
 //   conexión se guardan en el celular y se envían solos al volver el
 //   internet (ver «Modo sin conexión» en app.js); nada se aplica en el
 //   servidor hasta que llega la sincronización.
+// - Si el servidor responde con ERROR (p. ej. el 502 que Render muestra
+//   mientras el servicio se reinicia tras un despliegue), la navegación
+//   sirve la COPIA GUARDADA de la página, no la pantalla de error del
+//   servidor: para el asesor la app sigue abriendo normal y cualquier
+//   registro que haga queda en la cola sin conexión del celular. Y si
+//   no hubiera ninguna copia guardada, se sirve una pantalla propia de
+//   «sin conexión» de la app, nunca la página gris del navegador.
 // - Notificaciones push: muestra los avisos que manda el servidor (cierre
 //   del día y recordatorio de cobranza) y al tocarlos abre la página.
-const CACHE = 'crecimientofuturo-estaticos-v23';
-const PAGINAS = 'crecimientofuturo-paginas-v23';
+const CACHE = 'crecimientofuturo-estaticos-v24';
+const PAGINAS = 'crecimientofuturo-paginas-v24';
+// Último recurso cuando no hay red ni ninguna página guardada: una
+// pantalla propia y breve de la app (con su logo y el aviso de que los
+// registros del celular se envían solos al volver el internet), en vez
+// de la página de error del navegador.
+const PAGINA_SIN_CONEXION = `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crecimiento Futuro — Sin conexión</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f3f4f6; color: #333; display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+  .caja { background: #fff; border-radius: 16px; padding: 28px 24px; margin: 16px; max-width: 420px; text-align: center; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
+  img { width: 120px; height: auto; }
+  h1 { font-size: 1.25rem; color: #571222; margin: 14px 0 8px; }
+  p { line-height: 1.45; margin: 8px 0; }
+  button { margin-top: 14px; background: #7a1e2c; color: #fff; border: 0; border-radius: 10px; padding: 12px 22px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+</style></head><body>
+<div class="caja">
+  <img src="/logo.png" alt="Crecimiento Futuro">
+  <h1>📴 Sin conexión por el momento</h1>
+  <p>La app no pudo comunicarse con el servidor. Si registraste algo y quedó guardado en tu celular, <b>se enviará solo</b> cuando vuelva el internet.</p>
+  <p>Espera unos segundos y vuelve a intentarlo.</p>
+  <button onclick="location.reload()">Reintentar</button>
+</div>
+</body></html>`;
 const ESTATICOS = [
   '/style.css',
   '/app.js',
@@ -47,22 +78,29 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Páginas: red primero y copia guardada como respaldo sin conexión.
+  // La copia también se sirve cuando el servidor responde con error
+  // (4xx/5xx, como el 502 del reinicio tras un despliegue): esa pantalla
+  // de error NUNCA llega al asesor si hay una copia guardada.
   if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          if (res.ok) {
-            const copia = res.clone();
-            caches.open(PAGINAS).then((cache) => cache.put(event.request, copia));
-          }
+    event.respondWith((async () => {
+      const cache = await caches.open(PAGINAS);
+      try {
+        const res = await fetch(event.request);
+        if (res.ok) {
+          cache.put(event.request, res.clone());
           return res;
-        })
-        .catch(async () => {
-          const cache = await caches.open(PAGINAS);
-          const guardada = await cache.match(event.request);
-          return guardada || cache.match('/');
-        })
-    );
+        }
+        const guardada = (await cache.match(event.request)) || (await cache.match('/'));
+        return guardada || res;
+      } catch (e) {
+        const guardada = (await cache.match(event.request)) || (await cache.match('/'));
+        if (guardada) return guardada;
+        return new Response(PAGINA_SIN_CONEXION, {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        });
+      }
+    })());
     return;
   }
 

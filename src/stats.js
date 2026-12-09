@@ -633,6 +633,141 @@ function flujoSemanal() {
   return semanas;
 }
 
+// ============ Clientes por quincena y bono de crecimiento ============
+// Víctor (2026-12-09): los asesores ganan un bono si su cartera CRECE
+// +4 clientes netos en la quincena. Las quincenas son fijas: del 1 al
+// 15 y del 16 al último día del mes (30, 31 o el que traiga el mes).
+// El avance compara los clientes activos HOY contra la foto fija del
+// inicio de la quincena (quincena_snapshots, tomada el día 1 o el 16;
+// si la función nace a media quincena, el primer conteo que se toma
+// queda como inicio: se reconstruye al cierre del día anterior al
+// inicio con created_at/termino_day_key, el mismo criterio con que
+// conteosSemana reconstruye los activos al cierre de una semana).
+const META_BONO_QUINCENA = 4;
+
+function quincenaDe(dayKey) {
+  const [y, m, d] = String(dayKey).split('-').map(Number);
+  const mm = String(m).padStart(2, '0');
+  if (d <= 15) return { inicio: `${y}-${mm}-01`, fin: `${y}-${mm}-15`, numero: 1 };
+  const ultimoDia = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { inicio: `${y}-${mm}-16`, fin: `${y}-${mm}-${String(ultimoDia).padStart(2, '0')}`, numero: 2 };
+}
+// Inicio de la quincena siguiente a la que empieza en quincenaStart.
+function quincenaSiguiente(quincenaStart) {
+  return addDaysKey(quincenaDe(quincenaStart).fin, 1);
+}
+// Clientes activos al cierre de un día cualquiera (altas a más tardar
+// ese día y sin terminar a más tardar ese día): la misma fórmula de
+// conteosSemana, reutilizada para las fotos de quincena.
+function activosAlCierre(portfolioId, dayKey) {
+  return db.prepare(
+    `SELECT COUNT(*) AS n FROM clients WHERE portfolio_id = ?
+       AND COALESCE(NULLIF(created_at, ''), '0000-00-00') <= ?
+       AND (termino_day_key IS NULL OR termino_day_key > ?)`
+  ).get(portfolioId, dayKey, dayKey).n;
+}
+
+function guardarCorteQuincena(portfolioId, quincenaStart) {
+  const previos = db.prepare('SELECT COUNT(*) AS n FROM quincena_snapshots WHERE portfolio_id = ?').get(portfolioId).n;
+  const inicio = activosAlCierre(portfolioId, addDaysKey(quincenaStart, -1));
+  db.prepare(`INSERT OR IGNORE INTO quincena_snapshots (portfolio_id, quincena_start, activos_inicio, es_inicial)
+              VALUES (?, ?, ?, ?)`)
+    .run(portfolioId, quincenaStart, inicio, previos === 0 ? 1 : 0);
+  return inicio;
+}
+
+// Guarda las fotos de inicio de todas las quincenas que falten (las ya
+// terminadas y la actual) para cada cartera. Memorizado por día, como
+// ensureWeeklySnapshots.
+let ultimaRevisionQuincena = null;
+function ensureQuincenaSnapshots(force = false) {
+  const hoy = todayKey();
+  if (!force && ultimaRevisionQuincena === hoy) return;
+  ultimaRevisionQuincena = hoy;
+  const actual = quincenaDe(hoy).inicio;
+  const portfolios = db.prepare('SELECT id FROM portfolios').all();
+  for (const p of portfolios) {
+    const ultimo = db.prepare('SELECT MAX(quincena_start) AS q FROM quincena_snapshots WHERE portfolio_id = ?').get(p.id);
+    let siguiente;
+    if (ultimo && ultimo.q) {
+      siguiente = quincenaSiguiente(ultimo.q);
+    } else {
+      const primera = db.prepare("SELECT MIN(created_at) AS f FROM clients WHERE portfolio_id = ? AND created_at IS NOT NULL AND created_at <> ''").get(p.id);
+      siguiente = primera && primera.f ? quincenaDe(primera.f).inicio : actual;
+    }
+    let guard = 0;
+    while (siguiente <= actual && guard++ < 240) {
+      guardarCorteQuincena(p.id, siguiente);
+      if (siguiente === actual) break;
+      siguiente = quincenaSiguiente(siguiente);
+    }
+  }
+}
+
+// Avance del bono de UNA cartera en la quincena en curso: inicio (foto
+// fija), activos hoy, meta (inicio + 4), crecimiento neto, cuántos
+// faltan y el estado: 'bono' (crecimiento >= 4), 'abajo' (crecimiento
+// negativo: lleva −N) o 'faltan'.
+function avanceQuincena(portfolioId, hoy = todayKey()) {
+  ensureQuincenaSnapshots();
+  const q = quincenaDe(hoy);
+  const corte = db.prepare('SELECT * FROM quincena_snapshots WHERE portfolio_id = ? AND quincena_start = ?')
+    .get(portfolioId, q.inicio);
+  const inicio = corte ? corte.activos_inicio : activosAlCierre(portfolioId, addDaysKey(q.inicio, -1));
+  const actuales = clientesActivos(portfolioId).length;
+  const meta = inicio + META_BONO_QUINCENA;
+  const crecimiento = actuales - inicio;
+  return {
+    quincenaInicio: q.inicio,
+    quincenaFin: q.fin,
+    numero: q.numero,
+    inicio,
+    actuales,
+    meta,
+    crecimiento,
+    faltan: Math.max(0, meta - actuales),
+    estado: crecimiento >= META_BONO_QUINCENA ? 'bono' : crecimiento < 0 ? 'abajo' : 'faltan',
+    esInicial: corte ? !!corte.es_inicial : false,
+  };
+}
+
+// Historial de quincenas ya cerradas de una cartera (de la más reciente
+// a la más antigua): inicio (foto guardada), cierre (activos al cierre
+// de su último día), crecimiento y si se alcanzó el bono.
+function historialQuincenas(portfolioId, limite = 6) {
+  ensureQuincenaSnapshots();
+  const actual = quincenaDe(todayKey()).inicio;
+  const rows = db.prepare(
+    'SELECT * FROM quincena_snapshots WHERE portfolio_id = ? AND quincena_start < ? ORDER BY quincena_start DESC LIMIT ?'
+  ).all(portfolioId, actual, limite);
+  return rows.map(r => {
+    const q = quincenaDe(r.quincena_start);
+    const cierre = activosAlCierre(portfolioId, q.fin);
+    const crecimiento = cierre - r.activos_inicio;
+    return {
+      quincenaInicio: r.quincena_start,
+      quincenaFin: q.fin,
+      inicio: r.activos_inicio,
+      cierre,
+      crecimiento,
+      bono: crecimiento >= META_BONO_QUINCENA,
+      esInicial: !!r.es_inicial,
+    };
+  });
+}
+
+// Altas y términos dentro de una quincena (para la pantalla de detalle).
+function movimientosQuincena(portfolioId, quincenaStart) {
+  const q = quincenaDe(quincenaStart);
+  const nuevos = db.prepare(
+    `SELECT COUNT(*) AS n FROM clients WHERE portfolio_id = ? AND created_at >= ? AND created_at <= ?`
+  ).get(portfolioId, q.inicio, q.fin).n;
+  const terminados = db.prepare(
+    `SELECT COUNT(*) AS n FROM clients WHERE portfolio_id = ? AND termino_day_key >= ? AND termino_day_key <= ?`
+  ).get(portfolioId, q.inicio, q.fin).n;
+  return { nuevos, terminados };
+}
+
 module.exports = {
   clientesActivosAlInicio, clientesActivos, clientesTerminados,
   pagosDelDia, marcasDelDia, desembolsosDelDia, condonacionesDelDia,
@@ -641,4 +776,6 @@ module.exports = {
   statsCartera, resumenGeneral,
   conteosSemana, ensureWeeklySnapshots, semanaActual, historialSemanas,
   moraAlDia, moraSemana, ultimasMoras, resumenAsesor, flujoSemanal,
+  META_BONO_QUINCENA, quincenaDe, quincenaSiguiente, activosAlCierre,
+  ensureQuincenaSnapshots, avanceQuincena, historialQuincenas, movimientosQuincena,
 };

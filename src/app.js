@@ -187,7 +187,7 @@ function drawerHtml(req) {
       <a href="/cartera/${d.portfolio.id}/directorio">👤 Clientes</a>
       <a href="/cartera/${d.portfolio.id}/resumen">📋 Resumen del día</a>
       ${user.role !== 'admin' ? `<a href="/cartera/${d.portfolio.id}/corte">✂️ Corte del día</a>` : ''}
-      <a href="/cartera/${d.portfolio.id}/semana">📅 Clientes por semana</a>
+      <a href="/cartera/${d.portfolio.id}/semana">🎯 Clientes por quincena</a>
       <a href="/cartera/${d.portfolio.id}/lista">🖨️ Lista imprimible</a>
       ${user.role !== 'admin' ? `<a href="/cartera/${d.portfolio.id}/resumen-ayer">📊 Tu resumen de ayer</a>` : ''}
       <a href="/cartera/${d.portfolio.id}/movimientos">💸 Movimientos</a>` : ''}
@@ -1430,6 +1430,7 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
     </div>
     ${soloLectura ? `<div class="card caja-cerrada-aviso"><b>🔒 Caja cerrada.</b> <span>Esta cartera está en modo de consulta: no se pueden registrar pagos, marcas ni movimientos hasta que se abra la caja. ${req.user.role === 'admin' ? 'Ábrela desde <b>Resumen de carteras</b>.' : 'Víctor la abre desde su panel de carteras.'}</span></div>` : ''}
     <div class="formas-strip">💰 Recaudado hoy: <b data-forma="recaudado">${fmtMoney(s.recaudado)}</b> <span class="formas-sep">·</span> Efectivo <b data-forma="efectivo">${fmtMoney(s.recaudadoEfectivo)}</b> <span class="formas-sep">·</span> Transferencia <b data-forma="transferencia">${fmtMoney(s.recaudadoTransferencia)}</b></div>
+    ${req.user.role === 'asesor' ? bonoQuincenaHtml(portfolio) : ''}
     <div class="actions-row">
       <a class="btn" href="/cartera/${portfolio.id}/corte">Corte del día</a>
     </div>
@@ -3264,45 +3265,76 @@ app.get('/cartera/:id/corte', auth.requireLogin, (req, res) => {
   `));
 });
 
-// ================= Clientes por semana =================
+// ================= Clientes por quincena (bono de crecimiento) =================
+// Víctor (2026-12-09): el conteo de clientes de la cartera se sigue por
+// QUINCENA (del 1 al 15 y del 16 al fin de mes), porque el bono del
+// asesor es por crecer +4 clientes netos en la quincena. Esta pantalla
+// (la misma ruta de antes, /cartera/:id/semana) muestra el avance de la
+// quincena en curso y el historial de quincenas cerradas. Los cortes
+// semanales siguen existiendo por dentro (alimentan la mora semanal y
+// el resumen de ayer), pero la vista de clientes ya es por quincena.
+function estadoQuincenaHtml(a, paraAsesor) {
+  if (a.estado === 'bono') return '<span class="qb-chip bono">🎉 ¡Bono alcanzado!</span>';
+  if (a.estado === 'abajo') return `<span class="qb-chip abajo">📉 ${paraAsesor ? 'Llevas' : 'Lleva'} ${a.crecimiento} clientes</span>`;
+  return `<span class="qb-chip faltan">🎯 ${paraAsesor ? 'Te' : 'Le'} falta${a.faltan === 1 ? '' : 'n'} ${a.faltan} cliente${a.faltan === 1 ? '' : 's'} para ${paraAsesor ? 'tu' : 'su'} bono</span>`;
+}
+// Tarjeta llamativa del avance del bono en la vista de Ventas del
+// asesor: solo la ve el rol asesor (su propio avance), con su barra de
+// progreso hacia la meta (inicio + 4).
+function bonoQuincenaHtml(portfolio) {
+  const a = stats.avanceQuincena(portfolio.id);
+  const pct = Math.max(0, Math.min(100, (a.crecimiento / stats.META_BONO_QUINCENA) * 100));
+  const texto = a.estado === 'bono'
+    ? '🎉 <b>¡Bono alcanzado!</b> Ya creciste +' + a.crecimiento + ' clientes esta quincena.'
+    : a.estado === 'abajo'
+      ? `📉 <b>Llevas ${a.crecimiento} clientes</b> esta quincena. ¡A darle!`
+      : `🎯 <b>Te falta${a.faltan === 1 ? '' : 'n'} ${a.faltan} cliente${a.faltan === 1 ? '' : 's'}</b> para tu bono`;
+  return `<div class="card bono-quincena ${a.estado}">
+    <div class="bq-titulo">🎯 Tu bono de quincena</div>
+    <div class="bq-texto">${texto}</div>
+    <div class="bq-barra"><div class="bq-relleno" style="width:${pct.toFixed(0)}%"></div></div>
+    <div class="bq-detalle">Inicio: <b>${a.inicio}</b> · Hoy: <b>${a.actuales}</b> · Meta: <b>${a.meta}</b> · Quincena del ${fmtFechaCorta(a.quincenaInicio)} al ${fmtFechaCorta(a.quincenaFin)}</div>
+  </div>`;
+}
+
 app.get('/cartera/:id/semana', auth.requireLogin, (req, res) => {
   const portfolio = getPortfolio(req, res, req.params.id);
   if (!portfolio) return;
-  stats.ensureWeeklySnapshots();
+  stats.ensureQuincenaSnapshots();
   req.drawerData = { portfolio, s: stats.statsCartera(portfolio, stats.diaDeTrabajo(portfolio.id) || todayKey()) };
-  const actual = stats.semanaActual(portfolio.id);
-  const historial = stats.historialSemanas(portfolio.id);
-  const fila = (w, etiqueta) => `<tr>
-      <td>${etiqueta}<br><span class="muted">${fmtFechaCorta(w.weekStart)} al ${fmtFechaCorta(w.weekEnd)}</span></td>
-      <td class="num"><b>${w.activos}</b></td>
-      <td class="num">${w.nuevos}</td>
-      <td class="num">${w.terminados}</td>
-      <td class="num">${diffSemanaHtml(w.diferencia)}</td>
+  const a = stats.avanceQuincena(portfolio.id);
+  const movs = stats.movimientosQuincena(portfolio.id, a.quincenaInicio);
+  const historial = stats.historialQuincenas(portfolio.id);
+  const esAsesor = req.user.role === 'asesor';
+  const fila = (h) => `<tr>
+      <td>Quincena<br><span class="muted">${fmtFechaCorta(h.quincenaInicio)} al ${fmtFechaCorta(h.quincenaFin)}</span></td>
+      <td class="num">${h.inicio}</td>
+      <td class="num"><b>${h.cierre}</b></td>
+      <td class="num">${diffSemanaHtml(h.crecimiento)}</td>
+      <td>${h.bono ? '<span class="qb-chip bono">🎉 Bono</span>' : '<span class="muted">—</span>'}</td>
     </tr>`;
-  res.send(layout(req, 'Clientes por semana', `
+  res.send(layout(req, 'Clientes por quincena', `
     <p><a href="/cartera/${portfolio.id}">← Volver a la cartera</a></p>
-    <h1>Clientes por semana — ${esc(portfolio.name)}</h1>
-    <p class="muted">Cómo va creciendo o bajando la cartera, semana a semana (lunes a domingo).</p>
+    <h1>Clientes por quincena — ${esc(portfolio.name)}</h1>
+    <p class="muted">El bono de la quincena se gana creciendo <b>+${stats.META_BONO_QUINCENA} clientes netos</b>: la meta es el conteo del inicio de la quincena más ${stats.META_BONO_QUINCENA}. Las quincenas van del 1 al 15 y del 16 al fin de mes.</p>
+    ${esAsesor ? bonoQuincenaHtml(portfolio) : `
     <div class="card week-now">
-      <h2>Semana actual</h2>
+      <h2>Quincena actual (${fmtFechaCorta(a.quincenaInicio)} al ${fmtFechaCorta(a.quincenaFin)})</h2>
       <div class="grid stats-grid">
-        <div class="card stat"><span>Clientes activos</span><b>${actual.activos}</b></div>
-        <div class="card stat"><span>Nuevos esta semana</span><b>${actual.nuevos}</b></div>
-        <div class="card stat"><span>Terminaron esta semana</span><b>${actual.terminados}</b></div>
-        <div class="card stat"><span>Diferencia vs. semana anterior</span><b>${diffSemanaHtml(actual.diferencia)}</b></div>
+        <div class="card stat"><span>Clientes al inicio</span><b>${a.inicio}</b></div>
+        <div class="card stat"><span>Clientes hoy</span><b>${a.actuales}</b></div>
+        <div class="card stat"><span>Meta del bono</span><b>${a.meta}</b></div>
+        <div class="card stat"><span>Avance</span><b>${estadoQuincenaHtml(a, false)}</b></div>
       </div>
-      ${actual.diferencia === null ? '<p class="muted">Es la primera semana registrada de esta cartera: la diferencia se empezará a ver desde la próxima semana.</p>' : ''}
-    </div>
+      <p class="muted">Nuevos en la quincena: ${movs.nuevos} · Terminaron en la quincena: ${movs.terminados} · Crecimiento neto: <b>${a.crecimiento > 0 ? '+' : ''}${a.crecimiento}</b></p>
+    </div>`}
     <div class="card">
-      <h2>Historial de cortes semanales</h2>
+      <h2>Historial de quincenas</h2>
       ${historial.length ? `<div class="tabla-wrap"><table class="tabla">
-        <thead><tr><th>Semana</th><th class="num">Activos al cierre</th><th class="num">Nuevos</th><th class="num">Terminaron</th><th class="num">Diferencia</th></tr></thead>
-        <tbody>
-          ${fila(actual, '<b>Semana actual</b> (en curso)')}
-          ${historial.map(w => fila(w, w.esInicial ? 'Semana inicial' : 'Semana')).join('')}
-        </tbody>
-      </table></div>` : '<p class="muted">Todavía no hay cortes guardados.</p>'}
-      <p class="muted">El corte de cada semana se guarda solo al terminar la semana. «Nuevos» son los clientes dados de alta esa semana y «Terminaron» los que acabaron de pagar esa semana.</p>
+        <thead><tr><th>Quincena</th><th class="num">Inicio</th><th class="num">Activos al cierre</th><th class="num">Crecimiento</th><th>Bono</th></tr></thead>
+        <tbody>${historial.map(fila).join('')}</tbody>
+      </table></div>` : '<p class="muted">Todavía no hay quincenas cerradas registradas.</p>'}
+      <p class="muted">La foto del inicio de cada quincena se guarda sola al empezar (día 1 o 16) y ya no se mueve.</p>
     </div>
   `));
 });
@@ -4331,6 +4363,30 @@ function flujoSemanalHtml(portfolios) {
   </div>`;
 }
 
+// Apartado «Clientes por quincena» del panel «Resumen de carteras»
+// (Víctor, 2026-12-09): el avance del bono de crecimiento de cada
+// cartera en la quincena en curso — inicio (foto fija del día 1 o 16),
+// activos hoy, meta (inicio + 4) y el estado llamativo. Lo ven la
+// maestra y el coordinador (son conteos de clientes, no saldos). Cada
+// asesor ve SU propio avance en su Ventas y le llega por push cada 3
+// días (ver push.js).
+function quincenaHtml(portfolios) {
+  stats.ensureQuincenaSnapshots();
+  const q = stats.quincenaDe(todayKey());
+  const filas = portfolios.map(p => {
+    const a = stats.avanceQuincena(p.id);
+    return `<tr><td>${esc(p.name)}</td><td class="num">${a.inicio}</td><td class="num"><b>${a.actuales}</b></td><td class="num">${a.meta}</td><td>${estadoQuincenaHtml(a, false)}</td></tr>`;
+  }).join('');
+  return `<div class="card" id="rc-quincena">
+    <h2>🎯 Clientes por quincena — bono de crecimiento</h2>
+    <p class="muted">Quincena del ${fmtFechaCorta(q.inicio)} al ${fmtFechaCorta(q.fin)}. El bono se gana creciendo <b>+${stats.META_BONO_QUINCENA} clientes netos</b> en la quincena: la meta de cada cartera es su conteo del inicio más ${stats.META_BONO_QUINCENA}.</p>
+    <div class="tabla-wrap"><table class="tabla">
+      <thead><tr><th>Cartera</th><th class="num">Inicio</th><th class="num">Hoy</th><th class="num">Meta</th><th>Avance</th></tr></thead>
+      <tbody>${filas}</tbody>
+    </table></div>
+  </div>`;
+}
+
 app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
   const portfolios = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
   const tarjetas = portfolios.map(p => {
@@ -4391,6 +4447,7 @@ app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
     ${totalesHtml}
     ${tarjetas}
     ${flujoSemanalHtml(portfolios)}
+    ${quincenaHtml(portfolios)}
     ${comoSeCalcula}
   `));
 });
