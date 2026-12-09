@@ -676,6 +676,71 @@ function guardarCorteQuincena(portfolioId, quincenaStart) {
   return inicio;
 }
 
+// ===== Cortes OFICIALES de la empresa (corrección de Víctor, 2026-12-09) =====
+// El comparativo impreso oficial de la empresa («Comparativo de
+// clientes por asesor, 15 nov → 1 dic 2026») trae los conteos buenos;
+// la reconstrucción automática de la app no coincidía con ese reporte
+// (la carga inicial no reproduce fielmente los movimientos de
+// noviembre). Los números oficiales MANDAN: la foto de inicio de la
+// quincena 1–15 dic es la columna «1 DIC» del reporte, y se impone
+// sobre la foto guardada cada vez que se revisan los cortes (es
+// idempotente: solo escribe si el valor difiere). El conteo de «hoy»
+// sigue saliendo en vivo de los créditos activos, sin tocar.
+const CORTES_OFICIALES_QUINCENA = [
+  {
+    quincenaStart: '2026-12-01',
+    porNombre: {
+      'Jennifer Fonseca': 40,
+      'Daniel Ficachi': 50,
+      'Virginia Sanchez': 50,
+      'Nathanael Candelario': 49,
+      'Mayra Isabel': 32,
+      'Jorge Borvonio': 38,
+      'Luis Nicida': 70,
+      'Rafaela Ficachi': 60,
+    },
+  },
+];
+function aplicarCortesOficialesQuincena() {
+  for (const corte of CORTES_OFICIALES_QUINCENA) {
+    for (const [nombre, valor] of Object.entries(corte.porNombre)) {
+      const p = db.prepare('SELECT id FROM portfolios WHERE name = ?').get(nombre);
+      if (!p) continue;
+      const actual = db.prepare('SELECT activos_inicio FROM quincena_snapshots WHERE portfolio_id = ? AND quincena_start = ?')
+        .get(p.id, corte.quincenaStart);
+      if (!actual) {
+        db.prepare('INSERT INTO quincena_snapshots (portfolio_id, quincena_start, activos_inicio, es_inicial) VALUES (?, ?, ?, 0)')
+          .run(p.id, corte.quincenaStart, valor);
+      } else if (actual.activos_inicio !== valor) {
+        db.prepare('UPDATE quincena_snapshots SET activos_inicio = ? WHERE portfolio_id = ? AND quincena_start = ?')
+          .run(valor, p.id, corte.quincenaStart);
+      }
+    }
+  }
+}
+
+// Periodo oficial 15 nov → 1 dic 2026 del mismo comparativo impreso:
+// no es una quincena del calendario de la app (es el «quince → uno»
+// del reporte), así que se muestra en el historial como renglón
+// oficial con el inicio (15 nov), el cierre (1 dic) y su diferencia
+// por cartera, tal como viene en el papel.
+const HISTORIAL_OFICIAL_QUINCENA = [
+  {
+    quincenaInicio: '2026-11-15',
+    quincenaFin: '2026-12-01',
+    porNombre: {
+      'Jennifer Fonseca': { inicio: 41, cierre: 40 },
+      'Daniel Ficachi': { inicio: 50, cierre: 50 },
+      'Virginia Sanchez': { inicio: 51, cierre: 50 },
+      'Nathanael Candelario': { inicio: 51, cierre: 49 },
+      'Mayra Isabel': { inicio: 39, cierre: 32 },
+      'Jorge Borvonio': { inicio: 43, cierre: 38 },
+      'Luis Nicida': { inicio: 67, cierre: 70 },
+      'Rafaela Ficachi': { inicio: 69, cierre: 60 },
+    },
+  },
+];
+
 // Guarda las fotos de inicio de todas las quincenas que falten (las ya
 // terminadas y la actual) para cada cartera. Memorizado por día, como
 // ensureWeeklySnapshots.
@@ -702,6 +767,7 @@ function ensureQuincenaSnapshots(force = false) {
       siguiente = quincenaSiguiente(siguiente);
     }
   }
+  aplicarCortesOficialesQuincena();
 }
 
 // Avance del bono de UNA cartera en la quincena en curso: inicio (foto
@@ -740,7 +806,7 @@ function historialQuincenas(portfolioId, limite = 6) {
   const rows = db.prepare(
     'SELECT * FROM quincena_snapshots WHERE portfolio_id = ? AND quincena_start < ? ORDER BY quincena_start DESC LIMIT ?'
   ).all(portfolioId, actual, limite);
-  return rows.map(r => {
+  const lista = rows.map(r => {
     const q = quincenaDe(r.quincena_start);
     const cierre = activosAlCierre(portfolioId, q.fin);
     const crecimiento = cierre - r.activos_inicio;
@@ -752,8 +818,31 @@ function historialQuincenas(portfolioId, limite = 6) {
       crecimiento,
       bono: crecimiento >= META_BONO_QUINCENA,
       esInicial: !!r.es_inicial,
+      oficial: false,
     };
   });
+  // Renglón(es) del comparativo oficial impreso de la empresa (periodo
+  // 15 nov → 1 dic), con los números del reporte, tal cual.
+  const cartera = db.prepare('SELECT name FROM portfolios WHERE id = ?').get(portfolioId);
+  if (cartera) {
+    for (const h of HISTORIAL_OFICIAL_QUINCENA) {
+      const dato = h.porNombre[cartera.name];
+      if (!dato || h.quincenaInicio >= actual) continue;
+      const crecimiento = dato.cierre - dato.inicio;
+      lista.push({
+        quincenaInicio: h.quincenaInicio,
+        quincenaFin: h.quincenaFin,
+        inicio: dato.inicio,
+        cierre: dato.cierre,
+        crecimiento,
+        bono: crecimiento >= META_BONO_QUINCENA,
+        esInicial: false,
+        oficial: true,
+      });
+    }
+  }
+  lista.sort((a, b) => (a.quincenaInicio < b.quincenaInicio ? 1 : a.quincenaInicio > b.quincenaInicio ? -1 : 0));
+  return lista.slice(0, limite);
 }
 
 // Altas y términos dentro de una quincena (para la pantalla de detalle).

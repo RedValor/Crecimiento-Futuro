@@ -3307,7 +3307,7 @@ app.get('/cartera/:id/semana', auth.requireLogin, (req, res) => {
   const historial = stats.historialQuincenas(portfolio.id);
   const esAsesor = req.user.role === 'asesor';
   const fila = (h) => `<tr>
-      <td>Quincena<br><span class="muted">${fmtFechaCorta(h.quincenaInicio)} al ${fmtFechaCorta(h.quincenaFin)}</span></td>
+      <td>Quincena<br><span class="muted">${fmtFechaCorta(h.quincenaInicio)} al ${fmtFechaCorta(h.quincenaFin)}${h.oficial ? ' · reporte oficial' : ''}</span></td>
       <td class="num">${h.inicio}</td>
       <td class="num"><b>${h.cierre}</b></td>
       <td class="num">${diffSemanaHtml(h.crecimiento)}</td>
@@ -3334,7 +3334,7 @@ app.get('/cartera/:id/semana', auth.requireLogin, (req, res) => {
         <thead><tr><th>Quincena</th><th class="num">Inicio</th><th class="num">Activos al cierre</th><th class="num">Crecimiento</th><th>Bono</th></tr></thead>
         <tbody>${historial.map(fila).join('')}</tbody>
       </table></div>` : '<p class="muted">Todavía no hay quincenas cerradas registradas.</p>'}
-      <p class="muted">La foto del inicio de cada quincena se guarda sola al empezar (día 1 o 16) y ya no se mueve.</p>
+      <p class="muted">La foto del inicio de cada quincena se guarda sola al empezar (día 1 o 16) y ya no se mueve. El periodo 15 nov → 1 dic es el del comparativo oficial impreso de la empresa, con los números de ese reporte.</p>
     </div>
   `));
 });

@@ -1977,3 +1977,33 @@ cerrar cajas y sin tocar la sincronización existente.
   el pago capturado sin conexión y el capturado contra el 502 quedaron
   en el celular y se sincronizaron **exactamente una vez** al volver
   el servicio.
+
+## Corrección de la base de quincena con el comparativo oficial (2026-12-09)
+
+Víctor revisó el panel «Clientes por quincena» y los inicios NO eran
+los clientes que las carteras traían: la reconstrucción automática
+(created_at/termino_day_key sobre la carga inicial) no reproduce los
+movimientos de noviembre. Mandó la foto del **comparativo impreso
+oficial de la empresa** («Comparativo de clientes por asesor, 15 nov
+→ 1 dic 2026», total 411 → 389) y **esos son los números buenos**:
+
+- **Foto de inicio de la quincena 1–15 dic = columna 1 DIC del
+  reporte**: Jennifer 40, Daniel 50, Virginia 50, Nathanael 49,
+  Mayra 32, Jorge 38, Luis 70, Rafaela 60 (metas: 44, 54, 54, 53,
+  36, 42, 74, 64). En `stats.js`, `CORTES_OFICIALES_QUINCENA` +
+  `aplicarCortesOficialesQuincena()` imponen esos valores en
+  `quincena_snapshots` al revisar los cortes (idempotente; solo
+  escribe si difiere). El panel, la tarjeta de Ventas y las **pushes
+  del bono** leen de ahí, así que todo quedó con la base oficial.
+  (La reconstrucción traía: 38, 42, 49, 47, 27, 36, 64, 59.)
+- **Historial**: el periodo **15 nov → 1 dic** del mismo reporte se
+  muestra como renglón «reporte oficial» en el historial de cada
+  cartera (`HISTORIAL_OFICIAL_QUINCENA` en stats.js): 15-nov → 1-dic
+  por cartera — Jennifer 41→40, Daniel 50→50, Virginia 51→50,
+  Nathanael 51→49, Mayra 39→32, Jorge 43→38, Luis 67→70,
+  Rafaela 69→60 — con su diferencia, como en el papel.
+- El conteo de **«hoy» no se tocó**: sigue en vivo desde
+  `clientesActivos` (termino_day_key IS NULL).
+- SW v25. Probado en local con base temporal (13 verificaciones:
+  corrección de la foto en tabla, metas, estados y el renglón
+  oficial del historial) y verificado en vivo con sesión maestra.
