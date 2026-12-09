@@ -234,21 +234,40 @@ function esDiaAvisoBono(hoy) {
 
 function payloadBono(portfolio, a, esCierre) {
   const url = `/cartera/${portfolio.id}`;
-  if (a.estado === 'bono') {
-    return esCierre
-      ? { title: '🎉 ¡Alcanzaste tu bono de quincena!', body: `Cerraste la quincena con ${a.actuales} clientes (tu meta era ${a.meta}). ¡Felicidades!`, url }
-      : { title: '🎉 ¡Ya alcanzaste tu bono de quincena!', body: `Llevas ${a.actuales} clientes y tu meta era ${a.meta}. ¡Sigue así!`, url };
+  // Mismo formato que la tarjeta de la app (Víctor, 2026-12-09): los
+  // días que faltan para cerrar la quincena junto con el avance, y la
+  // frase según la situación (stats.situacionBono).
+  const diasTxt = a.diasRestantes === 0
+    ? 'Hoy cierra la quincena'
+    : a.diasRestantes === 1
+      ? 'Falta 1 día para cerrar la quincena'
+      : `Faltan ${a.diasRestantes} días para cerrar la quincena`;
+  const numTxt = a.crecimiento > 0 ? `+${a.crecimiento}` : a.crecimiento < 0 ? `−${Math.abs(a.crecimiento)}` : '0';
+  const faltanTxt = `te falta${a.faltan === 1 ? '' : 'n'} ${a.faltan} cliente${a.faltan === 1 ? '' : 's'} para tu bono`;
+  if (a.situacion === 'sobrado' || a.situacion === 'bono') {
+    if (esCierre) {
+      return { title: '🎉 ¡Alcanzaste tu bono de quincena!', body: `Cerraste la quincena con ${a.actuales} clientes (tu meta era ${a.meta}). ¡Felicidades!`, url };
+    }
+    const sobradoTxt = a.situacion === 'sobrado' ? ` Llevas ${numTxt} — ¡vas sobrado!` : '';
+    return { title: '🎉 ¡Ya alcanzaste tu bono de quincena!', body: `${diasTxt}: llevas ${a.actuales} clientes y tu meta era ${a.meta}.${sobradoTxt} ¡Sigue así!`, url };
   }
-  if (a.estado === 'abajo') {
+  if (a.situacion === 'negativo') {
     return {
       title: '🎯 Tu bono de quincena',
-      body: `📉 Llevas ${a.crecimiento} clientes esta quincena (${a.actuales} de ${a.inicio}; tu meta es ${a.meta}). ¡A darle!`,
+      body: `📉 ${diasTxt}: llevas ${numTxt} clientes (${a.actuales} de ${a.inicio}; tu meta es ${a.meta}). ¡A darle!`,
+      url,
+    };
+  }
+  if (a.situacion === 'cierre') {
+    return {
+      title: '🎯 Tu bono de quincena',
+      body: `⏳ Ya estás por terminar la quincena, ¡mantente! ${diasTxt}: ${faltanTxt} (llevas ${a.actuales} de ${a.meta}).`,
       url,
     };
   }
   return {
     title: '🎯 Tu bono de quincena',
-    body: `Te falta${a.faltan === 1 ? '' : 'n'} ${a.faltan} cliente${a.faltan === 1 ? '' : 's'} para tu bono (llevas ${a.actuales} de ${a.meta}).`,
+    body: `🎯 ${diasTxt}: ${faltanTxt} (llevas ${a.actuales} de ${a.meta}).`,
     url,
   };
 }

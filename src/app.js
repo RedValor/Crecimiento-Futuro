@@ -3279,19 +3279,57 @@ function estadoQuincenaHtml(a, paraAsesor) {
   return `<span class="qb-chip faltan">🎯 ${paraAsesor ? 'Te' : 'Le'} falta${a.faltan === 1 ? '' : 'n'} ${a.faltan} cliente${a.faltan === 1 ? '' : 's'} para ${paraAsesor ? 'tu' : 'su'} bono</span>`;
 }
 // Tarjeta llamativa del avance del bono en la vista de Ventas del
-// asesor: solo la ve el rol asesor (su propio avance), con su barra de
-// progreso hacia la meta (inicio + 4).
+// asesor: solo la ve el rol asesor (su propio avance). Formato de
+// Víctor (2026-12-09): el crecimiento de la quincena EN GRANDE y con
+// color (+N verde / −N rojo), y una línea con los días que faltan
+// para cerrar la quincena y los clientes que le faltan, con la frase
+// según su situación (bono, sobrado, cierre cercano, negativo o el
+// caso general). La lógica de casos vive en stats.situacionBono y es
+// la misma que usan las pushes del bono.
 function bonoQuincenaHtml(portfolio) {
   const a = stats.avanceQuincena(portfolio.id);
   const pct = Math.max(0, Math.min(100, (a.crecimiento / stats.META_BONO_QUINCENA) * 100));
-  const texto = a.estado === 'bono'
-    ? '🎉 <b>¡Bono alcanzado!</b> Ya creciste +' + a.crecimiento + ' clientes esta quincena.'
-    : a.estado === 'abajo'
-      ? `📉 <b>Llevas ${a.crecimiento} clientes</b> esta quincena. ¡A darle!`
-      : `🎯 <b>Te falta${a.faltan === 1 ? '' : 'n'} ${a.faltan} cliente${a.faltan === 1 ? '' : 's'}</b> para tu bono`;
+  const numTxt = a.crecimiento > 0 ? `+${a.crecimiento}` : a.crecimiento < 0 ? `−${Math.abs(a.crecimiento)}` : '0';
+  const numCls = a.crecimiento > 0 ? 'positivo' : a.crecimiento < 0 ? 'negativo' : 'cero';
+  const diasTxt = a.diasRestantes === 0
+    ? 'Hoy cierra la quincena'
+    : a.diasRestantes === 1
+      ? 'Falta 1 día para cerrar la quincena'
+      : `Faltan ${a.diasRestantes} días para cerrar la quincena`;
+  const faltanTxt = `te falta${a.faltan === 1 ? '' : 'n'} ${a.faltan} cliente${a.faltan === 1 ? '' : 's'} para tu bono`;
+  let titular, linea;
+  switch (a.situacion) {
+    case 'sobrado':
+      titular = '🎉 <b>¡Bono alcanzado!</b>';
+      linea = `Llevas <b>${numTxt}</b> — ¡vas sobrado! · ${diasTxt}`;
+      break;
+    case 'bono':
+      titular = '🎉 <b>¡Bono alcanzado!</b>';
+      linea = diasTxt;
+      break;
+    case 'negativo': {
+      const recupTxt = a.diasRestantes === 0
+        ? 'Hoy cierra la quincena'
+        : a.diasRestantes === 1
+          ? 'Te queda 1 día para recuperarte'
+          : `Te quedan ${a.diasRestantes} días para recuperarte`;
+      titular = `📉 <b>Llevas ${numTxt} clientes</b> esta quincena`;
+      linea = `${recupTxt} · ${faltanTxt}`;
+      break;
+    }
+    case 'cierre':
+      titular = '⏳ <b>Ya estás por terminar la quincena, ¡mantente!</b>';
+      linea = `${diasTxt} · ${faltanTxt}`;
+      break;
+    default:
+      titular = `🎯 <b>Te falta${a.faltan === 1 ? '' : 'n'} ${a.faltan} cliente${a.faltan === 1 ? '' : 's'}</b> para tu bono`;
+      linea = diasTxt;
+  }
   return `<div class="card bono-quincena ${a.estado}">
     <div class="bq-titulo">🎯 Tu bono de quincena</div>
-    <div class="bq-texto">${texto}</div>
+    <div class="bq-numero ${numCls}">${numTxt}</div>
+    <div class="bq-texto">${titular}</div>
+    <div class="bq-linea">${linea}</div>
     <div class="bq-barra"><div class="bq-relleno" style="width:${pct.toFixed(0)}%"></div></div>
     <div class="bq-detalle">Inicio: <b>${a.inicio}</b> · Hoy: <b>${a.actuales}</b> · Meta: <b>${a.meta}</b> · Quincena del ${fmtFechaCorta(a.quincenaInicio)} al ${fmtFechaCorta(a.quincenaFin)}</div>
   </div>`;

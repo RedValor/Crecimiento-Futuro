@@ -1114,7 +1114,12 @@ body.con-lista-viva { overscroll-behavior-y: none; }
 .bq-titulo { font-weight: 800; font-size: 1.05rem; color: var(--vino); margin-bottom: 2px; }
 .bono-quincena.bono .bq-titulo { color: #14663a; }
 .bono-quincena.abajo .bq-titulo { color: #a02c26; }
-.bq-texto { font-size: 1.02rem; margin: 2px 0 8px; }
+.bq-numero { font-size: 3.4rem; font-weight: 900; line-height: 1.02; letter-spacing: -1px; margin: 2px 0 0; }
+.bq-numero.positivo { color: #14663a; }
+.bq-numero.negativo { color: #b3372f; }
+.bq-numero.cero { color: var(--vino); }
+.bq-texto { font-size: 1.02rem; margin: 2px 0 2px; }
+.bq-linea { font-size: .98rem; margin: 0 0 8px; }
 .bq-barra { height: 12px; border-radius: 999px; background: var(--gray-tint2); overflow: hidden; }
 .bq-relleno { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--vino-soft), var(--vino)); transition: width .4s ease; }
 .bono-quincena.bono .bq-relleno { background: linear-gradient(90deg, #2e9e57, #14663a); }

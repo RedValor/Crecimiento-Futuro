@@ -2007,3 +2007,18 @@ oficial de la empresa** («Comparativo de clientes por asesor, 15 nov
 - SW v25. Probado en local con base temporal (13 verificaciones:
   corrección de la foto en tabla, metas, estados y el renglón
   oficial del historial) y verificado en vivo con sesión maestra.
+- **Formato llamativo de la tarjeta del asesor** (misma pasada, a
+  pedido de Víctor): la tarjeta «🎯 Tu bono de quincena» (Ventas y su
+  vista de quincena) ahora trae el **crecimiento EN GRANDE con signo
+  y color** (+N verde / −N rojo / 0 vino) y la línea de días y
+  faltantes según la situación (`stats.situacionBono`, compartida con
+  las pushes): general «Faltan X días para cerrar la quincena» +
+  «te faltan Y clientes para tu bono»; bono «🎉 ¡Bono alcanzado!»;
+  sobrado (crecimiento > 4) «Llevas +N — ¡vas sobrado!»; cierre
+  cercano (≤3 días, en positivo o cerca) «Ya estás por terminar la
+  quincena, ¡mantente!»; negativo «Llevas −N clientes» + «Te quedan
+  X días para recuperarte». `avanceQuincena` ahora también devuelve
+  `diasRestantes` y `situacion`. Las **pushes del bono** incluyen los
+  días que faltan con la misma lógica («🎯 Faltan 3 días para cerrar
+  la quincena: te faltan 2 clientes para tu bono (llevas X de META)»).
+  SW v26.

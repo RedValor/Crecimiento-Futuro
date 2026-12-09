@@ -783,7 +783,7 @@ function avanceQuincena(portfolioId, hoy = todayKey()) {
   const actuales = clientesActivos(portfolioId).length;
   const meta = inicio + META_BONO_QUINCENA;
   const crecimiento = actuales - inicio;
-  return {
+  const avance = {
     quincenaInicio: q.inicio,
     quincenaFin: q.fin,
     numero: q.numero,
@@ -794,7 +794,23 @@ function avanceQuincena(portfolioId, hoy = todayKey()) {
     faltan: Math.max(0, meta - actuales),
     estado: crecimiento >= META_BONO_QUINCENA ? 'bono' : crecimiento < 0 ? 'abajo' : 'faltan',
     esInicial: corte ? !!corte.es_inicial : false,
+    diasRestantes: Math.max(0, Math.round((Date.parse(q.fin + 'T00:00:00Z') - Date.parse(hoy + 'T00:00:00Z')) / 86400000)),
   };
+  avance.situacion = situacionBono(avance);
+  return avance;
+}
+
+// Situación del bono para las frases llamativas de la tarjeta del
+// asesor y de las pushes (Víctor, 2026-12-09): 'sobrado' (creció más
+// de la meta), 'bono' (meta justa), 'negativo' (abajo del inicio),
+// 'cierre' (quedan 3 días o menos y va en positivo o cerca de la
+// meta: a mantenerse) o 'faltan' (el caso general).
+function situacionBono(a) {
+  if (a.crecimiento > META_BONO_QUINCENA) return 'sobrado';
+  if (a.crecimiento >= META_BONO_QUINCENA) return 'bono';
+  if (a.crecimiento < 0) return 'negativo';
+  if (a.diasRestantes <= 3 && (a.crecimiento > 0 || a.faltan <= 2)) return 'cierre';
+  return 'faltan';
 }
 
 // Historial de quincenas ya cerradas de una cartera (de la más reciente
@@ -866,5 +882,5 @@ module.exports = {
   conteosSemana, ensureWeeklySnapshots, semanaActual, historialSemanas,
   moraAlDia, moraSemana, ultimasMoras, resumenAsesor, flujoSemanal,
   META_BONO_QUINCENA, quincenaDe, quincenaSiguiente, activosAlCierre,
-  ensureQuincenaSnapshots, avanceQuincena, historialQuincenas, movimientosQuincena,
+  ensureQuincenaSnapshots, avanceQuincena, historialQuincenas, movimientosQuincena, situacionBono,
 };
