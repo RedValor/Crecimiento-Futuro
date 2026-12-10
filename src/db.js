@@ -636,8 +636,9 @@ db.tx = function (fn) {
 // lo calculan de los pagos. Corre UNA sola vez (marca en config) y
 // SOLO si el estado actual coincide EXACTO con el verificado en
 // producción antes de desplegar (nombre exacto, cartera 6, monto
-// $3,000, cuota $165, saldo $3,740, 23 pagos restantes, pagos #4514
-// del 08/12 de $220 en efectivo y #4757 del 09/12 de $165 en
+// $3,000, cuota $165, saldo $3,740 —guardado como 22.67 pagos
+// restantes, porque la app guarda saldo ÷ cuota con dos decimales y
+// 374000 ÷ 16500 = 22.67—, pagos #4514 del 08/12 de $220 en efectivo y #4757 del 09/12 de $165 en
 // efectivo — verificados POR ID, no por «todos los pagos del
 // cliente», porque el cliente tiene otro crédito anterior ya
 // terminado cuyos pagos comparten client_id y NO se tocan —,
@@ -657,7 +658,7 @@ db.tx = function (fn) {
         && cFix.monto_otorgado_cents === 300000
         && cFix.cuota_cents === 16500
         && cFix.saldo_cents === 374000
-        && Number(cFix.cuotas_restantes) === 23
+        && Math.abs(Number(cFix.cuotas_restantes) - 374000 / 16500) < 0.01
         && !!p4514 && p4514.client_id === 423 && p4514.portfolio_id === 6
         && p4514.day_key === '2026-12-08' && p4514.amount_cents === 22000
         && (p4514.efectivo_cents === 22000 || (p4514.efectivo_cents == null && p4514.metodo === 'efectivo'))

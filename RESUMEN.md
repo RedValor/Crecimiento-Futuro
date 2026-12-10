@@ -2061,7 +2061,7 @@ con un bloque único y guardado al final de `src/db.js` (marca
 `fix_carlos_ricardo_20261210` en config): corre una sola vez al
 arrancar y SOLO si el estado coincide exacto con el verificado en
 producción (nombre exacto, cartera 6, monto $3,000, cuota $165,
-saldo $3,740, 23 pagos restantes, pagos #4514 del 08/12 de $220 en
+saldo $3,740 (guardado como 22.67 pagos restantes, porque la app guarda saldo ÷ cuota con dos decimales), pagos #4514 del 08/12 de $220 en
 efectivo y #4757 del 09/12 de $165 en efectivo — verificados POR ID,
 no por «todos los pagos del cliente», porque el cliente tiene otro
 crédito anterior ya terminado, desembolso 02/11/2026, cuyos pagos
