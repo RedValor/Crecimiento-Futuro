@@ -690,3 +690,75 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Corrección única de datos (Víctor, 2026-12-10): el pago del 08/12 de
+// Edessa Gomez Martinez (cartera Mayra Isabel) quedó en $495 en
+// efectivo, pero en realidad entraron $330 a la cuenta. El crédito es
+// Diario de $3,000 (total $4,125, cuota $165, desembolso 27/11/2026)
+// y el pago del 09/12 (#4631, $150) ya está bien. Se corrige en una
+// sola transacción: el pago #4323 de $495 a $330 (su saldo/cuotas de
+// antes no cambian: $3,300 y 20 pagos, porque antes de ese pago solo
+// llevaba 5 pagos de $165), el saldo de antes del pago #4631 sube
+// $165 (de $2,805 a $2,970, y sus cuotas de antes de 17 a 18, para
+// que un futuro «Quitar pago» revierta exacto) y el saldo final pasa
+// de $2,655 a $2,820 (restan 17.09 pagos, guardado así porque la app
+// guarda saldo ÷ cuota con dos decimales). El recaudado del 08/12 de
+// Mayra baja $165 solo, porque las vistas lo calculan de los pagos.
+// Corre UNA sola vez (marca en config) y SOLO si el estado actual
+// coincide EXACTO con el verificado en producción (nombre exacto,
+// cartera 5, monto $3,000, cuota $165, saldo $2,655 —16.09 pagos
+// restantes guardados—, pagos #4323 del 08/12 de $495 en efectivo y
+// #4631 del 09/12 de $150 en efectivo, que es el ÚNICO pago posterior
+// a #4323 de ese crédito —los otros 5 pagos son anteriores y no se
+// tocan—, desembolso más reciente $3,000 / $4,125 / $165, sin
+// condonaciones); si algo difiere, no toca nada.
+{
+  const MARCA_FIX_EDESSA = 'fix_edessa_20261210';
+  const yaFix = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_EDESSA);
+  if (!yaFix) {
+    try {
+      const cFix = db.prepare("SELECT * FROM clients WHERE id = 68 AND portfolio_id = 5 AND name = 'Edessa Gomez Martinez'").get();
+      const p4323 = cFix ? db.prepare('SELECT * FROM payments WHERE id = 4323').get() : null;
+      const p4631 = cFix ? db.prepare('SELECT * FROM payments WHERE id = 4631').get() : null;
+      const posteriores = cFix ? db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND id > 4323').get(cFix.id).n : -1;
+      const totalPagos = cFix ? db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ?').get(cFix.id).n : -1;
+      const condsFix = cFix ? db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ?').get(cFix.id).n : -1;
+      const disbFix = cFix ? db.prepare('SELECT * FROM disbursements WHERE client_id = ? ORDER BY id DESC LIMIT 1').get(cFix.id) : null;
+      const estadoFix = !!cFix
+        && cFix.monto_otorgado_cents === 300000
+        && cFix.cuota_cents === 16500
+        && cFix.saldo_cents === 265500
+        && Math.abs(Number(cFix.cuotas_restantes) - 265500 / 16500) < 0.01
+        && !!p4323 && p4323.client_id === 68 && p4323.portfolio_id === 5
+        && p4323.day_key === '2026-12-08' && p4323.amount_cents === 49500
+        && (p4323.efectivo_cents === 49500 || (p4323.efectivo_cents == null && p4323.metodo === 'efectivo'))
+        && (p4323.transferencia_cents || 0) === 0
+        && !!p4631 && p4631.client_id === 68 && p4631.portfolio_id === 5
+        && p4631.day_key === '2026-12-09' && p4631.amount_cents === 15000
+        && (p4631.efectivo_cents === 15000 || (p4631.efectivo_cents == null && p4631.metodo === 'efectivo'))
+        && (p4631.transferencia_cents || 0) === 0
+        && posteriores === 1 && totalPagos === 7
+        && condsFix === 0
+        && !!disbFix && disbFix.monto_cents === 300000 && disbFix.saldo_cents === 412500 && disbFix.cuota_cents === 16500;
+      if (estadoFix) {
+        const victorFix = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+        db.tx(() => {
+          db.prepare('UPDATE payments SET amount_cents = 33000, efectivo_cents = 33000, transferencia_cents = 0 WHERE id = 4323').run();
+          db.prepare("UPDATE payments SET saldo_antes_cents = saldo_antes_cents + 16500, cuotas_antes = ROUND((saldo_antes_cents + 16500) / 16500.0, 2) WHERE id = 4631").run();
+          db.prepare('UPDATE clients SET saldo_cents = 282000, cuotas_restantes = 17.09 WHERE id = 68').run();
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(victorFix ? victorFix.id : null, 'victor', 5, 68, 'Corrigió un crédito',
+              'Edessa Gomez Martinez: el pago del 08/12/2026 (#4323) se corrigió de $495 a $330 (el crédito es de $3,000, total $4,125, cuota $165; a la cuenta entraron $330 y el pago quedó capturado en $495 porque la caja de ese día ya cerró y la pantalla no lo dejaba editar). Saldo $2,655 → $2,820 (restan 17.09 pagos). También se ajustó el saldo de antes del pago del 09/12 (#4631, $150) en $165 para que un futuro «Quitar pago» revierta exacto. Orden de Víctor.');
+          db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+            .run(MARCA_FIX_EDESSA, 'aplicado 2026-12-10: pago 4323 495→330, saldo 2655→2820');
+        });
+        console.log('[fix-edessa] Corrección aplicada: pago #4323 de Edessa Gomez Martinez $495 → $330 (saldo $2,655 → $2,820).');
+      } else {
+        console.warn('[fix-edessa] El estado actual NO coincide con el esperado; no se tocó nada.');
+      }
+    } catch (e) {
+      console.error('[fix-edessa] Error al verificar la corrección; no se aplicó:', e && e.message);
+    }
+  }
+}
