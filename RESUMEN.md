@@ -2022,3 +2022,26 @@ oficial de la empresa** («Comparativo de clientes por asesor, 15 nov
   días que faltan con la misma lógica («🎯 Faltan 3 días para cerrar
   la quincena: te faltan 2 clientes para tu bono (llevas X de META)»).
   SW v26.
+
+## Corrección del crédito de Karina Ines Mijangos Aguirre (2026-12-09)
+
+Orden directa de Víctor: en la cartera de **Jennifer Fonseca**, el
+crédito de **Karina Ines Mijangos Aguirre** estaba capturado por
+**$7,000 con cuota de $385**, pero el crédito real es de **$6,000 con
+cuota de $330** (Diario 25 pagos: $6,000 × 1.375 = $8,250 =
+25 × $330). Como 4 de sus 5 pagos ya quedaron en cajas cerradas, las
+rutas de la app no podían corregirlos; la corrección se aplicó con un
+bloque único y guardado al final de `src/db.js` (marca
+`fix_karina_mijangos_20261209` en config): corre una sola vez al
+arrancar y SOLO si el estado coincide exacto con el verificado en
+producción (monto $7,000, cuota $385, saldo $7,700, pagos
+#3595/#3952/#4248/#4456/#4708 de $385 en efectivo, sin
+condonaciones). En una sola transacción: pagos de $385 → $330 con su
+cadena de saldo/cuotas de antes recalculada, monto $6,000, total
+$8,250, cuota $330, **saldo final exacto $6,600** (restan 20 pagos),
+desembolso corregido y rastro en bitácora («Corrigió un crédito»).
+El pago de hoy (#4708) también bajó a $330, así que el recaudado de
+hoy de Jennifer bajó $55 ($11,170 → $11,115, todo en efectivo).
+Probado en local con base sintética que replica el estado de
+producción: aplica exacto, es idempotente y no toca nada si el
+estado difiere. SW v27.

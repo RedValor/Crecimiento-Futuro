@@ -551,3 +551,67 @@ db.tx = function (fn) {
     throw e;
   }
 };
+
+// =====================================================================
+// Corrección única de datos (Víctor, 2026-12-09): el crédito de Karina
+// Ines Mijangos Aguirre (cartera Jennifer Fonseca) se capturó por
+// $7,000 con cuota de $385, pero el crédito real es de $6,000 con
+// cuota de $330 (Diario, 25 pagos: $6,000 × 1.375 = $8,250 =
+// 25 × $330). Se corrige TODO de una vez y en una sola transacción:
+// el monto y la cuota del crédito y de su desembolso, los 5 pagos ya
+// registrados (de $385 a $330 cada uno, incluido el de hoy, con su
+// cadena de saldo/cuotas de antes recalculada) y el saldo final
+// exacto: $8,250 − 5 × $330 = $6,600. El recaudado de hoy de la
+// cartera baja $55 solo, porque las vistas lo calculan de los pagos.
+// Corre UNA sola vez (marca en config) y SOLO si el estado actual
+// coincide EXACTO con el verificado en producción antes de desplegar
+// (monto $7,000, cuota $385, saldo $7,700, pagos #3595/#3952/#4248/
+// #4456/#4708 de $385 en efectivo, sin condonaciones); si algo
+// difiere, no toca nada.
+{
+  const MARCA_FIX_KARINA = 'fix_karina_mijangos_20261209';
+  const yaFix = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_KARINA);
+  if (!yaFix) {
+    try {
+      const filasFix = db.prepare("SELECT * FROM clients WHERE portfolio_id = 1 AND name = 'Karina Ines Mijangos Aguirre'").all();
+      const cFix = filasFix.length === 1 ? filasFix[0] : null;
+      const pagosFix = cFix ? db.prepare('SELECT * FROM payments WHERE client_id = ? ORDER BY id ASC').all(cFix.id) : [];
+      const IDS_FIX = [3595, 3952, 4248, 4456, 4708];
+      const condsFix = cFix ? db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ?').get(cFix.id).n : -1;
+      const disbFix = cFix ? db.prepare('SELECT * FROM disbursements WHERE client_id = ? ORDER BY id DESC LIMIT 1').get(cFix.id) : null;
+      const estadoFix = !!cFix
+        && cFix.monto_otorgado_cents === 700000
+        && cFix.cuota_cents === 38500
+        && cFix.saldo_cents === 770000
+        && Number(cFix.cuotas_restantes) === 20
+        && pagosFix.length === 5
+        && pagosFix.every((p, i) => p.id === IDS_FIX[i] && p.amount_cents === 38500
+            && p.efectivo_cents === 38500 && (p.transferencia_cents || 0) === 0)
+        && condsFix === 0
+        && !!disbFix && disbFix.monto_cents === 700000 && disbFix.saldo_cents === 962500 && disbFix.cuota_cents === 38500;
+      if (estadoFix) {
+        const victorFix = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+        db.tx(() => {
+          pagosFix.forEach((p, k) => {
+            db.prepare('UPDATE payments SET amount_cents = 33000, efectivo_cents = 33000, transferencia_cents = 0, saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?')
+              .run(825000 - 33000 * k, 25 - k, p.id);
+          });
+          db.prepare('UPDATE clients SET monto_otorgado_cents = 600000, cuota_cents = 33000, saldo_cents = 660000, cuotas_restantes = 20 WHERE id = ?')
+            .run(cFix.id);
+          db.prepare('UPDATE disbursements SET monto_cents = 600000, saldo_cents = 825000, cuota_cents = 33000 WHERE id = ?')
+            .run(disbFix.id);
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(victorFix ? victorFix.id : null, 'victor', 1, cFix.id, 'Corrigió un crédito',
+              'Karina Ines Mijangos Aguirre: el crédito real es de $6,000 (estaba capturado en $7,000). Monto $7,000 → $6,000 · total $9,625 → $8,250 · cuota $385 → $330. Se corrigieron sus 5 pagos de $385 a $330 (incluido el de hoy); saldo $7,700 → $6,600. El recaudado de hoy de la cartera baja $55. Orden de Víctor.');
+          db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+            .run(MARCA_FIX_KARINA, 'aplicado 2026-12-09: monto 7000→6000, cuota 385→330, 5 pagos corregidos, saldo 7700→6600');
+        });
+        console.log('[fix-karina] Corrección aplicada: crédito de Karina Ines Mijangos Aguirre $7,000 → $6,000 (cuota $385 → $330, 5 pagos, saldo $7,700 → $6,600).');
+      } else {
+        console.warn('[fix-karina] El estado actual NO coincide con el esperado; no se tocó nada.');
+      }
+    } catch (e) {
+      console.error('[fix-karina] Error al verificar la corrección; no se aplicó:', e && e.message);
+    }
+  }
+}
