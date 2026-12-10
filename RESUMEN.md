@@ -2078,3 +2078,17 @@ base sintética que replica el estado de producción (incluido el
 crédito anterior terminado): aplica exacto, es idempotente y no toca
 nada si el estado difiere. Cambio solo de servidor: sin subida de
 SW (el reinicio del servicio aplica el fix).
+
+## Resumen por hora a las cuentas maestras (2026-12-10)
+Orden de Víctor: el aviso individual por cada pago le sonaba el teléfono
+a cada rato. Los avisos de pago y de adelanto a las cuentas maestras ya
+NO salen en el momento: `avisarPago`, `avisarPagosSincronizados`,
+`avisarAdelanto` y `avisarAdelantosSincronizados` (src/push.js) solo
+guardan un evento en la tabla `digest_eventos`, y `revisarDigestHorario`
+(corre en la revisión de cada 10 minutos) manda, al cerrar cada hora de
+Chihuahua, UN aviso por cartera y por cuenta maestra: «Resumen de la
+hora — {cartera}: N pagos por $X · M adelantos en la última hora». Una
+cuenta maestra no recibe lo que ella misma registró. Los eventos se
+marcan enviados solo si el aviso llegó a un celular o la cartera no
+tenía audiencia. El aviso de cierre de día sigue saliendo en el
+momento. Solo Crecimiento Futuro; Red Valor no se tocó.

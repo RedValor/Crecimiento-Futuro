@@ -1,6 +1,10 @@
 'use strict';
 // Notificaciones push (Web Push) de Crecimiento Futuro:
 //  · Aviso a la cuenta maestra cuando un asesor cierra el día de su cartera.
+//  · Resumen CADA HORA por cartera a las cuentas maestras con los pagos y
+//    adelantos de la hora anterior (Víctor, 2026-12-10: en vez de un aviso
+//    por cada pago, que le sonaba el teléfono a cada rato, los eventos se
+//    guardan en digest_eventos y se manda un solo aviso por cartera).
 //  · Recordatorio la mañana del día de cobranza a los asesores de la cartera.
 //  · Alerta de mora semanal a la cuenta maestra y al coordinador cuando
 //    la mora de una cartera sube 3.0 puntos o más en la semana.
@@ -382,66 +386,113 @@ function iniciarRecordatorios() {
     revisarAlertasMora().catch(e => console.error('push: alerta de mora:', e.message));
     revisarBonoQuincena().catch(e => console.error('push: bono de quincena:', e.message));
     revisarAlertasAtraso().catch(e => console.error('push: alertas de atraso:', e.message));
+    revisarDigestHorario().catch(e => console.error('push: resumen por hora:', e.message));
   };
   setTimeout(revisar, 30 * 1000);
   setInterval(revisar, 10 * 60 * 1000);
   console.log('push: recordatorios de cobranza activos (revisión cada 10 min, 8:00–12:00)');
 }
 
-// Aviso de pago en vivo: cada pago que un asesor registra le llega a la
-// cuenta maestra con el asesor, el cliente, el monto y la forma de pago.
-// Si el pago lo registra la propia cuenta maestra, no se avisa a sí misma.
+// ---------- Resumen cada hora por cartera (cuentas maestras) ----------
+// Antes, cada pago o adelanto que registraba un asesor le llegaba a la
+// cuenta maestra como un aviso individual, y el teléfono sonaba a cada
+// rato. Desde 2026-12-10 (orden de Víctor) esos avisos ya no salen en el
+// momento: el evento se guarda en digest_eventos y, al cerrar cada hora
+// (hora de Chihuahua), se manda UN solo aviso por cartera y por cuenta
+// maestra con lo de la hora anterior: «N pagos por $X en la última
+// hora» y, si hubo, «M adelantos». Como antes, una cuenta maestra no
+// recibe lo que ella misma registró. Los eventos se marcan como
+// enviados solo si el resumen llegó a por lo menos un celular o si la
+// cartera no tenía nada que avisarle a nadie; si no, se reintentan en
+// la siguiente revisión.
+function registrarEventoDigest({ portfolioId, tipo, cantidad, monto, actorId }) {
+  db.prepare('INSERT INTO digest_eventos (portfolio_id, tipo, cantidad, monto_cents, actor_user_id) VALUES (?, ?, ?, ?, ?)')
+    .run(portfolioId, tipo, cantidad || 1, monto || 0, actorId || null);
+}
+
+async function revisarDigestHorario() {
+  // Corte: inicio de la hora actual en Chihuahua, expresado en UTC
+  // (created_at se guarda en UTC). Solo salen los eventos de horas ya
+  // cerradas; los de la hora en curso esperan al siguiente corte.
+  const ahoraUtc = new Date();
+  const ahoraLocal = new Date(ahoraUtc.toLocaleString('en-US', { timeZone: 'America/Chihuahua' }));
+  const offsetMs = ahoraLocal.getTime() - ahoraUtc.getTime();
+  const inicioHora = new Date(ahoraLocal);
+  inicioHora.setMinutes(0, 0, 0);
+  const corte = new Date(inicioHora.getTime() - offsetMs).toISOString().slice(0, 19).replace('T', ' ');
+  const pendientes = db.prepare('SELECT * FROM digest_eventos WHERE enviado = 0 AND created_at < ? ORDER BY id').all(corte);
+  if (!pendientes.length) return;
+  const admins = db.prepare("SELECT id FROM users WHERE role = 'admin'").all().map(r => r.id);
+  const porCartera = new Map();
+  for (const e of pendientes) {
+    if (!porCartera.has(e.portfolio_id)) porCartera.set(e.portfolio_id, []);
+    porCartera.get(e.portfolio_id).push(e);
+  }
+  for (const [portfolioId, eventos] of porCartera) {
+    const cartera = db.prepare('SELECT * FROM portfolios WHERE id = ?').get(portfolioId);
+    if (!cartera) {
+      db.prepare('UPDATE digest_eventos SET enviado = 1 WHERE id IN (' + eventos.map(e => e.id).join(',') + ')').run();
+      continue;
+    }
+    let llego = false;
+    let sinAudiencia = true;
+    for (const adminId of admins) {
+      const ajenos = eventos.filter(e => e.actor_user_id !== adminId);
+      if (!ajenos.length) continue;
+      sinAudiencia = false;
+      const pagos = ajenos.filter(e => e.tipo === 'pago');
+      const adelantos = ajenos.filter(e => e.tipo === 'adelanto');
+      const nPagos = pagos.reduce((s, e) => s + e.cantidad, 0);
+      const totalPagos = pagos.reduce((s, e) => s + e.monto_cents, 0);
+      const nAdelantos = adelantos.reduce((s, e) => s + e.cantidad, 0);
+      const partes = [];
+      if (nPagos) partes.push(`${nPagos} pago${nPagos === 1 ? '' : 's'} por ${fmtMoney(totalPagos)}`);
+      if (nAdelantos) partes.push(`${nAdelantos} adelanto${nAdelantos === 1 ? '' : 's'}`);
+      if (!partes.length) continue;
+      const enviados = await enviarAUsuarios([adminId], {
+        title: `Resumen de la hora — ${cartera.name}`,
+        body: `${partes.join(' · ')} en la última hora`,
+        url: `/cartera/${portfolioId}`,
+      });
+      if (enviados > 0) llego = true;
+    }
+    if (llego || sinAudiencia) {
+      db.prepare('UPDATE digest_eventos SET enviado = 1 WHERE id IN (' + eventos.map(e => e.id).join(',') + ')').run();
+      if (llego) console.log(`push: resumen por hora de ${cartera.name} enviado`);
+    }
+  }
+}
+
+// Aviso de pago: ya NO sale en el momento; se guarda como evento del
+// resumen por hora (ver revisarDigestHorario). Si el pago lo registra la
+// propia cuenta maestra, su evento queda sin audiencia y no le llega.
 function avisarPago({ portfolioId, portfolioNombre, clienteNombre, monto, metodo, usuarioQuePago }) {
-  const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND id != ?")
-    .all(usuarioQuePago.id).map(r => r.id);
-  if (!admins.length) return Promise.resolve(0);
-  return enviarAUsuarios(admins, {
-    title: `Pago registrado — ${portfolioNombre}`,
-    body: `${usuarioQuePago.display_name} · ${clienteNombre} · ${fmtMoney(monto)} · ${metodo === 'transferencia' ? 'Transferencia' : 'Efectivo'}`,
-    url: `/cartera/${portfolioId}`,
-  });
+  registrarEventoDigest({ portfolioId, tipo: 'pago', cantidad: 1, monto, actorId: usuarioQuePago.id });
+  return Promise.resolve(0);
 }
 
 // Los pagos que el asesor guardó sin conexión llegan en lote al sincronizar:
-// se avisa UNA sola vez por cartera, con el conteo y el total, para no
-// mandar un aviso por cada pago del lote.
+// entran al resumen por hora como un solo evento con el conteo y el total.
 function avisarPagosSincronizados({ portfolioId, portfolioNombre, cantidad, total, usuario }) {
-  const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND id != ?")
-    .all(usuario.id).map(r => r.id);
-  if (!admins.length || !cantidad) return Promise.resolve(0);
-  return enviarAUsuarios(admins, {
-    title: `Pagos sincronizados — ${portfolioNombre}`,
-    body: `${usuario.display_name} tenía ${cantidad} pago${cantidad === 1 ? '' : 's'} sin conexión por ${fmtMoney(total)}; ya se aplicaron`,
-    url: `/cartera/${portfolioId}`,
-  });
+  if (!cantidad) return Promise.resolve(0);
+  registrarEventoDigest({ portfolioId, tipo: 'pago', cantidad, monto: total, actorId: usuario.id });
+  return Promise.resolve(0);
 }
 
-// Aviso de adelanto en vivo: igual que con los pagos, cada adelanto que
-// un asesor registra le llega a la cuenta maestra. El adelanto es solo
-// una marca de control (sin dinero): avisa que ese cliente no paga hoy,
-// el día de la caja abierta en que se registró la marca.
+// Aviso de adelanto: como los pagos, ya no sale en el momento; se guarda
+// como evento del resumen por hora. El adelanto es solo una marca de
+// control (sin dinero): en el resumen solo cuenta cuántos hubo.
 function avisarAdelanto({ portfolioId, portfolioNombre, clienteNombre, usuarioQueRegistro }) {
-  const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND id != ?")
-    .all(usuarioQueRegistro.id).map(r => r.id);
-  if (!admins.length) return Promise.resolve(0);
-  return enviarAUsuarios(admins, {
-    title: `Adelanto registrado — ${portfolioNombre}`,
-    body: `${usuarioQueRegistro.display_name} · ${clienteNombre} · no paga hoy`,
-    url: `/cartera/${portfolioId}`,
-  });
+  registrarEventoDigest({ portfolioId, tipo: 'adelanto', cantidad: 1, monto: 0, actorId: usuarioQueRegistro.id });
+  return Promise.resolve(0);
 }
 
-// Los adelantos guardados sin conexión llegan en lote al sincronizar: un
-// solo aviso por cartera, como con los pagos sincronizados.
+// Los adelantos guardados sin conexión llegan en lote al sincronizar:
+// entran al resumen por hora como un solo evento con el conteo.
 function avisarAdelantosSincronizados({ portfolioId, portfolioNombre, cantidad, usuario }) {
-  const admins = db.prepare("SELECT id FROM users WHERE role = 'admin' AND id != ?")
-    .all(usuario.id).map(r => r.id);
-  if (!admins.length || !cantidad) return Promise.resolve(0);
-  return enviarAUsuarios(admins, {
-    title: `Adelantos sincronizados — ${portfolioNombre}`,
-    body: `${usuario.display_name} tenía ${cantidad} adelanto${cantidad === 1 ? '' : 's'} sin conexión; ya se registraron`,
-    url: `/cartera/${portfolioId}`,
-  });
+  if (!cantidad) return Promise.resolve(0);
+  registrarEventoDigest({ portfolioId, tipo: 'adelanto', cantidad, monto: 0, actorId: usuario.id });
+  return Promise.resolve(0);
 }
 
 module.exports = {
@@ -453,4 +504,5 @@ module.exports = {
   enviarAlertasAtraso, revisarAlertasAtraso, nivelAtrasoAlerta,
   avisarPago, avisarPagosSincronizados,
   avisarAdelanto, avisarAdelantosSincronizados,
+  revisarDigestHorario,
 };

@@ -274,6 +274,16 @@ CREATE TABLE IF NOT EXISTS avisos_enviados (
   clave TEXT PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS digest_eventos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  portfolio_id INTEGER NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('pago','adelanto')),
+  cantidad INTEGER NOT NULL DEFAULT 1,
+  monto_cents INTEGER NOT NULL DEFAULT 0,
+  actor_user_id INTEGER,
+  enviado INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `);
 
 // Condonaciones de deuda (Víctor, 2026-12-01): cuando a un cliente se le
