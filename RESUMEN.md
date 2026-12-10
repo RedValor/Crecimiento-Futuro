@@ -2048,3 +2048,33 @@ estado difiere. (Los pagos del 3–7 dic traen efectivo_cents en NULL
 porque son de antes del desglose efectivo/transferencia; la guarda
 los acepta por su metodo='efectivo' y la corrección les llena el
 desglose en $330 efectivo.) SW v28.
+
+## Corrección del pago del 08/12 de Carlos Ricardo Sanchez Ledesma (2026-12-10)
+
+Orden directa de Víctor: en la cartera de **Jorge Borvonio**, el
+crédito de **Carlos Ricardo Sanchez Ledesma** (Diario, 25 pagos) se
+capturó por **$4,000** y ya se corrigió por pantalla a **$3,000,
+total $4,125, cuota $165**; el pago del 09/12 (#4757) ya quedó en
+$165, pero el pago del **08/12 (#4514) quedó en $220** y la pantalla
+no lo deja editar porque su caja ya cerró. La corrección se aplicó
+con un bloque único y guardado al final de `src/db.js` (marca
+`fix_carlos_ricardo_20261210` en config): corre una sola vez al
+arrancar y SOLO si el estado coincide exacto con el verificado en
+producción (nombre exacto, cartera 6, monto $3,000, cuota $165,
+saldo $3,740, 23 pagos restantes, pagos #4514 del 08/12 de $220 en
+efectivo y #4757 del 09/12 de $165 en efectivo — verificados POR ID,
+no por «todos los pagos del cliente», porque el cliente tiene otro
+crédito anterior ya terminado, desembolso 02/11/2026, cuyos pagos
+comparten client_id y NO se tocan —, desembolso más reciente $3,000
+/ $4,125 / $165, sin condonaciones). En una sola transacción: pago
+#4514 de $220 → $165 (con su saldo/cuotas de antes: $4,125 y 25
+pagos) y el saldo de antes del pago #4757 de $3,905 → $3,960 (para
+que un futuro «Quitar pago» revierta exacto), **saldo final exacto
+$3,795** (restan 23 pagos); monto, total, cuota y desembolso ya
+estaban bien y NO se reescribieron. El recaudado del 08/12 de Jorge
+Borvonio baja $55 ($220 → $165, todo en efectivo). Quedó rastro en
+bitácora («Corrigió un crédito», por Víctor). Probado en local con
+base sintética que replica el estado de producción (incluido el
+crédito anterior terminado): aplica exacto, es idempotente y no toca
+nada si el estado difiere. Cambio solo de servidor: sin subida de
+SW (el reinicio del servicio aplica el fix).
