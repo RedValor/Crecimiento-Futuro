@@ -2044,4 +2044,7 @@ El pago de hoy (#4708) también bajó a $330, así que el recaudado de
 hoy de Jennifer bajó $55 ($11,170 → $11,115, todo en efectivo).
 Probado en local con base sintética que replica el estado de
 producción: aplica exacto, es idempotente y no toca nada si el
-estado difiere. SW v27.
+estado difiere. (Los pagos del 3–7 dic traen efectivo_cents en NULL
+porque son de antes del desglose efectivo/transferencia; la guarda
+los acepta por su metodo='efectivo' y la corrección les llena el
+desglose en $330 efectivo.) SW v28.

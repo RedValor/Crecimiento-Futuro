@@ -566,7 +566,9 @@ db.tx = function (fn) {
 // Corre UNA sola vez (marca en config) y SOLO si el estado actual
 // coincide EXACTO con el verificado en producción antes de desplegar
 // (monto $7,000, cuota $385, saldo $7,700, pagos #3595/#3952/#4248/
-// #4456/#4708 de $385 en efectivo, sin condonaciones); si algo
+// #4456/#4708 de $385 en efectivo — los registrados antes del
+// desglose efectivo/transferencia traen efectivo_cents en NULL y su
+// medio va en metodo='efectivo' —, sin condonaciones); si algo
 // difiere, no toca nada.
 {
   const MARCA_FIX_KARINA = 'fix_karina_mijangos_20261209';
@@ -586,7 +588,8 @@ db.tx = function (fn) {
         && Number(cFix.cuotas_restantes) === 20
         && pagosFix.length === 5
         && pagosFix.every((p, i) => p.id === IDS_FIX[i] && p.amount_cents === 38500
-            && p.efectivo_cents === 38500 && (p.transferencia_cents || 0) === 0)
+            && (p.efectivo_cents === 38500 || (p.efectivo_cents == null && p.metodo === 'efectivo'))
+            && (p.transferencia_cents || 0) === 0)
         && condsFix === 0
         && !!disbFix && disbFix.monto_cents === 700000 && disbFix.saldo_cents === 962500 && disbFix.cuota_cents === 38500;
       if (estadoFix) {
