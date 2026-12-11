@@ -772,3 +772,83 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Corrección única de datos (Víctor, 2026-12-10): a Elizabeth Galmich
+// Llano (cartera Daniel Ficachi) se le dio el crédito el 07/12/2026
+// (Diario de $3,000: total $4,125, 25 pagos de $165) y sus pagos le
+// tocaban a partir del 08/12, pero quedó registrado un pago el mismo
+// día del desembolso (#4173, 07/12, $165 en efectivo, registrado por
+// Arturo) que no debió existir. Se elimina SOLO ese pago, en una
+// sola transacción: se borra el registro #4173 y se recorre la
+// cadena de saldo/cuotas de antes de los pagos posteriores (#4334
+// del 08/12, #4594 del 09/12 y #4852 del 10/12, que NO se tocan en
+// monto), de modo que el primer pago válido queda el del 08/12 y el
+// saldo final pasa de $3,465 a $3,630 (restan 22 pagos). El
+// recaudado del 07/12 de la cartera baja $165 solo, porque las
+// vistas lo calculan de los pagos y el Corte de ese día sigue
+// cuadrando con los registros corregidos. No se puede quitar por
+// pantalla porque la caja del 07/12 ya cerró. Corre UNA sola vez
+// (marca en config) y SOLO si el estado actual coincide EXACTO con
+// el verificado en producción antes de desplegar (cliente 431,
+// cartera 2, monto $3,000, cuota $165, saldo $3,465, 21 pagos
+// restantes, fecha de desembolso 07/12/2026, exactamente 4 pagos
+// #4173/#4334/#4594/#4852 de $165 en efectivo con su cadena de
+// saldo de antes $4,125/$3,960/$3,795/$3,630 y cuotas de antes
+// 25/24/23/22, el #4173 registrado por Arturo, desembolso
+// $3,000/$4,125/$165 del 07/12, sin condonaciones); si algo
+// difiere, no toca nada.
+{
+  const MARCA_FIX_ELIZABETH = 'fix_elizabeth_galmich_20261210';
+  const yaFix = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_ELIZABETH);
+  if (!yaFix) {
+    try {
+      const cFix = db.prepare("SELECT * FROM clients WHERE id = 431 AND portfolio_id = 2 AND name = 'Elizabeth Galmich Llano'").get();
+      const pagosFix = cFix ? db.prepare('SELECT * FROM payments WHERE client_id = ? ORDER BY id ASC').all(cFix.id) : [];
+      const IDS_FIX = [4173, 4334, 4594, 4852];
+      const DIAS_FIX = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'];
+      const SALDOS_ANTES_FIX = [412500, 396000, 379500, 363000];
+      const arturoFix = db.prepare("SELECT id FROM users WHERE username = 'arturo'").get();
+      const condsFix = cFix ? db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ?').get(cFix.id).n : -1;
+      const disbFix = cFix ? db.prepare('SELECT * FROM disbursements WHERE client_id = ? ORDER BY id DESC LIMIT 1').get(cFix.id) : null;
+      const estadoFix = !!cFix
+        && cFix.monto_otorgado_cents === 300000
+        && cFix.cuota_cents === 16500
+        && cFix.saldo_cents === 346500
+        && Math.abs(Number(cFix.cuotas_restantes) - 21) < 0.01
+        && cFix.fecha_desembolso === '2026-12-07'
+        && !cFix.termino_day_key
+        && pagosFix.length === 4
+        && pagosFix.every((p, i) => p.id === IDS_FIX[i] && p.portfolio_id === 2
+            && p.day_key === DIAS_FIX[i] && p.amount_cents === 16500
+            && (p.efectivo_cents === 16500 || (p.efectivo_cents == null && p.metodo === 'efectivo'))
+            && (p.transferencia_cents || 0) === 0
+            && p.saldo_antes_cents === SALDOS_ANTES_FIX[i]
+            && Math.abs(Number(p.cuotas_antes) - (25 - i)) < 0.01)
+        && !!arturoFix && pagosFix.length === 4 && pagosFix[0].user_id === arturoFix.id
+        && condsFix === 0
+        && !!disbFix && disbFix.monto_cents === 300000 && disbFix.saldo_cents === 412500 && disbFix.cuota_cents === 16500
+        && disbFix.fecha_desembolso === '2026-12-07' && disbFix.day_key === '2026-12-07';
+      if (estadoFix) {
+        const victorFix = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+        db.tx(() => {
+          db.prepare('DELETE FROM payments WHERE id = 4173').run();
+          db.prepare('UPDATE payments SET saldo_antes_cents = 412500, cuotas_antes = 25 WHERE id = 4334').run();
+          db.prepare('UPDATE payments SET saldo_antes_cents = 396000, cuotas_antes = 24 WHERE id = 4594').run();
+          db.prepare('UPDATE payments SET saldo_antes_cents = 379500, cuotas_antes = 23 WHERE id = 4852').run();
+          db.prepare('UPDATE clients SET saldo_cents = 363000, cuotas_restantes = 22 WHERE id = 431').run();
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(victorFix ? victorFix.id : null, 'victor', 2, 431, 'Quitó un pago',
+              'Elizabeth Galmich Llano: se eliminó el pago del 07/12/2026 (#4173, $165 en efectivo, registrado por Arturo) porque ese día se le dio el crédito y sus pagos le tocaban a partir del 08/12. Saldo $3,465 → $3,630 (restan 22 pagos); su primer pago válido queda el del 08/12 (#4334). El recaudado del 07/12 de la cartera de Daniel baja $165. Orden de Víctor.');
+          db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+            .run(MARCA_FIX_ELIZABETH, 'aplicado 2026-12-10: pago 4173 eliminado, saldo 3465→3630');
+        });
+        console.log('[fix-elizabeth] Corrección aplicada: pago #4173 (07/12) de Elizabeth Galmich Llano eliminado (saldo $3,465 → $3,630).');
+      } else {
+        console.warn('[fix-elizabeth] El estado actual NO coincide con el esperado; no se tocó nada.');
+      }
+    } catch (e) {
+      console.error('[fix-elizabeth] Error al verificar la corrección; no se aplicó:', e && e.message);
+    }
+  }
+}
