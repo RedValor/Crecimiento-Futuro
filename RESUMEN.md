@@ -2289,3 +2289,62 @@ de caja), la corrección va como bloque único protegido al final de
   correr dos veces no duplica, y la guarda aborta sin tocar nada si
   falta un pago o si un cliente ya trae pago el 15/12. La app
   completa arranca con el bloque (login 200). SW a **v31**.
+
+## Cobranza de Jorge 16/12 → 15/12: la v1 no aplicó y la v2 la corrige (2026-12-16)
+
+La corrección de la sección anterior (`fix_cobranza_jorge_20261216`,
+commit `639dee9`, SW v31) **NO se aplicó en producción**: la
+verificación en vivo de las 11:00 mostró el Corte del 16/12 intacto
+(33 pagos, $8,250) y el del 15/12 en $0. Diagnóstico con evidencia:
+
+- **La única guarda que falló fue la de la caja del 15/12.** La v1
+  pedía una fila en `cajas` de la cartera 6 con `day_key`
+  2026-12-15, cerrada. Esa caja **nunca existió**: las filas de
+  `cajas` solo nacen del botón «Abrir caja» de la maestra (único
+  `INSERT INTO cajas`, en `src/app.js`) y la del 15/12 de Jorge jamás
+  se abrió — justo por eso su cobranza del 15 se capturó el 16 en la
+  caja del 16. En vivo, el Corte del 15/12 encabeza «Apertura: sin
+  registro · Cierre: sin cierre», que según `aperturaDelDia()` /
+  `cierreDelDia()` (`src/stats.js`) solo ocurre sin fila en `cajas`
+  ni en `day_closes` para ese día. Las pruebas locales de la v1
+  pasaron porque la base sintética SÍ incluía la caja cerrada del 15:
+  la suposición no se cumplía en producción. Reproduciendo el estado
+  real en local, el propio veredicto de la v1 imprime todas sus
+  guardas en verdadero **excepto `caja15Ok: false`**.
+- **La caja no hace falta para el dinero**: todas las cifras del
+  Corte se calculan en `src/stats.js` filtrando pagos, «No dio
+  pago», desembolsos, condonaciones y movimientos por `day_key`; la
+  tabla `cajas` solo define el día de trabajo (su única caja abierta)
+  y aporta apertura/cierre al encabezado. Adscribir por `day_key`
+  basta y no se inventa ninguna apertura.
+
+**La v2** (`fix_cobranza_jorge_20261216_v2`, al final de
+`src/db.js`, tras la v1) mueve exactamente lo mismo con **las
+guardas de dinero idénticas** (lista de 33 pagos por cliente y monto
+= $825,000 centavos, nadie con pago ya el 15/12, los 5 «No dio pago»,
+el adelanto de Karla, los 2 movimientos manuales exactos y el
+contexto de desembolsos/condonaciones) y sustituye solo la guarda de
+la caja del 15 por la del día destino: **el 15/12 no puede ser un día
+vivo** (ninguna caja abierta con ese `day_key`) y la caja abierta de
+la cartera debe ser la del 16/12. Novedad: **el veredicto queda
+siempre en la bitácora de la cartera 6** — «Aplicó la corrección de
+fecha de la cobranza» o «No aplicó la corrección de fecha de la
+cobranza» con el motivo — asentado en la misma transacción que la
+marca de idempotencia, una sola vez, sin depender de los logs del
+servidor. Si la cobranza ya estaba en el 15/12 (la aplicó la v1 en un
+arranque previo), lo asienta como aplicado sin mover nada; al
+aplicar, la v2 también deja puesta la marca de la v1 para que esta
+no vuelva a evaluarse.
+
+**Probado en local** con bases sintéticas por escenario: (A) sin
+caja del 15 — el caso real — aplica y deja el 15 con 33 pagos
+($825,000), 5 «No dio pago», 1 adelanto y el «corte», y el 16 solo
+con el «ds del dia»; segundo arranque sin cambios ni veredicto
+duplicado. (B) con caja del 15 cerrada: aplica la v1 y la v2 asienta
+«ya estaba». (C) un monto alterado (suma $8,090): aborta sin tocar
+nada, con el motivo en bitácora. (D) un cliente con pago ya el 15:
+aborta por choque. (E) caja del 15 abierta: aborta por día destino
+vivo. La app completa arranca con el bloque (login 200). SW a
+**v32**. La confirmación final en vivo (Corte del 15 con la cobranza
+y el veredicto en la bitácora de la cartera 6, día 16/12) la hace
+Víctor/Muse desde el navegador tras el despliegue.

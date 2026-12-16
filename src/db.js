@@ -991,3 +991,208 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Corrección única v2 (2026-12-16): la cobranza de Jorge Borvonio del
+// 16/12 al 15/12, segundo intento. La v1 (bloque anterior) NO se
+// aplicó en producción y esta v2 corrige la causa, sin aflojar ni una
+// sola guarda de dinero.
+//
+// DIAGNÓSTICO (evidencia): la v1 abortó por su guarda de la caja del
+// día destino — pedía que existiera una fila en `cajas` de la cartera
+// 6 con day_key 2026-12-15 y que estuviera cerrada — pero esa caja
+// NUNCA existió: las filas de `cajas` solo nacen cuando la cuenta
+// maestra abre la caja con su botón (único INSERT INTO cajas, en
+// src/app.js) y la del 15/12 de Jorge jamás se abrió (justo por eso
+// la cobranza del 15 se capturó el 16 en la caja del 16). En vivo el
+// Corte del 15/12 muestra «Apertura: sin registro · Cierre: sin
+// cierre», que según aperturaDelDia()/cierreDelDia() (src/stats.js)
+// solo ocurre cuando NO hay fila en cajas NI en day_closes para ese
+// día. Las demás guardas de la v1 sí coincidían con el estado en vivo
+// reverificado (Corte del 16 con los 33 pagos y $8,250; Corte del 15
+// en $0). El veredicto de la v1 quedó solo en la consola del servidor.
+//
+// POR QUÉ LA V2 NO NECESITA LA CAJA DEL 15: la fila de `cajas` no
+// interviene en ninguna cifra — recaudado, desembolsado, movimientos
+// y saldos del Corte se calculan en src/stats.js filtrando pagos,
+// no_payments, desembolsos, condonaciones y movimientos por day_key
+// —; la tabla `cajas` solo (a) define el día de trabajo con su ÚNICA
+// caja abierta (a ella y solo a ella se captura) y (b) aporta la
+// hora/usuario de apertura y cierre al encabezado. Adscribir los
+// registros al 15/12 por su day_key basta para que el Corte del 15
+// los muestre cuadrados (+$8,250 de pagos, −$8,250 del «corte», saldo
+// sin cambio neto) sin inventar ninguna apertura (el propio stats.js
+// advierte: a los días sin caja su apertura se muestra «sin
+// registro», nunca se inventa una hora). En lugar de la guarda
+// imposible, la v2 protege lo que sí importa del día destino: que el
+// 15/12 NO sea un día vivo (ninguna caja abierta con ese day_key) y
+// que la caja abierta de la cartera sea la del 16/12, de donde sale
+// la cobranza.
+//
+// LAS GUARDAS DE DINERO SON LAS DE LA V1, idénticas: la lista exacta
+// de 33 pagos por cliente y monto (total $825,000 centavos), que
+// ningún cliente tenga ya pago el 15/12, los 5 «No dio pago» por
+// nombre (y sin su marca ya en el 15), el adelanto de Karla Mariana
+// Gonzalez Bautista (y sin el suyo en el 15), exactamente 2
+// movimientos manuales el 16 (el egreso «corte» de $825,000 y el
+// ingreso «ds del dia» de $900,000) y, como contexto, 2 desembolsos
+// por $900,000 y 2 condonaciones por $143,000 el 16/12.
+//
+// VEREDICTO VISIBLE (nuevo): aplique o aborte, la v2 deja UNA entrada
+// en la bitácora de la cartera 6 («Aplicó la corrección de fecha de
+// la cobranza» o «No aplicó la corrección de fecha de la cobranza»
+// con el motivo) y su marca en config, en la misma transacción, una
+// sola vez. Si la cobranza ya estaba en el 15/12 (la aplicó la v1 en
+// un arranque previo), lo asienta como aplicado sin mover nada.
+{
+  const MARCA_FIX_JORGE_V2 = 'fix_cobranza_jorge_20261216_v2';
+  const MARCA_FIX_JORGE_V1 = 'fix_cobranza_jorge_20261216';
+  const yaV2 = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_JORGE_V2);
+  if (!yaV2) {
+    const PIDV2 = 6, DIA_MAL_V2 = '2026-12-16', DIA_BIEN_V2 = '2026-12-15';
+    const normV2 = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/duartez/g, 'duare');
+    const PAGOS_V2 = [
+      ['Guadalupe Trejo Rivera', 33000], ['Ma. Magdalena Contreras Hernandez', 33000],
+      ['Jose Antonio Cordova Fernandez', 11000], ['Maria Mireya Bautista Govea', 16500],
+      ['Fernando David Albino Ortiz', 22000], ['Luis Daniel Pachec Mistega', 22000],
+      ['Karla Janette Guillen Hernnadez', 22000], ['Ivan Martinez Dominguez', 44000],
+      ['Dulce Alejandra Mundo de la Cruz', 22000], ['Jose Adrian Zeferino Martinez', 27500],
+      ['Luis Angel Castellanos Alfonso', 16500], ['Xochitl Patraca Valencia', 27500],
+      ['Alejandra Hernandez Hernandez', 16500], ['Elias Baeza Lopez', 16500],
+      ['Victor Alfonso Cruz Molina', 16500], ['Maria Aurelia Rodriguez Aguilar', 33000],
+      ['Benita Imelda Garcia Lopez', 55000], ['Claudia Vazquez Leon', 11000],
+      ['Lucio Alberto Perez Trujillo', 22000], ['Jose Francisco Javier Mc Gregor', 49500],
+      ['Carlos Ricardo Sanchez Ledesma', 16500], ['Dulce Maria de la Cruz Regueira', 38500],
+      ['Ana Otilia Anastacio Morales', 22000], ['Rosaura Tapia Martinez', 16500],
+      ['Pedro Perez Vasquez', 38500], ['Guadalupe Hernandez Antonio', 22000],
+      ['Guadalupe Candido de Jesus', 16500], ['Victor Mateo Pucheta', 16500],
+      ['Martin Zamudio Chagala', 16500], ['Jorge Luria Villaseca', 33000],
+      ['Tomasa Hernandez Hernnadez', 22000], ['Maria Candelaria Duare Nolasco', 33000],
+      ['Isidro Rodriguez Aguilar', 16500]
+    ];
+    const NOPAGO_V2 = ['Rosa Erika Perez Pareds', 'Luis Angel San Juan Saldivar',
+      'Jose Luis Barragan Hernandez', 'Karla Yulissa Martinez Torres', 'Manuela Guillen Cruz'];
+    const ADELANTO_V2 = 'Karla Mariana Gonzalez Bautista';
+    const victorV2 = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const pagosEnV2 = (dia) => db.prepare(`SELECT p.*, c.name AS cliente FROM payments p JOIN clients c ON c.id = p.client_id
+                                           WHERE p.portfolio_id = ? AND p.day_key = ? ORDER BY p.id ASC`).all(PIDV2, dia);
+    const nopagosEnV2 = (dia) => db.prepare(`SELECT np.*, c.name AS cliente FROM no_payments np JOIN clients c ON c.id = np.client_id
+                                             WHERE np.portfolio_id = ? AND np.day_key = ? AND np.reason = 'sin_pago' ORDER BY np.id ASC`).all(PIDV2, dia);
+    const adelantosEnV2 = (dia) => db.prepare(`SELECT a.*, c.name AS cliente FROM adelantos a JOIN clients c ON c.id = a.client_id
+                                               WHERE a.portfolio_id = ? AND a.day_key = ? ORDER BY a.id ASC`).all(PIDV2, dia);
+    const corteEnV2 = (dia) => db.prepare('SELECT * FROM movimientos WHERE portfolio_id = ? AND day_key = ? AND tipo = ? AND monto_cents = ? ORDER BY id ASC')
+      .all(PIDV2, dia, 'egreso', 825000).find(m => normV2(m.descripcion) === 'corte') || null;
+    const listaPagosOkV2 = (pagos) => {
+      if (pagos.length !== PAGOS_V2.length) return false;
+      if (pagos.reduce((t, p) => t + p.amount_cents, 0) !== 825000) return false;
+      const bolsa = PAGOS_V2.map(([n, m]) => ({ clave: normV2(n) + '|' + m, usado: false }));
+      for (const p of pagos) {
+        const e = bolsa.find(x => !x.usado && x.clave === normV2(p.cliente) + '|' + p.amount_cents);
+        if (!e) return false;
+        e.usado = true;
+      }
+      return true;
+    };
+    const listaNopagoOkV2 = (rows) => rows.length === NOPAGO_V2.length
+      && NOPAGO_V2.every(n => rows.some(r => normV2(r.cliente) === normV2(n)));
+    const veredictoV2 = (accion, detalle, marcaValor) => {
+      db.tx(() => {
+        db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(victorV2 ? victorV2.id : null, 'victor', PIDV2, null, accion, detalle);
+        db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+          .run(MARCA_FIX_JORGE_V2, marcaValor);
+      });
+    };
+    try {
+      // ¿Ya estaba aplicada? (la v1 sí la aplicó en un arranque previo,
+      // o el estado destino ya está completo y el origen vacío).
+      const adelBienV2 = adelantosEnV2(DIA_BIEN_V2);
+      const yaAplicadaV2 = !!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_JORGE_V1)
+        || (listaPagosOkV2(pagosEnV2(DIA_BIEN_V2)) && pagosEnV2(DIA_MAL_V2).length === 0
+            && listaNopagoOkV2(nopagosEnV2(DIA_BIEN_V2)) && nopagosEnV2(DIA_MAL_V2).length === 0
+            && adelBienV2.length === 1 && normV2(adelBienV2[0].cliente) === normV2(ADELANTO_V2) && adelantosEnV2(DIA_MAL_V2).length === 0
+            && !!corteEnV2(DIA_BIEN_V2) && !corteEnV2(DIA_MAL_V2));
+      if (yaAplicadaV2) {
+        veredictoV2('Aplicó la corrección de fecha de la cobranza',
+          'La cobranza de la cartera de Jorge Borvonio ya estaba en el 15/12/2026 (la primera versión de esta corrección sí la había aplicado en un arranque anterior); la segunda versión solo lo verificó y no movió nada: los 33 pagos por $8,250.00, los 5 «No dio pago», el adelanto de Karla Mariana Gonzalez Bautista y el egreso «corte» de $8,250.00 están en el 15/12 y el 16/12 quedó sin esa cobranza.',
+          'verificado 2026-12-16: la cobranza ya estaba en el 15/12; no se movió nada');
+        console.log('[fix-cobranza-jorge-v2] La cobranza ya estaba en el 15/12/2026; no se movió nada.');
+      } else {
+        const motivosV2 = [];
+        const pagosV2 = pagosEnV2(DIA_MAL_V2);
+        const pagosOkV2 = listaPagosOkV2(pagosV2);
+        if (!pagosOkV2) {
+          motivosV2.push(`los pagos del 16/12 no coinciden con los 33 verificados (hay ${pagosV2.length} y suman $${(pagosV2.reduce((t, p) => t + p.amount_cents, 0) / 100).toFixed(2)})`);
+        } else {
+          let choqueV2 = false;
+          for (const cid of [...new Set(pagosV2.map(p => p.client_id))]) {
+            if (db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND day_key = ?').get(cid, DIA_BIEN_V2).n > 0) { choqueV2 = true; break; }
+          }
+          if (choqueV2) motivosV2.push('alguno de esos clientes ya tiene un pago registrado el 15/12 (se duplicaría el cobro)');
+        }
+        const nopagosV2 = nopagosEnV2(DIA_MAL_V2);
+        let nopagoOkV2 = listaNopagoOkV2(nopagosV2);
+        if (nopagoOkV2) {
+          for (const r of nopagosV2) {
+            if (db.prepare('SELECT COUNT(*) AS n FROM no_payments WHERE client_id = ? AND day_key = ?').get(r.client_id, DIA_BIEN_V2).n > 0) { nopagoOkV2 = false; break; }
+          }
+        }
+        if (!nopagoOkV2) motivosV2.push('los «No dio pago» del 16/12 no son los 5 verificados (o alguno ya trae su marca el 15/12)');
+        const adelantosV2 = adelantosEnV2(DIA_MAL_V2);
+        let adelantoOkV2 = adelantosV2.length === 1 && normV2(adelantosV2[0].cliente) === normV2(ADELANTO_V2);
+        if (adelantoOkV2 && db.prepare('SELECT COUNT(*) AS n FROM adelantos WHERE client_id = ? AND day_key = ?').get(adelantosV2[0].client_id, DIA_BIEN_V2).n > 0) adelantoOkV2 = false;
+        if (!adelantoOkV2) motivosV2.push('el adelanto del 16/12 no es el de Karla Mariana Gonzalez Bautista (o ya trae su marca el 15/12)');
+        const movsV2 = db.prepare('SELECT * FROM movimientos WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PIDV2, DIA_MAL_V2);
+        const corteV2 = movsV2.find(m => m.tipo === 'egreso' && m.monto_cents === 825000 && normV2(m.descripcion) === 'corte') || null;
+        const dsV2 = movsV2.find(m => m.tipo === 'ingreso' && m.monto_cents === 900000 && normV2(m.descripcion) === 'ds del dia') || null;
+        if (!(movsV2.length === 2 && !!corteV2 && !!dsV2)) motivosV2.push('los movimientos manuales del 16/12 no son exactamente el egreso «corte» de $8,250 y el ingreso «ds del dia» de $9,000');
+        const disbV2 = db.prepare('SELECT * FROM disbursements WHERE portfolio_id = ? AND day_key = ?').all(PIDV2, DIA_MAL_V2);
+        if (!(disbV2.length === 2 && disbV2.reduce((t, d) => t + d.monto_cents, 0) === 900000)) motivosV2.push('los desembolsos del 16/12 no son los 2 verificados por $9,000');
+        const condsV2 = db.prepare('SELECT * FROM condonaciones WHERE portfolio_id = ? AND day_key = ?').all(PIDV2, DIA_MAL_V2);
+        if (!(condsV2.length === 2 && condsV2.reduce((t, c) => t + c.amount_cents, 0) === 143000)) motivosV2.push('las condonaciones del 16/12 no son las 2 verificadas por $1,430');
+        // Guarda del día destino (la que sustituye a la caja del 15 de
+        // la v1): el 15/12 no puede ser un día vivo y la caja abierta
+        // de la cartera tiene que ser la del 16/12.
+        const cajaAbierta15V2 = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND day_key = ? AND closed_at IS NULL').all(PIDV2, DIA_BIEN_V2);
+        const abiertaV2 = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PIDV2) || null;
+        if (cajaAbierta15V2.length > 0) motivosV2.push('hay una caja ABIERTA con día 15/12 en la cartera: ese día está vivo y no se le mueve nada');
+        else if (abiertaV2 && abiertaV2.day_key !== DIA_MAL_V2) motivosV2.push(`la caja abierta de la cartera es del día ${abiertaV2.day_key} y no del 16/12`);
+
+        if (motivosV2.length === 0) {
+          db.tx(() => {
+            const updPagoV2 = db.prepare('UPDATE payments SET day_key = ? WHERE id = ?');
+            for (const p of pagosV2) updPagoV2.run(DIA_BIEN_V2, p.id);
+            const updNopagoV2 = db.prepare('UPDATE no_payments SET day_key = ? WHERE id = ?');
+            for (const r of nopagosV2) updNopagoV2.run(DIA_BIEN_V2, r.id);
+            db.prepare('UPDATE adelantos SET day_key = ? WHERE id = ?').run(DIA_BIEN_V2, adelantosV2[0].id);
+            db.prepare('UPDATE movimientos SET day_key = ? WHERE id = ?').run(DIA_BIEN_V2, corteV2.id);
+            db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+              .run(victorV2 ? victorV2.id : null, 'victor', PIDV2, null, 'Aplicó la corrección de fecha de la cobranza',
+                'Por instrucción de Víctor, la cobranza de la cartera de Jorge Borvonio capturada en la caja del 16/12/2026 se pasó al 15/12/2026, que es el día al que corresponde: 33 pagos por $8,250.00, los 5 «No dio pago» del día, el adelanto de Karla Mariana Gonzalez Bautista y el egreso manual «corte» de $8,250.00. La primera versión de esta corrección no se aplicó porque pedía una caja del 15/12 que nunca existió (esa caja nunca se abrió); como todas las cifras del día se calculan por fecha, los registros quedan adscritos al 15/12 y su Corte los muestra cuadrados (recaudado $8,250, egreso «corte» $8,250, saldo sin cambio neto), y el 16/12 queda sin pagos (recaudado $0; saldo $0: ingreso «ds del dia» $9,000 = desembolsos $9,000). Los saldos de los clientes no cambian; solo el día de los registros (se conservan horas, autores y GPS).');
+            db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+              .run(MARCA_FIX_JORGE_V1, 'aplicado por la v2 (fix_cobranza_jorge_20261216_v2) 2026-12-16: la v1 pedía una caja del 15/12 inexistente y nunca aplicó; la v2 movió la cobranza por day_key');
+            db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+              .run(MARCA_FIX_JORGE_V2, 'aplicado 2026-12-16: cobranza de Jorge (cartera 6) del 16/12 pasada al 15/12: 33 pagos $8,250 + 5 no pago + 1 adelanto + egreso corte $8,250');
+          });
+          console.log('[fix-cobranza-jorge-v2] Corrección aplicada: cobranza de Jorge Borvonio del 16/12/2026 pasada al 15/12/2026 (33 pagos $8,250, 5 «No dio pago», 1 adelanto y el egreso «corte» de $8,250).');
+        } else {
+          veredictoV2('No aplicó la corrección de fecha de la cobranza',
+            `Motivo: ${motivosV2.join('; ')}. No se tocó nada: la cobranza de Jorge Borvonio sigue completa en el 16/12/2026.`,
+            `no aplicado 2026-12-16: ${motivosV2.join('; ')}`);
+          console.warn('[fix-cobranza-jorge-v2] No se aplicó la corrección:', motivosV2.join('; '));
+        }
+      }
+    } catch (e) {
+      console.error('[fix-cobranza-jorge-v2] Error al verificar la corrección:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_JORGE_V2)) {
+          veredictoV2('No aplicó la corrección de fecha de la cobranza',
+            `Motivo: error interno al verificar la corrección (${e && e.message}). No se tocó nada: la cobranza de Jorge Borvonio sigue completa en el 16/12/2026.`,
+            `no aplicado 2026-12-16: error interno al verificar (${e && e.message})`);
+        }
+      } catch (e2) {
+        console.error('[fix-cobranza-jorge-v2] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
