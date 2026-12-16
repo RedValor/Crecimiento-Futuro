@@ -2092,3 +2092,150 @@ cuenta maestra no recibe lo que ella misma registró. Los eventos se
 marcan enviados solo si el aviso llegó a un celular o la cartera no
 tenía audiencia. El aviso de cierre de día sigue saliendo en el
 momento. Solo Crecimiento Futuro; Red Valor no se tocó.
+
+## Corrección: pago del 07/12 eliminado de Elizabeth Galmich Llano (2026-12-10)
+
+Orden directa de Víctor: en la cartera de **Daniel Ficachi**, a
+**Elizabeth Galmich Llano** (cliente 431, Diario de $3,000: total
+$4,125, 25 pagos de $165) se le dio el crédito el **07/12/2026** y
+sus pagos le tocaban **a partir del 08/12**, pero quedó registrado
+un pago el mismo día del desembolso (**#4173, 07/12, $165 en
+efectivo, registrado por Arturo**) que no debió existir. La
+corrección se aplicó con un bloque único y guardado al final de
+`src/db.js` (marca `fix_elizabeth_galmich_20261210` en config):
+corre una sola vez al arrancar y SOLO si el estado coincide exacto
+con el verificado en producción antes de desplegar (cliente 431,
+cartera 2, monto $3,000, cuota $165, saldo $3,465, 21 pagos
+restantes, desembolso 07/12/2026, exactamente 4 pagos
+#4173/#4334/#4594/#4852 de $165 en efectivo con su cadena de saldo
+de antes $4,125/$3,960/$3,795/$3,630 y cuotas de antes 25/24/23/22,
+el #4173 registrado por Arturo, desembolso $3,000/$4,125/$165 del
+07/12, sin condonaciones). En una sola transacción: se **elimina el
+pago #4173** y se recorre la cadena de saldo/cuotas de antes de los
+pagos posteriores (#4334 → $4,125/25, #4594 → $3,960/24, #4852 →
+$3,795/23; sus montos NO se tocan), con **saldo final exacto
+$3,630** (restan 22 pagos) y el primer pago válido en el del 08/12.
+El recaudado del 07/12 de Daniel baja $165 solo, porque las vistas
+lo calculan de los pagos y el Corte de ese día sigue cuadrando con
+los registros corregidos. No se pudo quitar por pantalla porque la
+caja del 07/12 ya cerró. Quedó rastro en bitácora («Quitó un pago»,
+por Víctor). Probado en local con base sintética que replica el
+estado de producción: aplica exacto, es idempotente y no toca nada
+si el estado difiere. Desplegado en un solo commit (`a2c9e34`) con
+SW v29, sin cerrar cajas ni sesiones; verificado en vivo en su
+estado de cuenta (saldo $3,630, pagado $495, restan 22, sin el pago
+del 07/12) y en la bitácora.
+
+## Festivos de fin de año: 25-dic-2026 y 01-ene-2027 sin cobro (decisión de Víctor, 2026-12-13)
+
+Víctor decidió (domingo 2026-12-13) que el **viernes 25 de diciembre de
+2026** y el **viernes 1 de enero de 2027 NO se cobra** en Crecimiento
+Futuro: esos dos días quedan excluidos del cálculo de mora y de las
+alertas, igual que el 16-sep y el 16-nov-2026. El 24 y el 31 de
+diciembre NO se excluyeron (Víctor eligió solo el 25 y el 1): esos
+jueves se cobra normal.
+
+Al ir a aplicarlo se verificó que **ambas fechas ya estaban cargadas**
+en el conjunto `FESTIVOS` de `src/util.js` (junto a `2026-09-16` y
+`2026-11-16`) y **ya estaban en producción** (el `util.js` del repo
+`main`, del que despliega Render, las trae; el servicio en vivo sirve
+SW v29). Por eso **no hizo falta ningún despliegue nuevo**: no se tocó
+ninguna caja, ninguna sesión ni ningún dato de clientes.
+
+El mecanismo es único y cubre todo: `FESTIVOS` → `esFestivo` →
+`tocaPagar` → `pagosProgramados` → `atrasoPagos`, y de ahí salen la
+mora de las vistas y de «Clientes en mora», los snapshots de
+`mora_semanal` y la alerta de +3 puntos (`src/stats.js`), y las
+alertas de atraso de 2 y 3 pagos a coordinadores (`src/push.js`). Aplica
+a los tres tipos (Diario, Semanal y 2x15): si el día de pago programado
+de un cliente cae en 25-dic o 1-ene, ese pago no corre como vencido; el
+crédito conserva su mismo número de pagos, solo se corre el calendario.
+
+**Pruebas en local (2026-12-13, 25 verificaciones, todas OK)** contra
+`src/util.js`: Diario con desembolso lun 21-dic-2026 y sin pagos: al
+corte del dom 27-dic lleva 3 pagos programados con la exclusión (22, 23
+y 24) contra 4 sin ella (el 25 contaría como vencido extra el lunes
+28); Semanal con día de pago viernes y desembolso vie 18-dic-2026: su
+primer pago se corre al vie 08-ene-2027 y al 07-ene lleva 0 programados
+contra 2 sin la exclusión; el 16-sep y el 16-nov-2026 siguen excluidos
+igual que antes; `esFestivo('2026-12-24')` y `esFestivo('2026-12-31')`
+dan falso. Verificado en vivo el mismo día: el servicio responde
+(302 a login) y sirve el SW v29.
+
+## Editar pago con UN SOLO menú (el de Registrar pago) y sin editar información del cliente en la hoja (2026-12-16)
+
+Pedido de Víctor: «necesito que el apartado de editar venta sea mucho
+más sencillo ya que abre uno donde editas el pago y de ahí te abre de
+nuevo el menú normal de agregar pago y esos dos se suman, solo que te
+aparezca el segundo menú. Y que se quite el apartado de editar la
+información de cliente en el apartado de venta.»
+
+- **Qué eran los dos menús:** (1) el formulario en línea de «Editar
+  pago» del grupo «Pago de hoy:» de la hoja (tres campos — monto
+  total, efectivo, transferencia — que debían sumar entre sí), y
+  (2) la pantalla normal de «Registrar pago». La suma que veía Víctor
+  sale del registro único del día: cualquier captura nueva en el menú
+  normal se FUSIONA al pago de hoy, así que corregir en el primer
+  menú y capturar después en el segundo dejaba el total sumado en vez
+  del monto corregido.
+- **El cambio — un solo menú:** el botón «✏️ Editar pago» abre ahora
+  una pantalla propia (`sheet-view-editarpago`) que es EL MISMO menú
+  de «Registrar pago» (resumen del crédito, tipo de pago, «Pago total
+  de la deuda», stepper de «Adelantar cuotas», valor, fecha,
+  descripción y nota de GPS), precargado con los datos del pago de
+  hoy. El formulario (clase `editarpago-form`, SIN la clase `pay-form`
+  a propósito) envía a la ruta de siempre `POST /pago/:id/editar`,
+  que REEMPLAZA: el saldo y las cuotas se recalculan exactos desde
+  `saldo_antes_cents`, el Corte y lo recaudado salen por diferencia y
+  queda en bitácora «Editó un pago». Ya no existe el formulario de
+  tres campos (`.editar-pago-form` / `.ep-grid` fuera del servidor,
+  del `app.js` y del CSS).
+- **La ruta acepta el tipo del menú:** como el menú normal trae solo
+  `metodo` (efectivo o transferencia), la ruta ahora deriva el
+  desglose de ahí (el monto completo va a ese tipo) y sigue aceptando
+  el desglose explícito anterior si llega; también corrige la
+  `descripcion` si el campo viene. Si el pago de hoy traía desglose
+  mixto (capturas fusionadas de ambos métodos), el tipo arranca en el
+  método del registro y al guardar el monto queda completo en el tipo
+  elegido, como en un pago nuevo. El registro conserva su hora, su
+  GPS y su autor, como siempre.
+- **Detalles del menú de edición:** su «saldo» para el stepper y el
+  «Pago total» es el saldo de ANTES del pago (el actual más este
+  pago), que es el tope que la ruta acepta; y un monto que no es
+  múltiplo exacto de la cuota (un pago parcial o fusionado) NO se
+  sobrescribe al abrir el menú — el stepper se pinta sin tocar el
+  valor y solo actúa si el asesor lo mueve o escribe a mano. El menú
+  trae la nota «Este valor reemplaza el pago de hoy…» junto al valor.
+  Su envío es solo en línea (como el «Editar pago» anterior): el
+  formulario jamás entra a la cola sin conexión de pagos nuevos, que
+  es la que sumaría.
+- **Fuera la información del cliente de la hoja:** el enlace «✏️
+  Editar» a la ficha completa (`/cliente/:id/editar`) salió de la
+  vista de opciones de la hoja del cliente en Ventas. La ficha sigue
+  existiendo y se llega desde Clientes/Directorio, como siempre; la
+  ruta no se tocó.
+- **Reglas intactas:** solo con la caja del día del pago abierta,
+  solo si es el último movimiento de dinero del cliente en el día,
+  monto > $0 y ≤ saldo actual + monto del pago, y solo quien lo
+  registró o la cuenta maestra (el coordinador, solo los suyos; el
+  guardia de POST del coordinador ya admitía la ruta). «Editar
+  venta», «Eliminar venta», «Quitar pago» y el registro normal de
+  pagos (con su fusión) no cambiaron.
+- **Probado en local** (base fresca sembrada + importadores, caja de
+  Daniel abierta): 27 verificaciones HTTP — editar con monto+método
+  deja UN SOLO registro con el monto nuevo (cuota $330 → $380: saldo
+  ajustado exacto a la diferencia, desglose completo en
+  transferencia, descripción corregida, bitácora «Editó un pago»),
+  editar a la baja también reemplaza exacto, el desglose explícito
+  anterior sigue entrando, el tope se rechaza, un pago nuevo después
+  de editar sigue fusionando en el mismo registro (flujo intacto) y
+  la hoja ya no trae ni el formulario viejo ni el enlace «✏️
+  Editar» — y 19 de interfaz con jsdom (página y `app.js` reales):
+  la hoja abre en opciones, «Editar pago» muestra SOLO el menú de
+  pago con el encabezado «Editar pago», el valor parcial fusionado
+  ($430) no se sobrescribe al abrir, el stepper sube/baja cuotas
+  como en el menú normal y el envío va únicamente a
+  `/pago/:id/editar` (ninguno a la ruta de pago nuevo). Regresión:
+  Resumen, Corte, Movimientos, estado de cuenta, Bitácora y Mora de
+  la semana responden 200 y el asesor no ve el «Editar pago» de un
+  pago ajeno. SW a **v30**.

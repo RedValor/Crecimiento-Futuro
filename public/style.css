@@ -835,10 +835,23 @@ details.card summary { cursor: pointer; }
 .mov-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .mov-seccion { margin: 18px 2px 4px; font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #5a6572); }
 .mov-seccion:first-child { margin-top: 2px; }
-.editar-pago-form { margin-top: 10px; }
-.editar-pago-form[hidden] { display: none; }
-.ep-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-.ep-grid label { font-size: .8rem; color: var(--muted, #5a6572); display: flex; flex-direction: column; gap: 4px; }
+/* «Editar pago» usa el MISMO menú que «Registrar pago» (Víctor,
+   2026-12-16): comparte su presentación, incluidos el botón verde y
+   el cristal de la hoja; lo capturado ahí reemplaza el pago del día. */
+.editarpago-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.editarpago-form input { flex: 1; min-width: 130px; width: auto; margin-top: 0; }
+.editarpago-form input[type="radio"], .editarpago-form input[type="checkbox"], .editarpago-form input[type="hidden"] { flex: none; min-width: 0; width: auto; }
+.editarpago-form > * { min-width: 0; max-width: 100%; }
+.editarpago-form .btn { padding: 10px 14px; font-size: .95rem; }
+.editarpago-form .btn.primary { padding: 10px 16px; background: var(--ok); border-color: var(--ok); color: #fff; }
+#client-sheet .editarpago-form .btn.primary {
+  background: linear-gradient(165deg, rgba(31, 128, 79, .94), rgba(20, 102, 58, .94));
+  border-color: rgba(255, 255, 255, .40);
+}
+.sheet-view-editarpago .sheet-pay { border: none; padding: 0; }
+@media (max-width: 520px) {
+  .editarpago-form input { min-width: 110px; }
+}
 .editar-mov-form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 200px; }
 .editar-mov-form[hidden] { display: none; }
 .editar-mov-form label { font-size: .8rem; color: var(--muted, #5a6572); display: flex; flex-direction: column; gap: 4px; text-align: left; }
