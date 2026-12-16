@@ -2348,3 +2348,48 @@ vivo. La app completa arranca con el bloque (login 200). SW a
 **v32**. La confirmación final en vivo (Corte del 15 con la cobranza
 y el veredicto en la bitácora de la cartera 6, día 16/12) la hace
 Víctor/Muse desde el navegador tras el despliegue.
+
+## Dos pagos del 15/12 de Daniel corregidos al alza (2026-12-16)
+
+Víctor ordenó modificar el pago de AYER (2026-12-15) de dos clientas
+de la cartera de **Daniel Ficachi** (cartera 2), capturados por menos
+de lo que pagaron en realidad; por pantalla ya no se podía porque
+«Editar pago» solo trabaja sobre el día de la caja abierta:
+
+- **Reyna Ventura Martinez (cliente 100)**: pago #5669 del 15/12,
+  $440 en efectivo (registrado por daniel a las 17:19) → **$880**;
+  saldo $4,440 → **$4,000**.
+- **Olga Lidia Escandón Miguel (cliente 88)**: pago #5642 del 15/12,
+  $220 en efectivo (registrado por daniel a las 16:22) → **$260**;
+  saldo $920 → **$880**.
+
+Bloque único protegido `fix_pagos_daniel_20261216` al final de
+`src/db.js`, con el patrón de siempre y el veredicto **siempre en la
+bitácora de la cartera 2** (como la v2 del fix de Jorge): reproduce
+exacto la mecánica de `POST /pago/:id/editar` — cambia el monto del
+registro único del día y recalcula el saldo desde el
+`saldo_antes_cents` del pago (Reyna $4,880 − $880 = $4,000; Olga
+$1,140 − $260 = $880), con sus cuotas recalculadas de la misma
+fórmula — conservando hora, autor (daniel), método (efectivo),
+descripción y GPS. Guardas exactas contra el estado verificado en
+vivo: cliente, cartera, folio, monto, desglose en efectivo, autor,
+saldo de antes y saldo actual de cada una, y que ninguna tenga pago
+hoy 16/12, ni un pago posterior, ni una condonación encima del pago
+del 15; si algo difiere, aborta sin tocar dinero y asienta el motivo.
+Al aplicar deja por cada clienta su entrada «Editó un pago» (monto
+anterior → nuevo, atribuida a la corrección por instrucción de
+Víctor) y el veredicto general «Aplicó la corrección de pagos de
+Daniel». El recaudado del Corte del 15/12 de Daniel sube **$480**
+entre los dos pagos.
+
+**Probado en local** con bases sintéticas que reproducen el estado
+verificado: (a) camino feliz — pagos en $880/$260, saldos $4,000 y
+$880, recaudado del 15/12 de $660 a $1,140 (+$480), bitácora y marca
+asentadas; (b) monto de Olga alterado ($230): aborta sin tocar nada
+(ni siquiera el pago de Reyna, que sí coincidía) y el motivo queda
+en bitácora; (c) segundo arranque sin cambios ni entradas
+duplicadas (idempotente). La app completa arranca con el bloque
+(login 200). SW a **v33**. La confirmación final en vivo (Corte del
+15/12 de Daniel con el recaudado +$480, saldos de ambas clientas y
+el veredicto en la bitácora de la cartera 2) la hace Víctor/Muse
+desde el navegador tras el despliegue.

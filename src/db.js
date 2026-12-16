@@ -1196,3 +1196,154 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Corrección única de datos (Víctor, 2026-12-16): dos pagos de AYER
+// (2026-12-15) de la cartera de Daniel Ficachi (cartera 2) quedaron
+// capturados por menos de lo que cada clienta pagó en realidad, y la
+// app ya no deja editarlos porque «Editar pago» solo trabaja sobre
+// el día de la caja abierta:
+//   · Reyna Ventura Martinez (cliente 100): su pago del 15/12 (#5669,
+//     $440 en efectivo, registrado por daniel a las 17:19) debe ser
+//     de $880. Saldo verificado en vivo: $4,440 → debe quedar $4,000.
+//   · Olga Lidia Escandon Miguel (cliente 88): su pago del 15/12
+//     (#5642, $220 en efectivo, registrado por daniel a las 16:22)
+//     debe ser de $260. Saldo verificado: $920 → debe quedar $880.
+// La corrección reproduce EXACTO lo que hace POST /pago/:id/editar:
+// cambia el monto del registro único del día (en CF los pagos de un
+// cliente en un día viven en UN solo registro) y recalcula el saldo
+// desde el saldo de ANTES del pago (saldo_antes_cents), conservando
+// hora, autor, método, descripción y GPS; el recaudado del Corte del
+// 15/12 de Daniel sube $480 entre los dos. Ninguna de las dos pagó
+// hoy 16/12. Corre UNA sola vez (marca en config) y SOLO si el
+// estado actual coincide EXACTO con el verificado en vivo (cliente,
+// cartera, folio, monto, efectivo, autor, saldo de antes y saldo
+// actual de cada una, y que ninguna tenga un pago posterior ni una
+// condonación encima); si algo difiere, no toca el dinero. Aplique
+// o aborte, el veredicto queda asentado en la bitácora de la
+// cartera 2, como en el fix de Jorge de hoy.
+{
+  const MARCA_FIX_PAGOS_DANIEL = 'fix_pagos_daniel_20261216';
+  const yaFixD = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_PAGOS_DANIEL);
+  if (!yaFixD) {
+    const PID_D = 2, DIA_D = '2026-12-15', HOY_D = '2026-12-16';
+    const normD = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const fmtD = (c) => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const CASOS_D = [
+      { clienteId: 100, nombre: 'Reyna Ventura Martinez', pagoId: 5669, antes: 44000, nuevo: 88000, saldoAntes: 488000, saldoActual: 444000, saldoNuevo: 400000 },
+      { clienteId: 88, nombre: 'Olga Lidia Escandon Miguel', pagoId: 5642, antes: 22000, nuevo: 26000, saldoAntes: 114000, saldoActual: 92000, saldoNuevo: 88000 }
+    ];
+    const victorD = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const danielD = db.prepare("SELECT id FROM users WHERE username = 'daniel'").get();
+    const veredictoD = (accion, detalle, marcaValor) => {
+      db.tx(() => {
+        db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(victorD ? victorD.id : null, 'victor', PID_D, null, accion, detalle);
+        db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+          .run(MARCA_FIX_PAGOS_DANIEL, marcaValor);
+      });
+    };
+    const leerCasoD = (caso) => {
+      const cli = db.prepare('SELECT * FROM clients WHERE id = ?').get(caso.clienteId);
+      const pagosDia = cli ? db.prepare('SELECT * FROM payments WHERE client_id = ? AND day_key = ? ORDER BY id ASC').all(caso.clienteId, DIA_D) : [];
+      const pago = pagosDia.length === 1 ? pagosDia[0] : null;
+      return { cli, pagosDia, pago };
+    };
+    try {
+      // ¿Ya estaba aplicada? (ambos pagos ya en su monto nuevo y los
+      // saldos ya en su valor final: no se mueve nada, solo se asienta).
+      const yaAplicadaD = CASOS_D.every((caso) => {
+        const { cli, pago } = leerCasoD(caso);
+        return !!cli && !!pago && pago.amount_cents === caso.nuevo && cli.saldo_cents === caso.saldoNuevo;
+      });
+      if (yaAplicadaD) {
+        veredictoD('Aplicó la corrección de pagos de Daniel',
+          'Los pagos del 15/12/2026 de Reyna Ventura Martinez ($880) y Olga Lidia Escandon Miguel ($260), de la cartera de Daniel Ficachi, ya estaban corregidos; esta corrección solo lo verificó y no movió nada. Saldos: Reyna $4,000.00 y Olga $880.00.',
+          'verificado 2026-12-16: los pagos ya estaban corregidos; no se movió nada');
+        console.log('[fix-pagos-daniel] Los pagos ya estaban corregidos; no se movió nada.');
+      } else {
+        const motivosD = [];
+        const listosD = [];
+        for (const caso of CASOS_D) {
+          const { cli, pagosDia, pago } = leerCasoD(caso);
+          const etiqueta = `${caso.nombre} (cliente ${caso.clienteId})`;
+          if (!cli || cli.portfolio_id !== PID_D || normD(cli.name) !== normD(caso.nombre)) {
+            motivosD.push(`no se encontró a ${etiqueta} en la cartera 2`);
+            continue;
+          }
+          if (cli.saldo_cents !== caso.saldoActual) motivosD.push(`el saldo de ${etiqueta} es ${fmtD(cli.saldo_cents)} y no los ${fmtD(caso.saldoActual)} verificados`);
+          if (pagosDia.length !== 1 || !pago) {
+            motivosD.push(`${etiqueta} tiene ${pagosDia.length} pagos el 15/12 y debía tener exactamente 1`);
+            continue;
+          }
+          if (pago.id !== caso.pagoId || pago.portfolio_id !== PID_D
+              || pago.amount_cents !== caso.antes
+              || pago.metodo !== 'efectivo'
+              || !(pago.efectivo_cents === caso.antes || (pago.efectivo_cents == null && pago.metodo === 'efectivo'))
+              || (pago.transferencia_cents || 0) !== 0
+              || pago.saldo_antes_cents !== caso.saldoAntes
+              || !danielD || pago.user_id !== danielD.id) {
+            motivosD.push(`el pago del 15/12 de ${etiqueta} no coincide con el verificado (folio #${caso.pagoId}, ${fmtD(caso.antes)} en efectivo, registrado por daniel, saldo de antes ${fmtD(caso.saldoAntes)})`);
+            continue;
+          }
+          // El recálculo desde el saldo de antes (la fórmula de
+          // «Editar pago») debe caer EXACTO en el saldo final verificado.
+          if (Math.max(0, pago.saldo_antes_cents - caso.nuevo) !== caso.saldoNuevo) {
+            motivosD.push(`el recálculo de ${etiqueta} no cae en el saldo final verificado de ${fmtD(caso.saldoNuevo)}`);
+            continue;
+          }
+          const pagosHoy = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND day_key = ?').get(caso.clienteId, HOY_D).n;
+          if (pagosHoy > 0) motivosD.push(`${etiqueta} ya tiene un pago hoy 16/12 y esta corrección partía de que no lo tenía`);
+          const posteriores = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND id > ?').get(caso.clienteId, pago.id).n;
+          if (posteriores > 0) motivosD.push(`${etiqueta} tiene un pago posterior al del 15/12; primero se corrige ese`);
+          const condPosterior = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ? AND day_key = ? AND created_at >= ?').get(caso.clienteId, DIA_D, pago.created_at).n;
+          if (condPosterior > 0) motivosD.push(`${etiqueta} tiene una condonación del 15/12 registrada después de su pago; primero se cancela esa`);
+          listosD.push({ caso, cli, pago });
+        }
+        if (motivosD.length === 0 && listosD.length === CASOS_D.length) {
+          db.tx(() => {
+            for (const { caso, cli, pago } of listosD) {
+              const nuevoSaldo = Math.max(0, pago.saldo_antes_cents - caso.nuevo);
+              const nuevasCuotas = nuevoSaldo === 0 ? 0 : Math.round((nuevoSaldo / cli.cuota_cents) * 100) / 100;
+              let terminoDay = cli.termino_day_key;
+              let terminoMotivo = cli.termino_motivo;
+              if (nuevoSaldo === 0) terminoDay = pago.day_key;
+              else if (terminoDay === pago.day_key && terminoMotivo !== 'condonacion') { terminoDay = null; terminoMotivo = null; }
+              db.prepare('UPDATE payments SET amount_cents = ?, efectivo_cents = ?, transferencia_cents = 0, metodo = ? WHERE id = ?')
+                .run(caso.nuevo, caso.nuevo, 'efectivo', pago.id);
+              db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ?, termino_day_key = ?, termino_motivo = ? WHERE id = ?')
+                .run(nuevoSaldo, nuevasCuotas, terminoDay, terminoMotivo, cli.id);
+              db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle, lat, lng) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                .run(victorD ? victorD.id : null, 'victor', PID_D, cli.id, 'Editó un pago',
+                  `${cli.name}: ${fmtD(caso.antes)} → ${fmtD(caso.nuevo)} (pago #${pago.id} del 15/12/2026, en efectivo; corrección por instrucción de Víctor porque la app solo permite editar pagos del día de la caja abierta; el saldo quedó en ${fmtD(nuevoSaldo)})`,
+                  pago.lat, pago.lng);
+            }
+            db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+              .run(victorD ? victorD.id : null, 'victor', PID_D, null, 'Aplicó la corrección de pagos de Daniel',
+                'Por instrucción de Víctor se corrigieron dos pagos del 15/12/2026 de la cartera de Daniel Ficachi que quedaron capturados por menos: Reyna Ventura Martinez, pago #5669 de $440.00 a $880.00 (saldo $4,440.00 → $4,000.00), y Olga Lidia Escandon Miguel, pago #5642 de $220.00 a $260.00 (saldo $920.00 → $880.00), ambos en efectivo y registrados por daniel. Se conservan hora, autor y GPS de cada pago; el recaudado del Corte del 15/12 de Daniel sube $480.00.');
+            db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+              .run(MARCA_FIX_PAGOS_DANIEL, 'aplicado 2026-12-16: pagos de Daniel (cartera 2) del 15/12 corregidos: Reyna #5669 $440→$880 (saldo $4,440→$4,000), Olga #5642 $220→$260 (saldo $920→$880)');
+          });
+          console.log('[fix-pagos-daniel] Corrección aplicada: Reyna #5669 $440 → $880 (saldo $4,000) y Olga #5642 $220 → $260 (saldo $880).');
+        } else {
+          if (motivosD.length === 0) motivosD.push('no se pudieron verificar los dos casos completos');
+          veredictoD('No aplicó la corrección de pagos de Daniel',
+            `Motivo: ${motivosD.join('; ')}. No se tocó nada: los pagos del 15/12/2026 de Reyna Ventura Martinez y Olga Lidia Escandon Miguel (cartera de Daniel Ficachi) siguen como estaban.`,
+            `no aplicado 2026-12-16: ${motivosD.join('; ')}`);
+          console.warn('[fix-pagos-daniel] No se aplicó la corrección:', motivosD.join('; '));
+        }
+      }
+    } catch (e) {
+      console.error('[fix-pagos-daniel] Error al verificar la corrección:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_PAGOS_DANIEL)) {
+          veredictoD('No aplicó la corrección de pagos de Daniel',
+            `Motivo: error interno al verificar la corrección (${e && e.message}). No se tocó nada: los pagos del 15/12/2026 de Reyna Ventura Martinez y Olga Lidia Escandon Miguel siguen como estaban.`,
+            `no aplicado 2026-12-16: error interno al verificar (${e && e.message})`);
+        }
+      } catch (e2) {
+        console.error('[fix-pagos-daniel] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
