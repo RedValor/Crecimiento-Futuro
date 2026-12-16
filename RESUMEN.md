@@ -2239,3 +2239,53 @@ información de cliente en el apartado de venta.»
   Resumen, Corte, Movimientos, estado de cuenta, Bitácora y Mora de
   la semana responden 200 y el asesor no ve el «Editar pago» de un
   pago ajeno. SW a **v30**.
+- **Publicación**: commit `72d3848fcd5449ced41658385e345cbf252694d4`
+  (51 archivos), SW a **v30**; verificado EN VIVO con la cuenta
+  maestra, solo lectura: el servicio sirve el SW v30 y el `app.js`
+  nuevo, las 8 carteras cargan (una con pagos editables hoy ya trae
+  la vista nueva en su hoja) y ninguna hoja trae ya el enlace «✏️
+  Editar» ni el formulario viejo. Despliegue solo de código: sin
+  tocar cajas, sesiones ni datos.
+
+## Cobranza de Jorge pasada del 16/12 al 15/12 (corrección única, 2026-12-16)
+
+La lista de cobro que Víctor mandó de la cartera de **Jorge Borvonio**
+era la cobranza del **martes 2026-12-15**, pero se capturó en la caja
+abierta del **miércoles 2026-12-16** (Jorge registró 10 pagos temprano
+y Víctor los otros 23 desde su cuenta, guiado por la lista). Víctor
+ordenó pasarla a ayer, **incluido el egreso manual «corte» de
+$8,250**, y dejar la caja de hoy sin pagos porque hoy también abonan
+los clientes. Como los pagos ya quedaron en una caja que además se
+cerró y reabrió el mismo día (el Corte es por día, no por instancia
+de caja), la corrección va como bloque único protegido al final de
+`src/db.js` (`fix_cobranza_jorge_20261216`), con el patrón de siempre:
+
+- **Qué mueve** (cartera 6, `day_key` 2026-12-16 → 2026-12-15, solo
+  cambia el día; montos, horas, autores, GPS y saldos de clientes
+  intactos): los **33 pagos** del día (total **$8,250.00**), los **5
+  «No dio pago»** (`sin_pago`), el **adelanto** de Karla Mariana
+  Gonzalez Bautista y el **egreso manual «corte» de $8,250.00**.
+- **Qué NO mueve**: los desembolsos de las renovaciones de Carlos
+  Andres ($5,000) y Feliciana ($4,000), el ingreso manual «ds del
+  dia» (+$9,000) y las condonaciones ($550 y $880), que sí son del
+  16/12. Resultado: caja del 16/12 con **recaudado $0 y saldo $0**
+  (ingresos $9,000 = egresos $9,000) y caja del 15/12 con el
+  recaudado sumando $8,250 y **su saldo sin cambio neto** (+$8,250
+  de pagos, −$8,250 del «corte»).
+- **Guarda exacta** (si algo difiere, aborta sin tocar nada): los 33
+  pagos por nombre y monto contra la lista verificada en vivo (con
+  emparejamiento insensible a acentos y la grafía «Duare» de Maria
+  Candelaria), los 5 «No dio pago» por nombre, el adelanto de Karla,
+  exactamente 2 movimientos manuales en el día (el «corte» y el «ds
+  del dia»), 2 desembolsos por $9,000 y 2 condonaciones por $1,430
+  como contexto, la caja del 15/12 existente y cerrada, y **ningún
+  cliente de esos pagos con un pago ya registrado el 15/12** (en CF
+  dos pagos del mismo día se fusionan en las vistas: se duplicaría
+  el cobro). Deja su rastro en bitácora («Corrigió la fecha de la
+  cobranza») y su marca de idempotencia en config.
+- **Probado en local** con bases sintéticas que reproducen el estado
+  verificado: el camino feliz mueve los 40 registros y deja ambos
+  días cuadrados (15: saldo sin cambio; 16: recaudado $0, saldo $0),
+  correr dos veces no duplica, y la guarda aborta sin tocar nada si
+  falta un pago o si un cliente ya trae pago el 15/12. La app
+  completa arranca con el bloque (login 200). SW a **v31**.

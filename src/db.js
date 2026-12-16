@@ -852,3 +852,142 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Corrección única de datos (Víctor, 2026-12-16): la cobranza de la
+// cartera de Jorge Borvonio (cartera 6) que se capturó en la caja del
+// miércoles 2026-12-16 era en realidad la cobranza del martes
+// 2026-12-15 (la lista de cobro de Jorge era de ayer y la caja abierta
+// era la de hoy). Se pasa TODO lo de esa cobranza del 16/12 al 15/12,
+// en una sola transacción y cambiando SOLO el day_key de los
+// registros (montos, horas, autores, GPS y los saldos de los clientes
+// NO cambian):
+//   · los 33 pagos del día (total $8,250.00: 10 registrados por
+//     jorgeborvonio por $2,530 y 23 por victor por $5,720),
+//   · los 5 «No dio pago» del día (reason 'sin_pago'),
+//   · el adelanto de Karla Mariana Gonzalez Bautista,
+//   · el egreso manual «corte» de $8,250.00 (la salida de ese dinero;
+//     Víctor ordenó moverlo también para que ambas cajas cuadren).
+// NO se mueven los desembolsos de las renovaciones de Carlos Andres
+// Perez Hernandez ($5,000) y Feliciana Martinez Vidal ($4,000), el
+// ingreso manual «ds del dia» (+$9,000) ni las condonaciones de ese
+// día ($550 y $880): son operaciones del 16/12. Resultado: la caja
+// del 16/12 queda sin pagos (recaudado $0; ingresos $9,000 = egresos
+// $9,000; saldo $0) y la del 15/12 suma el recaudado de $8,250 con su
+// saldo sin cambio neto (+$8,250 de pagos, −$8,250 del «corte»).
+// Corre UNA sola vez (marca en config) y SOLO si el estado actual
+// coincide EXACTO con el verificado en producción antes de desplegar
+// (los 33 pagos por nombre y monto, los 5 «No dio pago», el adelanto,
+// el egreso «corte» y, como contexto, los 2 desembolsos por $9,000,
+// el ingreso «ds del dia» y las 2 condonaciones por $1,430; la caja
+// del 15/12 existe y está cerrada; y NINGÚN cliente de esos pagos
+// tiene ya un pago el 15/12, porque en CF dos pagos del mismo día se
+// fusionan en las vistas y se duplicaría el cobro); si algo difiere,
+// no toca nada.
+{
+  const MARCA_FIX_COBRANZA_JORGE = 'fix_cobranza_jorge_20261216';
+  const yaFix = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_COBRANZA_JORGE);
+  if (!yaFix) {
+    try {
+      const PID_FIX = 6, DIA_MAL_FIX = '2026-12-16', DIA_BIEN_FIX = '2026-12-15';
+      const normFix = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/duartez/g, 'duare');
+      const PAGOS_FIX = [
+        ['Guadalupe Trejo Rivera', 33000], ['Ma. Magdalena Contreras Hernandez', 33000],
+        ['Jose Antonio Cordova Fernandez', 11000], ['Maria Mireya Bautista Govea', 16500],
+        ['Fernando David Albino Ortiz', 22000], ['Luis Daniel Pachec Mistega', 22000],
+        ['Karla Janette Guillen Hernnadez', 22000], ['Ivan Martinez Dominguez', 44000],
+        ['Dulce Alejandra Mundo de la Cruz', 22000], ['Jose Adrian Zeferino Martinez', 27500],
+        ['Luis Angel Castellanos Alfonso', 16500], ['Xochitl Patraca Valencia', 27500],
+        ['Alejandra Hernandez Hernandez', 16500], ['Elias Baeza Lopez', 16500],
+        ['Victor Alfonso Cruz Molina', 16500], ['Maria Aurelia Rodriguez Aguilar', 33000],
+        ['Benita Imelda Garcia Lopez', 55000], ['Claudia Vazquez Leon', 11000],
+        ['Lucio Alberto Perez Trujillo', 22000], ['Jose Francisco Javier Mc Gregor', 49500],
+        ['Carlos Ricardo Sanchez Ledesma', 16500], ['Dulce Maria de la Cruz Regueira', 38500],
+        ['Ana Otilia Anastacio Morales', 22000], ['Rosaura Tapia Martinez', 16500],
+        ['Pedro Perez Vasquez', 38500], ['Guadalupe Hernandez Antonio', 22000],
+        ['Guadalupe Candido de Jesus', 16500], ['Victor Mateo Pucheta', 16500],
+        ['Martin Zamudio Chagala', 16500], ['Jorge Luria Villaseca', 33000],
+        ['Tomasa Hernandez Hernnadez', 22000], ['Maria Candelaria Duare Nolasco', 33000],
+        ['Isidro Rodriguez Aguilar', 16500]
+      ];
+      const NOPAGO_FIX = ['Rosa Erika Perez Pareds', 'Luis Angel San Juan Saldivar',
+        'Jose Luis Barragan Hernandez', 'Karla Yulissa Martinez Torres', 'Manuela Guillen Cruz'];
+      const ADELANTO_FIX = 'Karla Mariana Gonzalez Bautista';
+
+      const pagosFix = db.prepare(`SELECT p.*, c.name AS cliente FROM payments p JOIN clients c ON c.id = p.client_id
+                                   WHERE p.portfolio_id = ? AND p.day_key = ? ORDER BY p.id ASC`).all(PID_FIX, DIA_MAL_FIX);
+      const sumaFix = pagosFix.reduce((t, p) => t + p.amount_cents, 0);
+      // Emparejamiento exacto nombre+monto contra la lista verificada.
+      const bolsaFix = PAGOS_FIX.map(([n, m]) => ({ clave: normFix(n) + '|' + m, usado: false }));
+      let pagosOkFix = pagosFix.length === PAGOS_FIX.length && sumaFix === 825000;
+      if (pagosOkFix) {
+        for (const p of pagosFix) {
+          const clave = normFix(p.cliente) + '|' + p.amount_cents;
+          const entrada = bolsaFix.find(e => !e.usado && e.clave === clave);
+          if (!entrada) { pagosOkFix = false; break; }
+          entrada.usado = true;
+        }
+      }
+      // Sin pagos de esos mismos clientes el día destino (no duplicar).
+      let sinChoqueFix = pagosOkFix;
+      if (sinChoqueFix) {
+        const idsClientesFix = [...new Set(pagosFix.map(p => p.client_id))];
+        for (const cid of idsClientesFix) {
+          const n = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND day_key = ?').get(cid, DIA_BIEN_FIX).n;
+          if (n > 0) { sinChoqueFix = false; break; }
+        }
+      }
+      const nopagosFix = db.prepare(`SELECT np.*, c.name AS cliente FROM no_payments np JOIN clients c ON c.id = np.client_id
+                                     WHERE np.portfolio_id = ? AND np.day_key = ? AND np.reason = 'sin_pago' ORDER BY np.id ASC`).all(PID_FIX, DIA_MAL_FIX);
+      const nopagoNombresFix = new Set(nopagosFix.map(r => normFix(r.cliente)));
+      let nopagoOkFix = nopagosFix.length === NOPAGO_FIX.length
+        && NOPAGO_FIX.every(n => nopagoNombresFix.has(normFix(n)));
+      if (nopagoOkFix) {
+        for (const r of nopagosFix) {
+          const n = db.prepare('SELECT COUNT(*) AS n FROM no_payments WHERE client_id = ? AND day_key = ?').get(r.client_id, DIA_BIEN_FIX).n;
+          if (n > 0) { nopagoOkFix = false; break; }
+        }
+      }
+      const adelantosFix = db.prepare(`SELECT a.*, c.name AS cliente FROM adelantos a JOIN clients c ON c.id = a.client_id
+                                       WHERE a.portfolio_id = ? AND a.day_key = ? ORDER BY a.id ASC`).all(PID_FIX, DIA_MAL_FIX);
+      let adelantoOkFix = adelantosFix.length === 1 && normFix(adelantosFix[0].cliente) === normFix(ADELANTO_FIX);
+      if (adelantoOkFix) {
+        const n = db.prepare('SELECT COUNT(*) AS n FROM adelantos WHERE client_id = ? AND day_key = ?').get(adelantosFix[0].client_id, DIA_BIEN_FIX).n;
+        if (n > 0) adelantoOkFix = false;
+      }
+      const movsFix = db.prepare('SELECT * FROM movimientos WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_FIX, DIA_MAL_FIX);
+      const corteFix = movsFix.find(m => m.tipo === 'egreso' && m.monto_cents === 825000 && normFix(m.descripcion) === 'corte') || null;
+      const dsFix = movsFix.find(m => m.tipo === 'ingreso' && m.monto_cents === 900000 && normFix(m.descripcion) === 'ds del dia') || null;
+      const movsOkFix = movsFix.length === 2 && !!corteFix && !!dsFix;
+      const disbFix = db.prepare('SELECT * FROM disbursements WHERE portfolio_id = ? AND day_key = ?').all(PID_FIX, DIA_MAL_FIX);
+      const disbOkFix = disbFix.length === 2 && disbFix.reduce((t, d) => t + d.monto_cents, 0) === 900000;
+      const condsFix = db.prepare('SELECT * FROM condonaciones WHERE portfolio_id = ? AND day_key = ?').all(PID_FIX, DIA_MAL_FIX);
+      const condsOkFix = condsFix.length === 2 && condsFix.reduce((t, c) => t + c.amount_cents, 0) === 143000;
+      const cajas15Fix = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND day_key = ?').all(PID_FIX, DIA_BIEN_FIX);
+      const caja15OkFix = cajas15Fix.length >= 1 && cajas15Fix.every(c => c.closed_at !== null);
+      const estadoFix = pagosOkFix && sinChoqueFix && nopagoOkFix && adelantoOkFix && movsOkFix && disbOkFix && condsOkFix && caja15OkFix;
+      if (estadoFix) {
+        const victorFix = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+        db.tx(() => {
+          const updPagoFix = db.prepare('UPDATE payments SET day_key = ? WHERE id = ?');
+          for (const p of pagosFix) updPagoFix.run(DIA_BIEN_FIX, p.id);
+          const updNopagoFix = db.prepare('UPDATE no_payments SET day_key = ? WHERE id = ?');
+          for (const r of nopagosFix) updNopagoFix.run(DIA_BIEN_FIX, r.id);
+          db.prepare('UPDATE adelantos SET day_key = ? WHERE id = ?').run(DIA_BIEN_FIX, adelantosFix[0].id);
+          db.prepare('UPDATE movimientos SET day_key = ? WHERE id = ?').run(DIA_BIEN_FIX, corteFix.id);
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(victorFix ? victorFix.id : null, 'victor', PID_FIX, null, 'Corrigió la fecha de la cobranza',
+              'Por instrucción de Víctor, la cobranza de la cartera de Jorge Borvonio capturada en la caja del 16/12/2026 se pasó al 15/12/2026, que es el día al que corresponde: 33 pagos por $8,250.00, los 5 «No dio pago» del día, el adelanto de Karla Mariana Gonzalez Bautista y el egreso manual «corte» de $8,250.00. La caja del 16/12 queda sin pagos (recaudado $0; saldo $0: ingreso «ds del dia» $9,000 = desembolsos $9,000) y la del 15/12 suma el recaudado de $8,250 sin cambio neto en su saldo. Los saldos de los clientes no cambian; solo el día de los registros (se conservan horas, autores y GPS).');
+          db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+            .run(MARCA_FIX_COBRANZA_JORGE, 'aplicado 2026-12-16: cobranza de Jorge (cartera 6) del 16/12 pasada al 15/12: 33 pagos $8,250 + 5 no pago + 1 adelanto + egreso corte $8,250');
+        });
+        console.log('[fix-cobranza-jorge] Corrección aplicada: cobranza de Jorge Borvonio del 16/12/2026 pasada al 15/12/2026 (33 pagos $8,250, 5 «No dio pago», 1 adelanto y el egreso «corte» de $8,250).');
+      } else {
+        console.warn('[fix-cobranza-jorge] El estado actual NO coincide con el esperado; no se tocó nada.',
+          JSON.stringify({ pagos: pagosFix.length, suma: sumaFix, pagosOk: pagosOkFix, sinChoque: sinChoqueFix, nopagoOk: nopagoOkFix, adelantoOk: adelantoOkFix, movsOk: movsOkFix, disbOk: disbOkFix, condsOk: condsOkFix, caja15Ok: caja15OkFix }));
+      }
+    } catch (e) {
+      console.error('[fix-cobranza-jorge] Error al verificar la corrección; no se aplicó:', e && e.message);
+    }
+  }
+}
