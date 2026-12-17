@@ -210,7 +210,6 @@ function layout(req, title, body, extra = '') {
         <a class="nav-pill" href="/carteras">🗂️ Carteras</a>
         ${auth.esSupervision(user) ? '<a class="nav-pill" href="/resumen-carteras">🧾 Resumen de carteras</a>' : ''}${user.role === 'admin' ? '<a class="nav-pill" href="/admin">⚙️ Administración</a>' : ''}${auth.esSupervision(user) ? '<a class="nav-pill" href="/bitacora">📋 Bitácora</a>' : ''}
         <a class="nav-pill" href="/cambiar-clave">🔑 Mi contraseña</a>
-        <form method="post" action="/logout" class="inline">${csrfField(req)}<button class="nav-pill salir" type="submit">🚪 Salir (${esc(user.display_name)})</button></form>
       </nav>
     </header>
     ${drawerHtml(req)}` : '';
@@ -3156,7 +3155,10 @@ app.get('/cartera/:id/movimientos', auth.requireLogin, (req, res) => {
   const filasMaestra = itemsMaestra.map(filaHtml).join('');
   const filasPagos = itemsPagos.map(filaHtml).join('');
   res.send(layout(req, 'Movimientos', `
-    <p><a href="/cartera/${portfolio.id}">← Volver a la cartera</a></p>
+    <div class="rc-topbar">
+      <p class="rc-volver"><a href="/cartera/${portfolio.id}">← Volver a la cartera</a></p>
+      ${selectorMovimientosHtml(req, portfolio)}
+    </div>
     <div class="card mov-head">
       <div class="mov-head-top">
         <span class="mov-wallet">💼</span>
@@ -4484,6 +4486,58 @@ function selectorResumenHtml(req, portfolio) {
     // junto con el HTML nuevo). Se enlaza ANTES que app.js y usa
     // stopImmediatePropagation para que el estado cambie una sola vez
     // por toque aunque otra versión también enlace el botón.
+    (function () {
+      var btn = document.getElementById('cartera-switch-btn');
+      var lista = document.getElementById('cartera-switch-lista');
+      var wrap = document.getElementById('cartera-switch');
+      if (!btn || !lista) return;
+      function poner(abrir) {
+        lista.hidden = !abrir;
+        btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        if (wrap) wrap.classList.toggle('abierto', abrir);
+      }
+      btn.addEventListener('click', function (e) {
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        poner(lista.hidden);
+      });
+      lista.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', function () { poner(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') poner(false); });
+    })();
+    </script>`;
+}
+
+// Selector de cartera DENTRO de Movimientos (Víctor, 2026-12-17): la
+// cuenta maestra cuadra cartera por cartera y no debe salirse del
+// apartado para cambiar; el selector salta directo a los Movimientos
+// de la cartera elegida (sin ?day=, así que diaVista cae en el día de
+// trabajo de ESA cartera: su caja abierta). Es el mismo patrón del
+// selector de Ventas y del Resumen (mismas clases y el mismo script en
+// línea, por la caché del service worker), solo que sus enlaces van a
+// /cartera/<id>/movimientos. Solo se pinta cuando el usuario ve más de
+// una cartera (maestra y coordinadores); el asesor, que solo tiene la
+// suya, no lo ve.
+function selectorMovimientosHtml(req, portfolio) {
+  const accesibles = auth.accessiblePortfolios(req.user);
+  if (accesibles.length < 2) return '';
+  const items = accesibles.map(p => p.id === portfolio.id
+    ? `<span class="cartera-switch-item actual"><span class="cs-check">✓</span>${esc(p.name)}</span>`
+    : `<a class="cartera-switch-item" href="/cartera/${p.id}/movimientos"><span class="cs-check"></span>${esc(p.name)}</a>`).join('');
+  return `
+    <div class="cartera-switch der" id="cartera-switch">
+      <button type="button" class="cartera-switch-btn" id="cartera-switch-btn" aria-haspopup="true" aria-expanded="false" aria-label="Cambiar de cartera"><span class="cartera-switch-nombre">${esc(portfolio.name)}</span><span class="cartera-switch-flecha">▾</span></button>
+      <div class="cartera-switch-lista" id="cartera-switch-lista" hidden>
+        ${items}
+      </div>
+    </div>
+    <script>
+    // Igual que en Ventas y en el Resumen: el enlace vive en la propia
+    // página y no en app.js (las páginas se sirven red-primero, siempre
+    // frescas, pero app.js viaja en la caché del service worker y puede
+    // llegar viejo junto con el HTML nuevo). Se enlaza ANTES que app.js
+    // y usa stopImmediatePropagation para que el estado cambie una sola
+    // vez por toque aunque otra versión también enlace el botón.
     (function () {
       var btn = document.getElementById('cartera-switch-btn');
       var lista = document.getElementById('cartera-switch-lista');

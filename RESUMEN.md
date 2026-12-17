@@ -2489,3 +2489,45 @@ cuenta maestra): una clienta Diario de cuota $330 que pagó su cuota
 completa muestra «✓ Pago: $330.00 · Cuota: $330.00» y otra que pagó
 $275 muestra «✓ Pago: $275.00 · Cuota: $330.00»; exactamente 2 sellos
 con el formato nuevo y 0 con el viejo en la página.
+
+## Sin «Salir» arriba y selector de cartera dentro de Movimientos (2026-12-17)
+
+Dos pedidos de Víctor de la misma tarde, en un solo despliegue:
+
+1. **Fuera el «Salir» de la parte de arriba.** Los asesores le daban
+   sin querer a la píldora «🚪 Salir (nombre)» de la barra superior
+   (`layout` en `src/app.js`) y se salían de su sesión. Se quitó ese
+   formulario completo de la `topnav` (y su regla CSS muerta
+   `.topnav .nav-pill.salir` en `public/style.css`). El ÚNICO
+   «Salir» que queda en toda la app es el del **menú lateral**, hasta
+   abajo (`drawerHtml`, formulario POST a `/logout` con su botón
+   `.drawer-linkbtn`), que no se tocó: sigue cerrando la sesión igual.
+2. **Selector de cartera DENTRO de Movimientos.** La cuenta maestra
+   cuadra cartera por cartera y para cambiar tenía que salirse del
+   apartado. La vista de Movimientos (`GET /cartera/:id/movimientos`)
+   ahora trae arriba la misma barra del detalle del Resumen
+   (`.rc-topbar`: «← Volver a la cartera» a la izquierda y el selector
+   a la derecha) con el nuevo helper `selectorMovimientosHtml`: el
+   mismo patrón de Ventas/Resumen (clases `cartera-switch` y el mismo
+   script en línea, por la caché del service worker), con enlaces a
+   `/cartera/<id>/movimientos` **sin `?day=`**, así que `diaVista`
+   cae en el día de trabajo de la cartera elegida (su caja abierta) y
+   el usuario se queda en Movimientos, con los movimientos y el
+   cuadre de esa cartera. Solo se pinta cuando el usuario ve más de
+   una cartera (maestra y coordinadores, vía
+   `auth.accessiblePortfolios`); el asesor no lo ve.
+
+**Probado en local** (base temporal sembrada, servidor de prueba,
+batería HTTP de 19 verificaciones, todas ✔): con la maestra y con
+una asesora, ninguna pantalla trae «Salir» en la barra superior y el
+del menú lateral sigue presente y cierra la sesión (tras usarlo, la
+app redirige a login); Movimientos de la cartera 1 trae el selector
+con enlaces a los Movimientos de las 8 carteras y la actual marcada;
+siguiendo el enlace se queda en Movimientos de la cartera elegida
+(Daniel) con su balance; abriendo la caja de Daniel y capturando un
+movimiento manual de $1,500, su Movimientos muestra el movimiento y
+el balance en **$1,500.00**, y ese movimiento NO aparece en los
+Movimientos de la cartera 1; la asesora entra a sus Movimientos sin
+selector. Revisión de paso: Ventas y el detalle del Resumen
+conservan intactos sus propios selectores y ninguna página (Corte,
+Bitácora, Administración) trae el «Salir» superior. SW a **v38**.
