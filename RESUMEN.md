@@ -2531,3 +2531,36 @@ Movimientos de la cartera 1; la asesora entra a sus Movimientos sin
 selector. Revisión de paso: Ventas y el detalle del Resumen
 conservan intactos sus propios selectores y ninguna página (Corte,
 Bitácora, Administración) trae el «Salir» superior. SW a **v38**.
+
+## La cuota NO va en Ventas: va en el Resumen y el Corte (y el texto del Resumen la gana) (2026-12-17)
+
+Corrección de Víctor el mismo día del SW v37: «nooo, en el apartado de
+ventas estaba bien. Es en el apartado del resumen y corte del día; el
+apartado de ventas déjalo como estaba».
+
+- **Ventas revertida:** el sello de la tarjeta de los que ya pagaron
+  vuelve a ser solo **«✓ Pago: $X»** (`clienteCardHtml` en
+  `src/app.js`); se retira el «· Cuota: $Y» agregado en la v37.
+  Ningún otro comportamiento de Ventas cambia.
+- **Dónde SÍ estaba ya la cuota (verificado con evidencia en local,
+  base sintética con caja abierta y dos pagos —uno parcial de $275
+  con cuota $330 y uno completo de $220—, contra el código de la
+  v38):** la página del **Corte** la trae en el detalle de cada pago
+  («Cuota $330.00 · Efectivo · 5:43 p.m.», vía `pagoDetalleHtml`); la
+  página del **Resumen** la trae igual (mismo renglón, vía
+  `secPagoRow`); el **PDF del Corte** la trae junto al nombre
+  («Nombre · Cuota $330.00» con el monto a la derecha, `cortePDF` en
+  `src/pdf.js`) y el **PDF del Resumen** también (`resumenPDF`). La
+  ÚNICA superficie sin la cuota era el **texto del Resumen para
+  WhatsApp** (`resumenTexto` en `src/app.js`): sus renglones de «YA
+  PAGARON» iban «- Nombre: $275.00», sin cuota.
+- **El texto del Resumen la gana:** cada pago del texto ahora va
+  «- Nombre: $275.00 (cuota $330.00)».
+- **Probado en local** (misma base y mismos pagos, ya con el cambio):
+  (a) Ventas muestra «✓ Pago: $275.00» sin cuota y la saldada con su
+  sello de siempre; (b) el Corte en página muestra «Cuota $…» en el
+  detalle de cada pago; (c) el Resumen en página igual; (d) los PDF
+  de Corte y Resumen se generan bien y traen la cuota junto a cada
+  pago; el texto del Resumen trae «(cuota $…)»; (e) ninguna cifra
+  cambió: total recaudado $495.00 y saldos $55.00 / $0.00, idénticos
+  a antes del cambio. SW a **v39**.

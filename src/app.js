@@ -636,12 +636,13 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   }).join('');
   const pagoHoyGrupoHtml = (quitarPagoHtml || editarPagoHtml) ? `<div class="sheet-group"><span class="sheet-group-title">Pago de hoy:</span> ${editarPagoHtml} ${quitarPagoHtml}</div>` : '';
   let statusBar = '';
-  // El sello de pago de la tarjeta muestra también la CUOTA del cliente
-  // junto a lo que pagó hoy («✓ Pago: $275 · Cuota: $330»), siempre,
-  // aunque sean iguales, para ver de un vistazo si dio completo o dio
-  // de menos (Víctor, 2026-12-17). Es solo presentación: el monto sale
-  // del mismo registro único del día y la cuota de c.cuota_cents.
-  if (pagosHoy.length) statusBar = `<div class="cc-status pagado">✓ Pago: ${fmtMoney(totalPagadoHoy)} · Cuota: ${fmtMoney(c.cuota_cents)}</div>`;
+  // El sello de pago de la tarjeta muestra SOLO lo que pagó hoy
+  // («✓ Pago: $275»), como estaba antes. La cuota junto al pago va en
+  // el Resumen y en el Corte del día, NO en Ventas (corrección de
+  // Víctor, 2026-12-17: «en el apartado de ventas estaba bien… el
+  // apartado de ventas déjalo como estaba»; se revierte el agregado
+  // del SW v37).
+  if (pagosHoy.length) statusBar = `<div class="cc-status pagado">✓ Pago: ${fmtMoney(totalPagadoHoy)}</div>`;
   else if (pagadoConAdelanto) statusBar = `<div class="cc-status adelanto">🟠 Pagado con adelanto</div>`;
   else if (marca && marca.reason === 'sin_pago') statusBar = '<div class="cc-status nopago">✕ No dio pago</div>';
   else if (marca && marca.reason === 'nuevo_desembolso') statusBar = `<div class="cc-status desembolso">Desembolsó de nuevo${desembolsoHoy ? ': ' + fmtMoney(desembolsoHoy.monto_cents) : ''}</div>`;
@@ -3898,7 +3899,10 @@ function resumenTexto(portfolio, day, s) {
   L.push(`Avance: ${s.pctCobrado.toFixed(1)}%`);
   L.push('');
   L.push(`YA PAGARON (${s.pagos.length}):`);
-  for (const p of s.pagos) L.push(`- ${p.client_name}: ${fmtMoney(p.amount_cents)}`);
+  // Cada pago lleva también la CUOTA del cliente, igual que en la
+  // página y el PDF del Resumen y del Corte (corrección de Víctor,
+  // 2026-12-17: el texto del Resumen era la única superficie sin ella).
+  for (const p of s.pagos) L.push(`- ${p.client_name}: ${fmtMoney(p.amount_cents)}${p.client_cuota != null ? ` (cuota ${fmtMoney(p.client_cuota)})` : ''}`);
   L.push('');
   L.push(`FALTAN POR PAGAR (${s.sinRegistrar.length}):`);
   for (const c of s.sinRegistrar) L.push(`- ${c.name}: cuota ${fmtMoney(c.cuota_cents)}`);
