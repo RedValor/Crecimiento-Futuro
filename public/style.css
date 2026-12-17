@@ -1142,3 +1142,10 @@ body.con-lista-viva { overscroll-behavior-y: none; }
 .qb-chip.faltan { background: #fdf3f4; color: var(--vino); border: 1px solid var(--vino-line); }
 .qb-chip.bono { background: #e6f4ec; color: #14663a; border: 1px solid #9fd3ae; }
 .qb-chip.abajo { background: #fdeeec; color: #a02c26; border: 1px solid #e5aca6; }
+
+/* Apartado «Terminados»: créditos cerrados de cada persona (2026-12-17) */
+.term-creditos { margin-top: 4px; }
+.term-cred { display: block; padding: 6px 0 2px; text-decoration: none; }
+.term-cred + .term-cred { border-top: 1px solid rgba(122,30,44,.10); }
+.term-cred-main { display: block; font-weight: 600; color: var(--vino, #7a1e2c); font-size: .92rem; }
+.term-cred-det { display: block; color: #6b7280; font-size: .82rem; margin-top: 1px; }

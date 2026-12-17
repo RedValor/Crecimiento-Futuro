@@ -185,6 +185,7 @@ function drawerHtml(req) {
       ${d ? `<span class="drawer-label drawer-sep">OPCIONES DE LA CARTERA</span>
       <a href="/cartera/${d.portfolio.id}">🛒 Ventas</a>
       <a href="/cartera/${d.portfolio.id}/directorio">👤 Clientes</a>
+      <a href="/cartera/${d.portfolio.id}/terminados">✅ Terminados${d.s && d.s.terminados && d.s.terminados.length ? ` (${d.s.terminados.length})` : ''}</a>
       <a href="/cartera/${d.portfolio.id}/resumen">📋 Resumen del día</a>
       ${user.role !== 'admin' ? `<a href="/cartera/${d.portfolio.id}/corte">✂️ Corte del día</a>` : ''}
       <a href="/cartera/${d.portfolio.id}/semana">🎯 Clientes por quincena</a>
@@ -3317,7 +3318,12 @@ function metodoDetallePago(p) {
 // o, desde 2026-12-07, el coordinador cubriendo la ruta), se muestra su
 // nombre: «Registrado por …».
 function pagoDetalleHtml(p) {
-  const partes = [metodoDetallePago(p)];
+  // Víctor (2026-12-17): en el Corte y en el Resumen del día cada pago
+  // muestra también la CUOTA del cliente, para comparar de un vistazo lo
+  // que abonó contra lo que le tocaba y detectar si dio de menos.
+  const partes = [];
+  if (p.client_cuota != null) partes.push(`Cuota ${fmtMoney(p.client_cuota)}`);
+  partes.push(metodoDetallePago(p));
   const hora = fmtHora(p.created_at);
   if (hora) partes.push(hora);
   if (p.autor_nombre && p.autor_rol && p.autor_rol !== 'asesor') partes.push(`Registrado por ${p.autor_nombre}`);
@@ -3622,6 +3628,64 @@ function waChatLink(phone) {
   const full = p.length === 10 ? '52' + p : p;
   return `https://wa.me/${full}`;
 }
+// ================= Terminados (créditos ya cerrados) =================
+// Apartado en las opciones de la cartera (Víctor, 2026-12-17): los
+// clientes que ya terminaron sus créditos, ordenados por nombre y con
+// buscador. Cada persona muestra sus créditos terminados con las fechas
+// (desembolso y término, y si fue liquidado o condonado); al tocar un
+// crédito se abre su estado de cuenta con todo el detalle.
+app.get('/cartera/:id/terminados', auth.requireLogin, (req, res) => {
+  const portfolio = getPortfolio(req, res, req.params.id);
+  if (!portfolio) return;
+  const day = stats.diaDeTrabajo(portfolio.id) || todayKey();
+  req.drawerData = { portfolio, s: stats.statsCartera(portfolio, day) };
+  const terminados = stats.clientesTerminados(portfolio.id);
+  // Monto otorgado de cada crédito: el guardado; si un crédito viejo no
+  // lo trae, se deriva del total real (pagado + condonado + saldo) entre
+  // el factor de su tipo de crédito, igual que en la hoja de venta.
+  const pagadoPor = {}, condPor = {};
+  if (terminados.length) {
+    const ph = terminados.map(() => '?').join(',');
+    const ids = terminados.map(c => c.id);
+    for (const r of db.prepare(`SELECT client_id, SUM(amount_cents) AS t FROM payments WHERE client_id IN (${ph}) GROUP BY client_id`).all(...ids)) pagadoPor[r.client_id] = r.t;
+    for (const r of db.prepare(`SELECT client_id, SUM(amount_cents) AS t FROM condonaciones WHERE client_id IN (${ph}) GROUP BY client_id`).all(...ids)) condPor[r.client_id] = r.t;
+  }
+  const montoDe = c => (c.monto_otorgado_cents > 0 ? c.monto_otorgado_cents : Math.round(((pagadoPor[c.id] || 0) + (condPor[c.id] || 0) + (c.saldo_cents || 0)) / factorDe(c)));
+  // Agrupar por persona: quien renovó varias veces tiene varios créditos
+  // terminados y se muestran juntos bajo su nombre.
+  const personas = new Map();
+  for (const c of terminados) {
+    const clave = c.persona_id ? `p${c.persona_id}` : `n${normalizarTexto(c.name)}`;
+    if (!personas.has(clave)) personas.set(clave, { name: c.name, creditos: [] });
+    personas.get(clave).creditos.push(c);
+  }
+  const lista = [...personas.values()].sort((a, b) => (normalizarTexto(a.name) < normalizarTexto(b.name) ? -1 : 1));
+  const filas = lista.map(p => {
+    const creditos = p.creditos.map(c => `<a class="term-cred" href="/cliente/${c.id}/estado">
+        <span class="term-cred-main">Crédito ${esc(tipoDe(c).label)} de ${fmtMoney(montoDe(c))} · Cuota ${fmtMoney(c.cuota_cents)}</span>
+        <span class="term-cred-det">Desembolsó el ${esc(fmtFechaCorta(c.fecha_desembolso))} · Terminó el ${esc(fmtFechaCorta(c.termino_day_key))} · ${c.termino_motivo === 'condonacion' ? '💙 Condonado' : '✓ Liquidado'}</span>
+      </a>`).join('');
+    return `<div class="cli-row" data-dir-row data-name="${esc(p.name)}" data-estado="terminado">
+      <div class="cli-ava" style="background:${colorAvatar(p.creditos[0])}">${esc(inicialesNombre(p.name))}</div>
+      <div class="cli-info">
+        <span class="cli-nombre">${esc(p.name)}</span>
+        <div class="term-creditos">${creditos}</div>
+      </div>
+      <div class="cli-side"><span class="cli-chip fin">${p.creditos.length} crédito${p.creditos.length === 1 ? '' : 's'} terminado${p.creditos.length === 1 ? '' : 's'}</span></div>
+    </div>`;
+  }).join('');
+  res.send(layout(req, 'Terminados', `
+    <p><a href="/cartera/${portfolio.id}">← Volver a Ventas</a></p>
+    <h1>✅ Terminados — ${esc(portfolio.name)}</h1>
+    <p class="muted">Clientes que ya terminaron sus créditos en esta cartera, por nombre. Toca un crédito para ver su estado de cuenta con el detalle y las fechas.</p>
+    <div class="cc-search">
+      <input type="search" id="buscar-directorio" placeholder="Buscar cliente..." autocomplete="off">
+    </div>
+    ${terminados.length ? `<div class="dir-lista" id="lista-directorio">${filas}</div>
+    <p class="muted" id="dir-sin-resultados" hidden>Ningún cliente coincide con la búsqueda.</p>` : '<div class="card"><p class="muted">Todavía ningún cliente ha terminado su crédito en esta cartera.</p></div>'}
+  `));
+});
+
 app.get('/cartera/:id/directorio', auth.requireLogin, (req, res) => {
   const portfolio = getPortfolio(req, res, req.params.id);
   if (!portfolio) return;

@@ -124,7 +124,7 @@ function cortePDF({ portfolioName, dayKey, stats }) {
 
   seccion(doc, `Pagos recibidos (${stats.pagos.length})`);
   if (!stats.pagos.length) nota(doc, 'Sin pagos registrados.');
-  for (const p of stats.pagos) fila(doc, p.client_name, fmtMoney(p.amount_cents));
+  for (const p of stats.pagos) fila(doc, p.client_cuota != null ? `${p.client_name} · Cuota ${fmtMoney(p.client_cuota)}` : p.client_name, fmtMoney(p.amount_cents));
   fila(doc, 'Total recaudado', fmtMoney(stats.recaudado));
 
   seccion(doc, `No dieron pago (${stats.marcas.length})`);
@@ -237,7 +237,7 @@ function resumenPDF({ portfolioName, dayKey, stats }) {
 
   seccion(doc, `Ya pagaron (${stats.pagos.length})`);
   if (!stats.pagos.length) nota(doc, 'Ninguno todavía.');
-  for (const p of stats.pagos) fila(doc, p.client_name, fmtMoney(p.amount_cents));
+  for (const p of stats.pagos) fila(doc, p.client_cuota != null ? `${p.client_name} · Cuota ${fmtMoney(p.client_cuota)}` : p.client_name, fmtMoney(p.amount_cents));
 
   seccion(doc, `Faltan por pagar (${stats.sinRegistrar.length})`);
   if (!stats.sinRegistrar.length) nota(doc, 'Ninguno.');
