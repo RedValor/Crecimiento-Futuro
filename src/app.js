@@ -1309,15 +1309,12 @@ function vistaCartera(portfolio) {
   };
 }
 
-// Sección «Ya terminaron» de la página de la cartera (sin los terminados
-// de hoy —condonados y saldados— que mientras el día está abierto van
-// en la lista principal).
-function terminadosHtmlDe(s, idsCondonadosHoy) {
-  const terminadosLista = s.terminados.filter(c => !idsCondonadosHoy.has(c.id));
-  return terminadosLista.length ? `
-    <h2>Ya terminaron</h2>
-    ${terminadosLista.map(c => `<div class="card client-card done"><div class="done-main"><strong>${esc(c.name)}</strong> <span class="muted">— ${c.termino_motivo === 'condonacion' ? 'crédito condonado el' : 'terminó el'} ${fmtFechaCorta(c.termino_day_key)}</span></div> <a class="btn small" href="/cliente/${c.id}/estado">Estado de cuenta</a></div>`).join('')}` : '';
-}
+// La lista de terminados ya NO va al final de Ventas (Víctor,
+// 2026-12-17: está de más ahí): los créditos cerrados se consultan en
+// el apartado «✅ Terminados» de las Opciones de la cartera
+// (/cartera/:id/terminados). Los terminados de hoy —condonados y
+// saldados— siguen en la lista principal de Ventas mientras el día
+// está abierto, con su sello en «Pagaron» (ver listaClientes).
 
 // Sello de versión de la vista de la cartera: cambia cuando cambia
 // cualquier dato que la página muestra (pagos, marcas, desembolsos,
@@ -1481,10 +1478,6 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
         <button class="btn primary big" type="button" id="crear-guardar-2">Guardar y seleccionar</button>
       </form>
     </div>`;
-  // Los condonados y los saldados de hoy no se repiten aquí: mientras el
-  // día está abierto van en la lista principal con su leyenda (ver
-  // listaClientes).
-  const terminadosHtml = terminadosHtmlDe(s, idsOcultarTerminados);
 
   res.send(layout(req, portfolio.name, `
     <p><a href="/carteras">← Carteras</a></p>
@@ -1559,7 +1552,6 @@ ${agregarClienteHtml}
     ${listaClientes.map(c => clienteCardHtml(req, c, s, soloLectura)).join('') || '<p class="muted">Sin clientes.</p>'}
     </div>
     <p class="muted" id="sin-resultados" hidden>Ningún cliente coincide con el filtro.</p>
-    <div id="terminados-wrap">${terminadosHtml}</div>
     <div class="sheet-overlay" id="sheet-overlay" hidden></div>
     <div class="sheet" id="client-sheet" hidden>
       <div class="sheet-head">
@@ -1606,7 +1598,6 @@ app.get('/cartera/:id/estado', auth.requireLogin, (req, res) => {
     cajaAbierta: !!v.caja,
     totalClientes: v.listaClientes.length,
     cardsHtml: v.listaClientes.map(c => clienteCardHtml(req, c, s, v.soloLectura)).join('') || '<p class="muted">Sin clientes.</p>',
-    terminadosHtml: terminadosHtmlDe(s, v.idsOcultarTerminados),
     // Mismos totales que la respuesta en vivo del registro de pago: la
     // tira de efectivo/transferencia, las bandas «DINERO DEL DÍA» del
     // menú lateral y la barra de avance se repintan con actualizarTotales.

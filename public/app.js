@@ -2037,8 +2037,6 @@
     function aplicarVivo(data) {
       var y = window.scrollY || document.documentElement.scrollTop || 0;
       listaViva.innerHTML = data.cardsHtml;
-      var term = document.getElementById('terminados-wrap');
-      if (term && typeof data.terminadosHtml === 'string') term.innerHTML = data.terminadosHtml;
       var tit = document.getElementById('clientes-titulo');
       if (tit) tit.textContent = 'Clientes (' + data.totalClientes + ')';
       // Reaplica el filtro activo y el texto del buscador, y recuenta

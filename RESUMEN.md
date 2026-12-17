@@ -2429,3 +2429,43 @@ mostrando).
   (antes 1), con su renglón de desembolso visible y sin el texto
   «Sin movimientos». El PDF del estado se sigue generando (200).
   SW a **v34**.
+
+## Fuera el bloque «Ya terminaron» del final de Ventas (2026-12-17)
+
+Pedido de Víctor: en Ventas, hasta abajo de todo, aparecía el apartado
+de los clientes que **ya terminaron** («Ya terminaron») y «ya está de
+más ahí», porque los créditos cerrados ya tienen su propio apartado
+**«✅ Terminados» en las Opciones de la cartera**
+(`/cartera/:id/terminados`, publicado hoy con el SW v35).
+
+- **Qué se quitó:** el bloque inferior completo de Ventas — el
+  `<div id="terminados-wrap">` al final de la página de la cartera y
+  la función `terminadosHtmlDe` que lo pintaba (`src/app.js`) — y su
+  gemelo en la actualización en vivo: el endpoint
+  `GET /cartera/:id/estado` ya no manda `terminadosHtml` y
+  `public/app.js` ya no lo repinta (el renglón del navegador quedó
+  retirado; su guarda toleraba la ausencia de todos modos).
+- **Lo que NO se tocó:** los terminados de HOY siguen en la lista
+  principal de Ventas mientras el día está abierto — el que liquidó
+  con su sello «✅ Venta saldada» en «Pagaron» y el condonado con su
+  «Venta condonada», cada uno con su «Quitar pago» / «Quitar
+  condonación» en la hoja (`vistaCartera` no cambió: la lista sigue
+  siendo activos + condonadosHoy + saldadosHoy) —; al cerrar el día
+  salen de Ventas y quedan solo en «✅ Terminados», como siempre. El
+  Corte del día y el Resumen del día conservan su sección
+  «Terminaron de pagar hoy» intacta. Ningún dato ni contador cambió.
+- **Probado en local** (mismo escenario HTTP contra el código anterior
+  y el nuevo, bases sintéticas sembradas: cartera de Jennifer con caja
+  abierta, una clienta que liquida hoy, una condonada hoy, una con
+  pago parcial y una que terminó ayer): antes Ventas traía el bloque
+  «Ya terminaron» con la terminada de ayer; después **ya no aparece**
+  (ni el título, ni el contenedor, y la terminada de ayer ya no se
+  menciona en Ventas) y el endpoint en vivo ya no trae
+  `terminadosHtml`. Las tarjetas de la saldada y la condonada salen
+  **idénticas** (mismo estado, sellos y botones) y los contadores de
+  los chips cuadran **exactos** antes y después (Pagaron 2,
+  Condonaciones 1, Nuevos 3, resto en 0); el «Quitar pago» de la
+  saldada funciona igual (vuelve a «sin registrar» con su saldo de
+  $1,375 restaurado y los chips se mueven igual que antes:
+  Pagaron 1, Sin registrar 1). El Corte del día sigue mostrando su
+  sección «Terminaron de pagar hoy» con ambas clientas. SW a **v36**.
