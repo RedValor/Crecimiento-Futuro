@@ -2393,3 +2393,39 @@ duplicadas (idempotente). La app completa arranca con el bloque
 15/12 de Daniel con el recaudado +$480, saldos de ambas clientas y
 el veredicto en la bitácora de la cartera 2) la hace Víctor/Muse
 desde el navegador tras el despliegue.
+
+## El desembolso ya no cuenta como movimiento en el estado de cuenta (2026-12-16)
+
+Instrucción de Víctor: en el «Historial» del estado de cuenta del
+cliente, el contador de movimientos sumaba también el desembolso
+(«marca 20 movimientos pero son 19 pagos»). Ahora **solo cuentan como
+movimientos los pagos, los «No dio pago» y los adelantos**; el
+desembolso se sigue mostrando en la línea de tiempo como la apertura
+del crédito, pero fuera del conteo, y la condonación tampoco cuenta
+(es una baja de deuda, no un movimiento de cobranza; también se sigue
+mostrando).
+
+- **Dónde estaba:** el contador era `eventos.length` en la ruta
+  `GET /cliente/:id/estado` (`src/app.js`, el `<span class="hist-count">`
+  junto al título «Historial»); la lista `eventos` mezcla pagos,
+  «No dio pago», desembolsos, condonaciones y adelantos. Quedó una
+  cuenta explícita `numMovimientos` que filtra solo los tipos
+  `pago`/`nopago`/`adelanto`. Los renglones NO llevan numeración
+  secuencial (el «#» de cada pago es su folio/id, no un correlativo),
+  así que no hubo nada que renumerar.
+- **El PDF del estado ya era consistente:** su historial es solo de
+  «pagos y no pagos» (con condonaciones y adelantos como eventos) y
+  los desembolsos van en su propia sección «Desembolsos», sin ningún
+  contador total de movimientos; el texto para WhatsApp tampoco trae
+  ese total. Nada que unificar ahí.
+- **Ningún dato ni otro cálculo cambió:** saldos, atraso, progreso y
+  pagado/restan salen de las mismas consultas de siempre; esto es
+  solo el número del contador.
+- **Probado en local** (base sintética, servidor de prueba): cliente
+  con desembolso + 19 pagos + 2 «No dio pago» + 1 adelanto → el
+  contador marca **22** (antes 23) y la línea de tiempo sigue
+  mostrando sus 23 renglones; cliente con desembolso + 5 pagos →
+  **5** (antes 6); cliente recién desembolsado sin pagos → **0**
+  (antes 1), con su renglón de desembolso visible y sin el texto
+  «Sin movimientos». El PDF del estado se sigue generando (200).
+  SW a **v34**.

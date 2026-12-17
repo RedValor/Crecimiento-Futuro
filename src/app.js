@@ -4126,6 +4126,14 @@ app.get('/cliente/:id/estado', auth.requireLogin, (req, res) => {
     eventos.push({ tipo: 'adelanto', fecha: a.day_key, id: a.id, a });
   }
   eventos.sort((a, b) => (a.fecha > b.fecha ? -1 : a.fecha < b.fecha ? 1 : b.id - a.id));
+  // Conteo de «movimientos» del Historial (Víctor, 2026-12-16): solo
+  // cuentan los PAGOS, los «No dio pago» y los ADELANTOS. El desembolso
+  // se sigue mostrando en la línea de tiempo como la apertura del
+  // crédito, pero NO es un movimiento (antes el contador lo sumaba y
+  // marcaba, p. ej., 20 movimientos cuando en realidad eran 19 pagos);
+  // la condonación tampoco cuenta: es una baja de deuda, no un
+  // movimiento de cobranza, y también se sigue mostrando.
+  const numMovimientos = eventos.filter(ev => ev.tipo === 'pago' || ev.tipo === 'nopago' || ev.tipo === 'adelanto').length;
   const itemHtml = (ev) => {
     if (ev.tipo === 'pago') {
       const p = ev.p;
@@ -4229,7 +4237,7 @@ app.get('/cliente/:id/estado', auth.requireLogin, (req, res) => {
         <a class="btn small" href="/cliente/${cr.id}/estado">Ver estado</a>
       </div>`).join('')}
     </div>` : ''}
-    <div class="hist-head"><h2>Historial</h2><span class="hist-count">${eventos.length}</span></div>
+    <div class="hist-head"><h2>Historial</h2><span class="hist-count">${numMovimientos}</span></div>
     ${eventos.length ? `<div class="timeline">${eventos.map(itemHtml).join('')}</div>` : '<p class="muted">Sin movimientos registrados en la aplicación.</p>'}
   `));
 });
