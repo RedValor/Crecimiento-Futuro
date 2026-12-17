@@ -637,7 +637,12 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   }).join('');
   const pagoHoyGrupoHtml = (quitarPagoHtml || editarPagoHtml) ? `<div class="sheet-group"><span class="sheet-group-title">Pago de hoy:</span> ${editarPagoHtml} ${quitarPagoHtml}</div>` : '';
   let statusBar = '';
-  if (pagosHoy.length) statusBar = `<div class="cc-status pagado">✓ Pago: ${fmtMoney(totalPagadoHoy)}</div>`;
+  // El sello de pago de la tarjeta muestra también la CUOTA del cliente
+  // junto a lo que pagó hoy («✓ Pago: $275 · Cuota: $330»), siempre,
+  // aunque sean iguales, para ver de un vistazo si dio completo o dio
+  // de menos (Víctor, 2026-12-17). Es solo presentación: el monto sale
+  // del mismo registro único del día y la cuota de c.cuota_cents.
+  if (pagosHoy.length) statusBar = `<div class="cc-status pagado">✓ Pago: ${fmtMoney(totalPagadoHoy)} · Cuota: ${fmtMoney(c.cuota_cents)}</div>`;
   else if (pagadoConAdelanto) statusBar = `<div class="cc-status adelanto">🟠 Pagado con adelanto</div>`;
   else if (marca && marca.reason === 'sin_pago') statusBar = '<div class="cc-status nopago">✕ No dio pago</div>';
   else if (marca && marca.reason === 'nuevo_desembolso') statusBar = `<div class="cc-status desembolso">Desembolsó de nuevo${desembolsoHoy ? ': ' + fmtMoney(desembolsoHoy.monto_cents) : ''}</div>`;

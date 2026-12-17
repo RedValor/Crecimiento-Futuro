@@ -2469,3 +2469,23 @@ más ahí», porque los créditos cerrados ya tienen su propio apartado
   $1,375 restaurado y los chips se mueven igual que antes:
   Pagaron 1, Sin registrar 1). El Corte del día sigue mostrando su
   sección «Terminaron de pagar hoy» con ambas clientas. SW a **v36**.
+
+## Tarjeta de Ventas: la cuota junto a lo que pagó (2026-12-17)
+
+Pedido de Víctor: en Ventas, que la **cuota del cliente aparezca al
+lado de lo que dio en los pagos**, para detectar de un vistazo si dio
+completo o dio de menos. El sello de la tarjeta de los que ya pagaron
+hoy decía solo «✓ Pago: $X»; ahora dice **«✓ Pago: $275 · Cuota:
+$330»** — la cuota va SIEMPRE junto al pago, aunque sean iguales,
+para que el formato sea uniforme. Es solo presentación (un renglón en
+`clienteCardHtml`, `src/app.js`: el monto sale del mismo registro
+único del día y la cuota de `c.cuota_cents`): no cambia montos,
+saldos, contadores ni ningún cálculo. La cuota junto al pago en el
+Corte y el Resumen (SW v35) no se tocó. SW a **v37**.
+
+**Probado en local** (base temporal sembrada, caja de Jennifer
+abierta hoy 2026-12-17, verificación HTTP real contra Ventas con la
+cuenta maestra): una clienta Diario de cuota $330 que pagó su cuota
+completa muestra «✓ Pago: $330.00 · Cuota: $330.00» y otra que pagó
+$275 muestra «✓ Pago: $275.00 · Cuota: $330.00»; exactamente 2 sellos
+con el formato nuevo y 0 con el viejo en la página.
