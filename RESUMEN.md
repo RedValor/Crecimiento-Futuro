@@ -2705,3 +2705,43 @@ para los clientes con tasa preferencial.
   Semanal de siempre ($7,600, sin factor); Daniel sin selector y su
   venta forzada a Diario aunque la petición pida Semanal ($3,000 →
   $4,125, 25 pagos). Sin tocar datos de producción.
+
+## Retiro de 7 créditos de la cartera 8 (Rafaela) por condonación (2026-12-21)
+
+Instrucción de Víctor, del cruce app vs reporte del empleador
+«Gestión de cobranza 18-12» (solo pestañas Diario/Semanal/2x15): los
+créditos activos de Rafaela que NO aparecen en el reporte se quitan
+de su cartera. Son 7, verificados en vivo hoy con sus saldos
+exactos: Damaris Jael Gomez Dominguez ($2,520), Yesenia Patricia
+Gomez Garcia ($3,170), Maria del Rosario Montillo Gan ($1,880),
+Juneisi Sarai Pacheco Gonzalez ($70), Rosa Sanchez Castillo ($570),
+Rosa Alicia Herrera Cobos ($2,580) y Gilberto Torres Hernandez
+($2,900) — total **$13,690**. (Manuel Segovia Aleman también falta
+en el reporte, pero Víctor NO lo incluyó en la orden y no se tocó.)
+
+- **Ajuste protegido de una sola vez** en `src/db.js` (marca
+  `fix_retiro_cartera8_20261221` en `config`), clon del retiro de la
+  cartera 7 del mismo día: **condonación total** replicando el flujo
+  normal (`POST /cliente/:id/condonar`), con descripción «Retiro de
+  la cartera: no aparece en el reporte de gestión», saldo en $0 con
+  `termino_day_key` = día de la caja abierta y
+  `termino_motivo = 'condonacion'`, sin su marca «No dio pago» del
+  día, y asiento «Condonó deuda» por persona en la bitácora. Quedan
+  en «✅ Terminados» como condonados, fuera de Ventas y de la mora.
+- **Guardas estrictas, UNA sola transacción**: la caja de la cartera
+  8 debe estar abierta con día 2026-12-21 (verificado antes en vivo:
+  abierta 09:13 por Víctor, 61 activos y $230,830 por recaudar, $0
+  cobrado hoy); cada nombre debe coincidir EXACTO con un único
+  crédito activo y su saldo debe ser EXACTAMENTE el verificado — si
+  alguno difiere, ese no se toca y el motivo queda asentado. El
+  veredicto completo queda en la bitácora de la cartera 8.
+- **Esperado al aplicar los 7**: la cartera 8 pasa de 61 créditos
+  activos y $230,830 de saldo a **54 activos y $217,140**.
+- **Probado en local** (base temporal: siembra + importador de
+  Rafaela, saldos ajustados a los verificados y caja del 2026-12-21
+  abierta): aplican los 7 ($13,690) con registros idénticos al flujo
+  normal y el segundo arranque no duplica nada; con un saldo
+  cambiado a propósito, ese crédito se salta intacto y los otros 6
+  aplican; sin caja abierta no aplica ninguno y el veredicto lo
+  dice. **Sin cambio de SW (sigue v56)**: el cambio es solo de
+  servidor/datos.

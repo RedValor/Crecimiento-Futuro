@@ -1556,3 +1556,138 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Retiro único de 7 créditos de la cartera 8 — Rafaela Ficachi
+// (Víctor, 2026-12-21): son los créditos activos de esa cartera que
+// NO aparecen en el reporte de gestión del empleador (cruce app vs
+// reporte «Gestión de cobranza 18-12», pestañas Diario/Semanal/2x15,
+// verificado en vivo hoy). Víctor ordenó quitarlos, con el mismo
+// mecanismo del retiro de la cartera 7 de hoy: la CONDONACIÓN total
+// replicando el flujo normal de la app (POST /cliente/:id/condonar):
+// renglón en `condonaciones` con el saldo y las cuotas de antes,
+// saldo en $0 con termino_day_key = día de la caja abierta y
+// termino_motivo = 'condonacion', se quita la marca «No dio pago» de
+// ese día si la hubiera, y asiento «Condonó deuda» en la bitácora por
+// cada persona. Motivo asentado: «Retiro de la cartera: no aparece
+// en el reporte de gestión». Fecha: 2026-12-21.
+//
+// Guardas estrictas (todo en UNA sola transacción):
+// - La cartera 8 debe traer caja abierta y su día debe ser
+//   2026-12-21; si no, no se toca NADA y el veredicto lo dice.
+// - Cada nombre debe coincidir EXACTO con UN crédito ACTIVO de la
+//   cartera 8 y su saldo actual debe ser EXACTAMENTE el verificado
+//   en vivo hoy (lista abajo, en centavos). Si alguno difiere (p.
+//   ej. le registraron un pago después de la verificación), ESE no
+//   se toca y queda asentado el motivo.
+// - La lista es CERRADA: Manuel Segovia Aleman también falta en el
+//   reporte, pero Víctor NO lo incluyó en esta orden y no se toca,
+//   igual que a ningún otro cliente.
+// El veredicto completo (cuáles aplicaron y cuáles no, con montos, y
+// los totales de la cartera antes y después) queda en la bitácora de
+// la cartera 8, porque los logs de Render no son accesibles. Corre
+// UNA sola vez (marca en config).
+{
+  const MARCA_FIX_RETIRO8 = 'fix_retiro_cartera8_20261221';
+  const yaFixR = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_RETIRO8);
+  if (!yaFixR) {
+    const PID_R = 8, DIA_R = '2026-12-21', MOTIVO_R = 'Retiro de la cartera: no aparece en el reporte de gestión';
+    // [nombre exacto, saldo verificado en centavos] — total $13,690.00.
+    const LISTA_R = [
+      ['Damaris Jael Gomez Dominguez', 252000],
+      ['Yesenia Patricia Gomez Garcia', 317000],
+      ['Maria del Rosario Montillo Gan', 188000],
+      ['Juneisi Sarai Pacheco Gonzalez', 7000],
+      ['Rosa Sanchez Castillo', 57000],
+      ['Rosa Alicia Herrera Cobos', 258000],
+      ['Gilberto Torres Hernandez', 290000],
+    ];
+    const victorR = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidR = victorR ? victorR.id : null;
+    const dineroR = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const asentarR = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidR, 'victor', PID_R, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+        .run(MARCA_FIX_RETIRO8, marcaValor);
+    };
+    try {
+      db.tx(() => {
+        // Día de trabajo de la cartera 8 = day_key de su caja abierta
+        // (la misma consulta de stats.diaDeTrabajo / cajaAbierta).
+        const cajaR = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_R);
+        if (!cajaR || cajaR.day_key !== DIA_R) {
+          const motivoCajaR = !cajaR
+            ? 'la cartera 8 no tiene caja abierta (la condonación normal exige caja abierta y no se puede registrar sin ella)'
+            : `la caja abierta de la cartera 8 es del día ${cajaR.day_key} y no del ${DIA_R}`;
+          asentarR('No aplicó el retiro de créditos de la cartera 8',
+            `Motivo: ${motivoCajaR}. No se tocó nada: los 7 créditos de la orden de Víctor siguen activos en la cartera 8 (Rafaela Ficachi).`,
+            `no aplicado 2026-12-21: ${motivoCajaR}`);
+          console.warn('[fix-retiro-cartera8] No se aplicó: ' + motivoCajaR + '.');
+          return;
+        }
+        const antesR = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_R);
+        const aplicadosR = [], noAplicadosR = [];
+        let totalR = 0;
+        for (const [nombreR, saldoEspR] of LISTA_R) {
+          const filasR = db.prepare('SELECT * FROM clients WHERE portfolio_id = ? AND name = ?').all(PID_R, nombreR);
+          const activosR = filasR.filter(f => !f.termino_day_key);
+          if (!filasR.length) {
+            noAplicadosR.push(`${nombreR} — no se encontró ningún cliente con ese nombre exacto en la cartera 8`);
+            continue;
+          }
+          if (!activosR.length) {
+            noAplicadosR.push(`${nombreR} — ya no está activo (terminó el ${filasR[0].termino_day_key})`);
+            continue;
+          }
+          if (activosR.length > 1) {
+            noAplicadosR.push(`${nombreR} — hay ${activosR.length} créditos activos con ese nombre y no se toca ninguno por ambiguo`);
+            continue;
+          }
+          const cliR = activosR[0];
+          if (cliR.saldo_cents !== saldoEspR) {
+            noAplicadosR.push(`${nombreR} — su saldo actual es ${dineroR(cliR.saldo_cents)} y no ${dineroR(saldoEspR)} (pudo registrarse un pago después de la verificación)`);
+            continue;
+          }
+          // Condonación total, idéntica al flujo normal de la app
+          // (aplicarCondonacionAlCliente + renglón en condonaciones +
+          // quitar la marca «No dio pago» del día + bitácora).
+          db.prepare('UPDATE clients SET saldo_cents = 0, cuotas_restantes = 0, termino_day_key = ?, termino_motivo = ? WHERE id = ?')
+            .run(DIA_R, 'condonacion', cliR.id);
+          db.prepare('INSERT INTO condonaciones (client_id, portfolio_id, day_key, amount_cents, descripcion, user_id, saldo_antes_cents, cuotas_antes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(cliR.id, PID_R, DIA_R, saldoEspR, MOTIVO_R, uidR, cliR.saldo_cents, cliR.cuotas_restantes);
+          db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(cliR.id, DIA_R);
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidR, 'victor', PID_R, cliR.id, 'Condonó deuda', `${nombreR}: ${dineroR(saldoEspR)} · ${MOTIVO_R}`);
+          aplicadosR.push(`${nombreR} (${dineroR(saldoEspR)})`);
+          totalR += saldoEspR;
+        }
+        const despuesR = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_R);
+        const detalleR = [
+          `Orden de Víctor (2026-12-21): quitar de la cartera 8 (Rafaela Ficachi) a 7 créditos activos que no aparecen en el reporte de gestión del empleador, por condonación total con motivo «${MOTIVO_R}».`,
+          `Aplicados (${aplicadosR.length}, ${dineroR(totalR)}): ${aplicadosR.length ? aplicadosR.join('; ') : 'ninguno'}.`,
+          noAplicadosR.length ? `No aplicados (${noAplicadosR.length}): ${noAplicadosR.join('; ')}.` : 'Sin casos no aplicados.',
+          `Cartera 8 antes: ${antesR.n} créditos activos, ${dineroR(antesR.s)} de saldo. Después: ${despuesR.n} créditos activos, ${dineroR(despuesR.s)} de saldo.`,
+          'No se tocó a Manuel Segovia Aleman (Víctor no lo incluyó en la orden) ni a ningún otro cliente, ni pagos, ni cajas, ni cuentas.',
+        ].join(' ');
+        asentarR(aplicadosR.length ? 'Retiró créditos de la cartera 8 (condonación)' : 'No aplicó el retiro de créditos de la cartera 8',
+          detalleR,
+          `aplicado 2026-12-21: ${aplicadosR.length} de 7 condonados (${dineroR(totalR)}); no aplicados: ${noAplicadosR.length}; cartera 8 queda con ${despuesR.n} activos y ${dineroR(despuesR.s)} de saldo`);
+        console.log(`[fix-retiro-cartera8] Aplicados ${aplicadosR.length} de 7 (${dineroR(totalR)}); no aplicados ${noAplicadosR.length}. Cartera 8: ${despuesR.n} activos, ${dineroR(despuesR.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-retiro-cartera8] Error al verificar/aplicar el retiro:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_RETIRO8)) {
+          db.tx(() => {
+            asentarR('No aplicó el retiro de créditos de la cartera 8',
+              `Motivo: error interno al verificar/aplicar el retiro (${e && e.message}). La transacción se revirtió completa: no se condonó a nadie de la lista y la cartera 8 sigue como estaba.`,
+              `no aplicado 2026-12-21: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-retiro-cartera8] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
