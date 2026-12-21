@@ -4707,6 +4707,23 @@ function cortesAnterioresHtml(portfolios) {
   </div>`;
 }
 
+// Tarjeta de la semana de lunes a lunes (Víctor, 2026-12-20): el
+// concentrado de todas las carteras — recaudado, capital, interés y
+// desembolsado — arriba del Resumen de carteras, junto al recaudo del
+// día y los cortes anteriores, para que se vea sin bajar tanto.
+function semanaLunesHtml() {
+  const s = stats.resumenSemanaLunes();
+  return `<section class="card rc-global">
+    <h2 class="rc-semana-tit">📅 Semana de lunes a lunes</h2>
+    <p class="muted" style="margin:0 0 6px">Del ${fmtFechaLarga(s.desde)} al ${fmtFechaLarga(s.hasta)} · Todas las carteras</p>
+    <div class="rc-fila"><span>Recaudado</span><b>${fmtMoney(s.recaudado)}</b></div>
+    <div class="rc-fila"><span>— de capital</span><b>${fmtMoney(s.capital)}</b></div>
+    <div class="rc-fila"><span>— de interés</span><b>${fmtMoney(s.interes)}</b></div>
+    <div class="rc-fila"><span>Desembolsado</span><b>${fmtMoney(s.desembolsado)}</b></div>
+    <div class="rc-fila"><span>Pagos registrados</span><b>${s.numPagos}</b></div>
+  </section>`;
+}
+
 app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
   const portfolios = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
   const tarjetas = portfolios.map(p => {
@@ -4765,8 +4782,9 @@ app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
       : '<p class="muted">Panel de supervisión del coordinador: aquí ves el estado de todas las cajas y las cifras operativas del día, sin los saldos totales de las carteras; abrir y cerrar cajas es solo de la cuenta maestra. Puedes registrar pagos entrando a la cartera que cubras. Toca «Ver resumen» para el detalle de una caja.</p>'}
     <p><a class="btn" href="/mora-semana">📈 Mora de la semana</a></p>
     ${totalesHtml}
-    ${tarjetas}
+    ${semanaLunesHtml()}
     ${cortesAnterioresHtml(portfolios)}
+    ${tarjetas}
     ${flujoSemanalHtml(portfolios)}
     ${quincenaHtml(portfolios)}
     ${comoSeCalcula}

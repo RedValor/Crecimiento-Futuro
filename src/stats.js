@@ -901,12 +901,32 @@ function cortesAnteriores(portfolioId, limite = 8) {
   });
 }
 
+// Resumen de la semana de lunes a lunes (Víctor, 2026-12-20): el
+// concentrado de TODAS las carteras de la semana en curso — total
+// recaudado con su desglose en capital e interés, y total
+// desembolsado — para el Resumen de carteras.
+function resumenSemanaLunes() {
+  const lunes = weekStartKey(todayKey());
+  const lunesSig = addDaysKey(lunes, 7);
+  const pagos = db.prepare(
+    `SELECT pay.amount_cents, c.tipo_credito AS client_tipo, c.factor AS client_factor
+     FROM payments pay JOIN clients c ON c.id = pay.client_id
+     WHERE pay.day_key >= ? AND pay.day_key < ?`
+  ).all(lunes, lunesSig);
+  const recaudado = pagos.reduce((s, p) => s + p.amount_cents, 0);
+  const capital = Math.round(pagos.reduce((s, p) => s + p.amount_cents / factorDe({ tipo_credito: p.client_tipo, factor: p.client_factor }), 0));
+  const desembolsado = db.prepare(
+    'SELECT COALESCE(SUM(monto_cents), 0) AS t FROM disbursements WHERE day_key >= ? AND day_key < ?'
+  ).get(lunes, lunesSig).t;
+  return { desde: lunes, hasta: lunesSig, recaudado, capital, interes: recaudado - capital, desembolsado, numPagos: pagos.length };
+}
+
 module.exports = {
   clientesActivosAlInicio, clientesActivos, clientesTerminados,
   pagosDelDia, marcasDelDia, desembolsosDelDia, condonacionesDelDia,
   adelantosDelDia, diaCerrado,
   cajaAbierta, diaDeTrabajo, cajaDelDia, ultimaCaja, nombreUsuario, aperturaDelDia, cierreDelDia,
-  statsCartera, resumenGeneral, cortesAnteriores,
+  statsCartera, resumenGeneral, cortesAnteriores, resumenSemanaLunes,
   conteosSemana, ensureWeeklySnapshots, semanaActual, historialSemanas,
   moraAlDia, moraSemana, ultimasMoras, resumenAsesor, flujoSemanal,
   META_BONO_QUINCENA, quincenaDe, quincenaSiguiente, activosAlCierre,
