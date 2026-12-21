@@ -1172,3 +1172,5 @@ body.con-lista-viva { overscroll-behavior-y: none; }
 
 a.tdato { text-decoration: none; cursor: pointer; }
 a.tdato:active { transform: scale(.97); }
+
+.topnav .tdato.mora b { color: #ff9d94; }
