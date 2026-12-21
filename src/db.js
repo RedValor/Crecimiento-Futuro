@@ -1828,3 +1828,166 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Corrección única de datos v2 (Víctor, 2026-12-21): la cobranza que
+// Jorge Borvonio (cartera 6) registró HOY lunes 2026-12-21 por la
+// mañana es en realidad la cobranza del VIERNES 2026-12-18. La v1
+// (fix_cobranza_jorge_20261221) NO aplicó: su veredicto quedó en la
+// bitácora — la caja del 21/12 está ABIERTA (Víctor la cerró y la
+// reabrió a las 10:26 y otra vez a las 10:44), y la v1 exigía que no
+// hubiera caja abierta en el día origen. La orden de Víctor sigue
+// firme y hay prisa: si Jorge empieza a registrar los pagos de HOY
+// en esa caja abierta, ambos días se mezclan y ya no habrá conjunto
+// limpio que mover.
+//
+// Esta v2 NO pide caja cerrada: aplica con la caja abierta, pero
+// SOLO si el conjunto de registros de pago del 21/12 en la cartera 6
+// es EXACTAMENTE el de la cobranza del viernes, verificado en vivo:
+// 37 pagos por un total de $8,820.00, TODOS en efectivo, 4 «No dio
+// pago» (reason 'sin_pago') y 0 adelantos. Si hay CUALQUIER registro
+// más o cualquier monto distinto (p. ej. Jorge ya capturó un pago de
+// hoy), aborta sin mover nada y el motivo exacto (lo encontrado
+// contra lo esperado) queda asentado en la bitácora.
+//
+// Qué mueve: esos 37 pagos y 4 «No dio pago», solo el `day_key`
+// (2026-12-21 → 2026-12-18); montos, horas, autores, GPS y saldos de
+// clientes intactos. AMPLIACIÓN de la orden (Víctor, 10:54): el
+// egreso manual «Entrega de lo recolectado» de $8,820.00 del 21/12
+// TAMBIÉN se pasa al viernes en la misma transacción, para que el
+// viernes cuadre en $0 (recaudado $8,820 − entrega $8,820) y hoy
+// quede totalmente limpio. El egreso lleva su PROPIA guarda exacta
+// (un solo egreso con ese concepto y ese monto en el 21/12 de la
+// cartera 6): si no coincide exactamente, el egreso NO se mueve y
+// el motivo queda en el veredicto — los pagos sí pueden aplicar si
+// su conjunto está exacto. Si el conjunto de pagos aborta, no se
+// mueve nada, tampoco el egreso. Qué NO mueve: cualquier otro
+// movimiento manual, desembolso, condonación ni marca
+// «nuevo_desembolso». No se abre ni se cierra ninguna caja.
+//
+// Guardas adicionales de integridad (de la v1, se conservan): que
+// ningún cliente del conjunto traiga ya un pago, una marca o un
+// adelanto el 18/12 (se duplicaría el cobro: los registros del mismo
+// cliente y día se fusionan y el «No dio pago» es UNIQUE por cliente
+// y día). Aplique o aborte, el veredicto completo queda en la
+// bitácora de la cartera 6, en la misma transacción que la marca de
+// idempotencia. Sin cambio de SW: corrección de servidor/datos.
+{
+  const MARCA_FIX_J4 = 'fix_cobranza_jorge_20261221_v2';
+  const yaJ4 = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_J4);
+  if (!yaJ4) {
+    const PID_J4 = 6, DIA_MAL_J4 = '2026-12-21', DIA_BIEN_J4 = '2026-12-18';
+    const ESP_PAGOS_J4 = 37, ESP_TOTAL_J4 = 882000, ESP_NOPAGO_J4 = 4, ESP_ADEL_J4 = 0;
+    const victorJ4 = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidJ4 = victorJ4 ? victorJ4.id : null;
+    const dineroJ4 = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pagosEnJ4 = (dia) => db.prepare('SELECT * FROM payments WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_J4, dia);
+    const nopagosEnJ4 = (dia) => db.prepare("SELECT * FROM no_payments WHERE portfolio_id = ? AND day_key = ? AND reason = 'sin_pago' ORDER BY id ASC").all(PID_J4, dia);
+    const adelantosEnJ4 = (dia) => db.prepare('SELECT * FROM adelantos WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_J4, dia);
+    const esEfectivoJ4 = (p) => ((p.efectivo_cents === p.amount_cents) || (p.efectivo_cents == null && p.metodo === 'efectivo')) && (p.transferencia_cents || 0) === 0;
+    const veredictoJ4 = (accion, detalle, marcaValor) => {
+      db.tx(() => {
+        db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(uidJ4, 'victor', PID_J4, null, accion, detalle);
+        db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+          .run(MARCA_FIX_J4, marcaValor);
+      });
+    };
+    try {
+      const pagosJ4 = pagosEnJ4(DIA_MAL_J4);
+      const nopagosJ4 = nopagosEnJ4(DIA_MAL_J4);
+      const adelantosJ4 = adelantosEnJ4(DIA_MAL_J4);
+      const totalJ4 = pagosJ4.reduce((t, p) => t + p.amount_cents, 0);
+      const noEfectivoJ4 = pagosJ4.filter((p) => !esEfectivoJ4(p)).length;
+      const resumenEncontradoJ4 = `${pagosJ4.length} pagos por ${dineroJ4(totalJ4)} (${noEfectivoJ4} NO en efectivo), ${nopagosJ4.length} «No dio pago» y ${adelantosJ4.length} adelanto(s)`;
+      const resumenEsperadoJ4 = `${ESP_PAGOS_J4} pagos por ${dineroJ4(ESP_TOTAL_J4)}, todos en efectivo, ${ESP_NOPAGO_J4} «No dio pago» y ${ESP_ADEL_J4} adelantos`;
+      // Registros del día origen que NO se mueven (para el veredicto).
+      const movsJ4 = db.prepare('SELECT * FROM movimientos WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_J4, DIA_MAL_J4);
+      const desmJ4 = db.prepare('SELECT * FROM disbursements WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_J4, DIA_MAL_J4);
+      const condsJ4 = db.prepare('SELECT * FROM condonaciones WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_J4, DIA_MAL_J4);
+      const marcasDesmJ4 = db.prepare("SELECT * FROM no_payments WHERE portfolio_id = ? AND day_key = ? AND reason = 'nuevo_desembolso' ORDER BY id ASC").all(PID_J4, DIA_MAL_J4);
+      // Guarda exacta propia del egreso «Entrega de lo recolectado»
+      // (ampliación de Víctor, 10:54): un solo egreso, ese concepto,
+      // ese monto, en el 21/12 de la cartera 6.
+      const candidatosEntregaJ4 = movsJ4.filter((m) => m.descripcion === 'Entrega de lo recolectado');
+      const egresoEntregaJ4 = candidatosEntregaJ4.filter((m) => m.tipo === 'egreso' && m.monto_cents === ESP_TOTAL_J4);
+      const egresoOkJ4 = egresoEntregaJ4.length === 1;
+      let motivoEgresoJ4 = '';
+      if (!egresoOkJ4) {
+        if (candidatosEntregaJ4.length === 0) motivoEgresoJ4 = 'no hay ningún movimiento con ese concepto en el 21/12';
+        else if (egresoEntregaJ4.length > 1) motivoEgresoJ4 = `hay ${egresoEntregaJ4.length} egresos idénticos con ese concepto y monto (se esperaba uno solo)`;
+        else motivoEgresoJ4 = `el movimiento con ese concepto no es un solo egreso de ${dineroJ4(ESP_TOTAL_J4)}: ${candidatosEntregaJ4.map((m) => `${m.tipo} de ${dineroJ4(m.monto_cents)}`).join('; ')}`;
+      }
+      const fmtMovJ4 = (m) => `${m.tipo} «${m.descripcion}» de ${dineroJ4(m.monto_cents)}`;
+      const extrasJ4 = [];
+      if (desmJ4.length) extrasJ4.push(`${desmJ4.length} desembolso(s) por ${dineroJ4(desmJ4.reduce((t, d) => t + d.monto_cents, 0))}`);
+      if (condsJ4.length) extrasJ4.push(`${condsJ4.length} condonación(es) por ${dineroJ4(condsJ4.reduce((t, c) => t + c.amount_cents, 0))}`);
+      if (marcasDesmJ4.length) extrasJ4.push(`${marcasDesmJ4.length} marca(s) de «nuevo_desembolso»`);
+      const listaAbortJ4 = [...movsJ4.map(fmtMovJ4), ...extrasJ4];
+      const listaAplicadoJ4 = [...movsJ4.filter((m) => !(egresoOkJ4 && m.id === egresoEntregaJ4[0].id)).map(fmtMovJ4), ...extrasJ4];
+      const txtAbortJ4 = listaAbortJ4.length
+        ? ` Registros del 21/12 que quedan en su día: ${listaAbortJ4.join('; ')}.`
+        : ' En el 21/12 no había movimientos manuales, desembolsos, condonaciones ni marcas de desembolso.';
+      const txtAplicadoJ4 = listaAplicadoJ4.length
+        ? ` Registros del 21/12 que NO se movieron y quedan en el 21/12: ${listaAplicadoJ4.join('; ')}.`
+        : '';
+      const txtEgresoAplicadoJ4 = egresoOkJ4
+        ? ` El egreso «Entrega de lo recolectado» de ${dineroJ4(ESP_TOTAL_J4)} también se pasó al viernes 18/12: el viernes queda cuadrado (recaudado ${dineroJ4(ESP_TOTAL_J4)} − entrega ${dineroJ4(ESP_TOTAL_J4)} = saldo $0.00) y el 21/12 queda totalmente limpio.`
+        : ` El egreso «Entrega de lo recolectado» NO se movió (${motivoEgresoJ4}) y queda pendiente de Víctor; el viernes queda con recaudado ${dineroJ4(ESP_TOTAL_J4)} y saldo +${dineroJ4(ESP_TOTAL_J4)}, sin egreso contra el cual cuadrar.`;
+
+      const motivosJ4 = [];
+      if (pagosJ4.length !== ESP_PAGOS_J4) motivosJ4.push(`se esperaban ${ESP_PAGOS_J4} pagos y se encontraron ${pagosJ4.length}`);
+      if (totalJ4 !== ESP_TOTAL_J4) motivosJ4.push(`se esperaba un total de ${dineroJ4(ESP_TOTAL_J4)} y el total encontrado es ${dineroJ4(totalJ4)}`);
+      if (noEfectivoJ4 > 0) motivosJ4.push(`se esperaba que TODOS los pagos fueran en efectivo y ${noEfectivoJ4} no lo son`);
+      if (nopagosJ4.length !== ESP_NOPAGO_J4) motivosJ4.push(`se esperaban ${ESP_NOPAGO_J4} «No dio pago» y se encontraron ${nopagosJ4.length}`);
+      if (adelantosJ4.length !== ESP_ADEL_J4) motivosJ4.push(`se esperaban ${ESP_ADEL_J4} adelantos y se encontraron ${adelantosJ4.length}`);
+      if (motivosJ4.length === 0) {
+        // Guardas de integridad en el día destino (solo si el conjunto es exacto).
+        let choqueJ4 = false;
+        for (const p of pagosJ4) {
+          if (db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND day_key = ?').get(p.client_id, DIA_BIEN_J4).n > 0) { choqueJ4 = true; break; }
+        }
+        if (choqueJ4) motivosJ4.push('alguno de los clientes ya tiene un pago registrado el 18/12 (se duplicaría el cobro)');
+        choqueJ4 = false;
+        for (const r of nopagosJ4) {
+          if (db.prepare('SELECT COUNT(*) AS n FROM no_payments WHERE client_id = ? AND day_key = ?').get(r.client_id, DIA_BIEN_J4).n > 0) { choqueJ4 = true; break; }
+        }
+        if (choqueJ4) motivosJ4.push('alguno de los clientes ya trae una marca en «No dio pago» el 18/12');
+      }
+
+      if (motivosJ4.length === 0) {
+        db.tx(() => {
+          const updPagoJ4 = db.prepare('UPDATE payments SET day_key = ? WHERE id = ?');
+          for (const p of pagosJ4) updPagoJ4.run(DIA_BIEN_J4, p.id);
+          const updNopagoJ4 = db.prepare('UPDATE no_payments SET day_key = ? WHERE id = ?');
+          for (const r of nopagosJ4) updNopagoJ4.run(DIA_BIEN_J4, r.id);
+          if (egresoOkJ4) {
+            db.prepare('UPDATE movimientos SET day_key = ? WHERE id = ?').run(DIA_BIEN_J4, egresoEntregaJ4[0].id);
+          }
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidJ4, 'victor', PID_J4, null, 'Aplicó la corrección de fecha de la cobranza (v2)',
+              `Por instrucción de Víctor, la cobranza de la cartera de Jorge Borvonio capturada hoy lunes 2026-12-21 se pasó al viernes 2026-12-18, que es el día al que corresponde: ${resumenEncontradoJ4} (conjunto exacto verificado; la v1 no aplicó porque la caja del 21/12 está abierta, y esta v2 no lo exige).${txtEgresoAplicadoJ4}${txtAplicadoJ4} El 21/12 queda sin pagos y sin «No dio pago», listo para la cobranza de hoy. Los saldos de los clientes no cambian; solo el día de los registros (se conservan montos, horas, autores y GPS). No se abrió ni se cerró ninguna caja.`);
+          db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+            .run(MARCA_FIX_J4, `aplicado 2026-12-21: cobranza de Jorge (cartera 6) del 21/12 pasada al 18/12: ${pagosJ4.length} pagos ${dineroJ4(totalJ4)} + ${nopagosJ4.length} no pago + ${adelantosJ4.length} adelantos; egreso «Entrega de lo recolectado» ${dineroJ4(ESP_TOTAL_J4)} ${egresoOkJ4 ? 'también movido al 18/12 (viernes cuadrado en $0)' : `NO movido (${motivoEgresoJ4})`} (v2, guardas de conjunto exacto)`);
+        });
+        console.log(`[fix-cobranza-jorge-20261221-v2] Corrección aplicada: cobranza de Jorge Borvonio del 21/12/2026 pasada al 18/12/2026 (${resumenEncontradoJ4}).`);
+      } else {
+        veredictoJ4('No aplicó la corrección de fecha de la cobranza (v2)',
+          `Motivo: el conjunto del 21/12 ya no es exactamente el de la cobranza del viernes — ${motivosJ4.join('; ')}. Se esperaba: ${resumenEsperadoJ4}. Se encontró: ${resumenEncontradoJ4}. No se tocó nada: la cobranza de Jorge Borvonio sigue completa en el 21/12/2026 y el egreso «Entrega de lo recolectado» tampoco se movió.${txtAbortJ4}`,
+          `no aplicado 2026-12-21: ${motivosJ4.join('; ')}`);
+        console.warn('[fix-cobranza-jorge-20261221-v2] No se aplicó la corrección:', motivosJ4.join('; '));
+      }
+    } catch (e) {
+      console.error('[fix-cobranza-jorge-20261221-v2] Error al verificar la corrección:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_J4)) {
+          veredictoJ4('No aplicó la corrección de fecha de la cobranza (v2)',
+            `Motivo: error interno al verificar la corrección (${e && e.message}). No se tocó nada: la cobranza de Jorge Borvonio sigue completa en el 21/12/2026.`,
+            `no aplicado 2026-12-21: error interno al verificar (${e && e.message})`);
+        }
+      } catch (e2) {
+        console.error('[fix-cobranza-jorge-20261221-v2] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}

@@ -2788,3 +2788,54 @@ Bloque único protegido `fix_cobranza_jorge_20261221` al final de
   La confirmación en vivo (Corte del 18/12 con la cobranza contra su
   egreso «Corte», el 21/12 en ceros y el veredicto en la bitácora de
   la cartera 6) se hace tras el redespliegue.
+
+## Cobranza de Jorge del 21/12 al 18/12, v2 con guarda de conjunto exacto (2026-12-21)
+
+La v1 de la sección anterior **NO aplicó**: su veredicto quedó en la
+bitácora de la cartera 6 (10:50 a.m.) — la caja del 21/12 estaba
+ABIERTA (Víctor la cerró y la **reabrió a las 10:26**, tras registrar
+el egreso «Entrega de lo recolectado», y otra vez a las 10:44), y la
+v1 exigía que no hubiera caja abierta en el día origen. La
+verificación en vivo de esa mañana corrigió además las premisas de
+la v1: el total real capturado es **$8,820.00** (37 pagos, todo
+efectivo, 4 «No dio pago», 0 adelantos); el viernes 18/12 **no tiene
+ningún egreso** (ese día nunca se abrió caja; su Corte está en $0) y
+el egreso «Corte» de $7,810 pertenece al **jueves 17/12**, cuyo Corte
+ya está cuadrado y cerrado. En el 21/12 quedó el egreso «Entrega de
+lo recolectado» de **$8,820.00** (Víctor, 10:26).
+
+Víctor mantuvo la orden y la amplió (10:54): se pasa TODO al
+viernes, incluido el egreso «Entrega», para que el viernes cuadre en
+$0 y hoy quede totalmente limpio. Bloque único protegido
+`fix_cobranza_jorge_20261221_v2` al final de `src/db.js` (marca
+nueva; la v1 ya gastó la suya):
+
+- **Guarda de conjunto exacto** (aplica AUN con la caja del 21/12
+  abierta; si Jorge ya capturó un pago de hoy, el conjunto cambia y
+  aborta): cartera 6, day_key 2026-12-21 con EXACTAMENTE **37 pagos
+  por $8,820.00, todos en efectivo, 4 «No dio pago» y 0 adelantos**.
+  Cualquier registro más o monto distinto → aborta sin mover nada,
+  con el motivo exacto (esperado vs encontrado) en la bitácora.
+- **El egreso «Entrega de lo recolectado» se mueve en la misma
+  transacción**, con su propia guarda exacta (un solo egreso con ese
+  concepto y $8,820.00 en el 21/12): si no coincide, el egreso no se
+  mueve y el motivo va en el veredicto — los pagos sí pueden aplicar.
+  Si el conjunto de pagos aborta, no se mueve nada, tampoco el
+  egreso. Se conservan las guardas de integridad de la v1 contra
+  choques en el día destino (ningún cliente del conjunto con pago,
+  marca o adelanto ya en el 18/12).
+- **Resultado esperado al aplicar**: viernes 18/12 con recaudado
+  $8,820.00, egreso «Entrega» $8,820.00 y **saldo $0**; el 21/12 sin
+  pagos, sin «No dio pago» y sin ese egreso, listo para la cobranza
+  de hoy. Saldos de clientes intactos; no se abre ni se cierra
+  ninguna caja. Sin cambio de SW.
+- **Probado en local** (bases temporales con siembra + conjunto
+  preparado): (A) conjunto exacto + egreso exacto, con la caja del
+  21/12 ABIERTA → aplica todo, el 18 queda con 37 pagos / 4 no-pago /
+  egreso y el 21 en ceros; segundo arranque sin cambios. (B)
+  conjunto exacto sin el egreso → los pagos aplican y el veredicto
+  explica que el egreso no se movió. (C) un pago de más ($100) →
+  aborta todo, egreso incluido, con el motivo exacto asentado.
+  La confirmación en vivo (Corte del 18/12 cuadrado en $0, el 21/12
+  limpio, Ventas de Jorge sin «pagaron» hoy y el veredicto en la
+  bitácora de la cartera 6) se hace tras el redespliegue.
