@@ -976,6 +976,9 @@ function creditosDePersona(personaId, excluirClientId) {
       cartera: c.portfolio_name,
       portfolio_id: c.portfolio_id,
       fecha: c.fecha_desembolso,
+      saldo: c.saldo_cents,
+      cuota: c.cuota_cents,
+      restan: c.cuotas_restantes,
       total: pagado + condonado + c.saldo_cents,
       activo: !c.termino_day_key,
       estado: !c.termino_day_key ? 'Activo' : c.termino_motivo === 'condonacion' ? 'Condonado' : 'Terminó',
@@ -1645,7 +1648,8 @@ function fotoDePersona(p) {
 // no tiene ningún crédito («Sin crédito», registrada desde «Clientes»).
 function personaBuscador(p) {
   const creditos = creditosDePersona(p.id, 0);
-  const activo = creditos.find(cr => cr.activo);
+  const activos = creditos.filter(cr => cr.activo);
+  const activo = activos[0] || null;
   return {
     id: p.id,
     nombre: p.nombre,
@@ -1658,6 +1662,12 @@ function personaBuscador(p) {
     carteras: [...new Set(creditos.map(cr => cr.cartera))],
     numCreditos: creditos.length,
     activoEn: activo ? activo.cartera : null,
+    // Detalle del crédito activo (Víctor, 2026-12-20): el aviso de la
+    // venta nueva muestra saldo y pagos restantes del crédito anterior,
+    // para que se vea que está por terminar y se cierre antes de dar la
+    // venta nueva (si no, la persona queda con dos créditos activos).
+    activoDetalle: activo ? { cartera: activo.cartera, portfolio_id: activo.portfolio_id, saldo: activo.saldo, cuota: activo.cuota, restan: activo.restan, fecha: activo.fecha } : null,
+    numActivos: activos.length,
     sinCredito: creditos.length === 0,
     registradaEn: p.portfolio_id
       ? (db.prepare('SELECT name FROM portfolios WHERE id = ?').get(p.portfolio_id) || {}).name || null
@@ -1843,7 +1853,20 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
   });
   logActividad(req.user, esRenovacion ? 'Agregó un cliente (renovación)' : 'Agregó un cliente',
     `${nombreAlta} (${portfolio.name})${esRenovacion ? ' — enlazado a su registro anterior' : ''}${data.monto && data.fecha !== diaCaja ? ` — fecha de desembolso: ${fmtFechaCorta(data.fecha)} (registrada en la caja del ${fmtFechaCorta(diaCaja)})` : ''}`, { portfolioId: portfolio.id });
-  res.redirect(back(`/cartera/${portfolio.id}`, { msg: esRenovacion ? `Cliente agregado (renovación): ${nombreAlta}` : `Cliente agregado: ${nombreAlta}` }));
+  // Aviso de dos créditos activos (Víctor, 2026-12-20): si la persona
+  // quedó con OTRO crédito activo en la MISMA cartera (el caso en que
+  // se pasa condonar el anterior al dar la venta nueva), el mensaje de
+  // éxito lo grita para que se cierre antes del corte; si no, los
+  // pagos pueden caer en la cuenta equivocada.
+  let avisoDosCreditos = '';
+  if (personaElegida) {
+    const otroActivo = creditosDePersona(personaElegida, nuevoClienteId)
+      .find(cr => cr.activo && cr.portfolio_id === portfolio.id);
+    if (otroActivo) {
+      avisoDosCreditos = ` ⚠️ Ojo: ${nombreAlta} quedó con DOS créditos activos en ${portfolio.name}: el anterior aún debe ${fmtMoney(otroActivo.saldo)} (le restan ${otroActivo.restan} ${otroActivo.restan === 1 ? 'pago' : 'pagos'}). Ciérralo (condónalo o cobra su último pago) para que los pagos no caigan en la cuenta equivocada.`;
+    }
+  }
+  res.redirect(back(`/cartera/${portfolio.id}`, { msg: (esRenovacion ? `Cliente agregado (renovación): ${nombreAlta}` : `Cliente agregado: ${nombreAlta}`) + avisoDosCreditos }));
 });
 
 app.get('/cliente/:id/editar', auth.requireLogin, (req, res) => {

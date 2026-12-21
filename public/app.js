@@ -182,7 +182,7 @@
         var estado = document.createElement('span');
         if (p.activoEn) {
           estado.className = 'sel-estado alerta';
-          estado.textContent = '⚠️ Crédito activo en ' + p.activoEn;
+          estado.textContent = '⚠️ Crédito activo en ' + p.activoEn + (p.activoDetalle ? ' · saldo ' + fmtCents(p.activoDetalle.saldo) + ' · le restan ' + p.activoDetalle.restan + (p.activoDetalle.restan === 1 ? ' pago' : ' pagos') : '');
         } else if (p.sinCredito) {
           estado.className = 'sel-estado';
           estado.textContent = 'Sin crédito' + (p.registradaEn ? ' · registrada en ' + p.registradaEn : '');
@@ -244,7 +244,18 @@
       if (p.activoEn) {
         var alerta = document.createElement('div');
         alerta.className = 'persona-alerta';
-        alerta.textContent = '⚠️ Ya tiene un crédito activo en ' + p.activoEn + '. Puedes continuar si es su renovación (por ejemplo, si su saldo se descuenta del nuevo desembolso).';
+        var det = p.activoDetalle;
+        var mismaCartera = det && String(det.portfolio_id) === String(crearForm.getAttribute('data-cartera') || '');
+        if (mismaCartera) {
+          // El caso que le preocupa a Víctor (2026-12-20): el crédito
+          // anterior sigue activo en ESTA cartera (casi siempre está por
+          // terminar y se le pasó condonarlo). Si da la venta nueva, la
+          // persona queda con dos créditos activos y en el corte el
+          // pago puede caer en la cuenta equivocada.
+          alerta.textContent = '⚠️ OJO: esta persona YA tiene un crédito activo en ESTA cartera' + (det ? ' (saldo ' + fmtCents(det.saldo) + ' · le restan ' + det.restan + (det.restan === 1 ? ' pago' : ' pagos') + ' de ' + fmtCents(det.cuota) + ')' : '') + '. Si registras la venta nueva quedará con DOS créditos activos y al hacer el corte el pago puede caer en la cuenta equivocada. Primero cierra el crédito anterior (condónalo o cobra su último pago) y luego da la venta nueva.';
+        } else {
+          alerta.textContent = '⚠️ Ya tiene un crédito activo en ' + p.activoEn + (det ? ' (saldo ' + fmtCents(det.saldo) + ' · le restan ' + det.restan + (det.restan === 1 ? ' pago' : ' pagos') + ')' : '') + '. Puedes continuar si es su renovación (por ejemplo, si su saldo se descuenta del nuevo desembolso).';
+        }
         detalleBox.appendChild(alerta);
       }
       var quitar = document.createElement('button');
