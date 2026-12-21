@@ -3409,3 +3409,253 @@ db.tx = function (fn) {
     }
   }
 }
+
+
+// =====================================================================
+// Ajuste único de la cartera 6 — Jorge Borvonio (Víctor, 2026-12-21,
+// DESPUÉS de la conciliación y los ajustes de hoy): tres clientes en
+// los que la app trae MÁS pagos que la hoja del empleador «Gestión de
+// cobranza 18-12». En la conciliación de la mañana estos tres quedaron
+// fuera porque ahí solo se registraron pagos faltantes y no se borraba
+// nada; ahora Víctor ordenó expresamente lo contrario para ellos:
+// «ponlos a como esta mi hoja». Los tres quedan EXACTAMENTE como dice
+// la hoja al 18/12:
+//
+//   · Claudia Vazquez Leon: saldo app $1,320 → hoja $1,430 (cuota
+//     $110; sobra 1 pago de $110 en la app).
+//   · Tomasa Hernandez Hernnadez: saldo app $4,180 → hoja $4,400
+//     (cuota $220; sobra 1 pago de $220).
+//   · Fernando David Albino Ortiz: saldo app $110 → hoja $660
+//     (cuota $110; sobran 5 pagos de $110).
+//
+// Método por cliente (con los datos vivos de la BD):
+// - Se localiza el crédito activo de la cartera 6 por nombre
+//   normalizado, monto y cuota; si no hay exactamente uno, se salta.
+// - pagos_hoy = pagos del crédito con day_key 2026-12-21 (la cobranza
+//   de hoy NO se toca).
+// - GUARDIA: el saldo vivo debe ser EXACTO saldo_app − pagos_hoy; si
+//   no, se salta (algo cambió después de la verificación).
+// - Se compara el historial de pagos del crédito en la app (applied,
+//   fecha ≤ 2026-12-18) contra el de la hoja como multiconjuntos
+//   (fecha|monto). Los que están en la app y NO en la hoja son los
+//   SOBRANTES y se eliminan SOLO ellos, con la mecánica de la propia
+//   app al quitar un pago: se borra el renglón y el saldo y las
+//   cuotas se recalculan (saldo final = saldo de la hoja − pagos de
+//   hoy; cuotas = saldo ÷ cuota, como en aplicarPagoAlCliente), y la
+//   cadena de «saldo de antes» de los pagos POSTERIORES que la traen
+//   se repara sumándoles lo eliminado que iba antes de ellos (el
+//   mismo cuidado del fix de Elizabeth Galmich del 2026-12-10), para
+//   que un «Quitar pago» futuro siga cuadrando.
+// - GUARDIAS de salto: si la hoja trae pagos que la app no trae (no
+//   es el caso verificado: aquí la app trae de más), si los sobrantes
+//   no suman EXACTO la diferencia de saldos, si el cliente trae
+//   condonaciones (su cadena de saldos ya no es solo de pagos y el
+//   borrado seguro no aplica directo), o si trae pagos aplicados con
+//   fecha posterior al corte de la hoja que no sean de hoy (19/20),
+//   ESE cliente se salta y la razón queda asentada. No se modifica
+//   ningún otro pago, cliente ni cartera, ni nada con day_key
+//   2026-12-21, y no se abre ni se cierra ninguna caja: la app está
+//   EN USO.
+// - Al borrar pagos, el recaudado de los Cortes de los días borrados
+//   BAJA (las vistas lo calculan de los pagos): el veredicto lista
+//   cuánto baja cada día, y la mora de la cartera que resulte según
+//   las funciones de la propia app (atraso acumulado al cierre de
+//   ayer 2026-12-20).
+//
+// Aplique, salte o aborte, el veredicto completo (por cliente, con
+// los pagos eliminados y las razones) queda asentado en la bitácora
+// de la cartera 6 en la misma transacción que la marca de
+// idempotencia, porque los logs de Render no son accesibles. Corre
+// UNA sola vez (marca en config). SW a v59.
+{
+  const MARCA_FIX_SOB = 'fix_sobrantes_jorge_20261221';
+  const yaSob = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_SOB);
+  if (!yaSob) {
+    const { atrasoPagos: atrasoSob, enAtraso: enAtrasoSob } = require('./util');
+    const PID_S = 6, HOY_S = '2026-12-21', CORTE_S = '2026-12-18', CORTE_MORA_S = '2026-12-20';
+    const victorS = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidS = victorS ? victorS.id : null;
+    const dineroS = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normS = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const fmtPagosS = (a) => String(Math.round((Number(a) || 0) * 100) / 100);
+    // [nombre, monto, cuota, saldo app 21/12, saldo hoja 18/12, historial de pagos de la hoja (fecha, monto)] — todo en centavos.
+    const LISTA_S = [
+      {
+        nombre: 'Claudia Vazquez Leon', monto: 200000, cuota: 11000, saldoApp: 132000, saldoHoja: 143000,
+        pagos: [['2026-12-02', 22000], ['2026-12-07', 11000], ['2026-12-08', 11000], ['2026-12-09', 11000], ['2026-12-10', 11000], ['2026-12-11', 11000], ['2026-12-14', 11000], ['2026-12-15', 11000], ['2026-12-16', 11000], ['2026-12-17', 11000], ['2026-12-18', 11000]],
+      },
+      {
+        nombre: 'Tomasa Hernandez Hernnadez', monto: 400000, cuota: 22000, saldoApp: 418000, saldoHoja: 440000,
+        pagos: [['2026-12-14', 22000], ['2026-12-15', 22000], ['2026-12-16', 22000], ['2026-12-17', 22000], ['2026-12-18', 22000]],
+      },
+      {
+        nombre: 'Fernando David Albino Ortiz', monto: 200000, cuota: 11000, saldoApp: 11000, saldoHoja: 66000,
+        pagos: [['2026-11-25', 11000], ['2026-11-26', 11000], ['2026-11-27', 11000], ['2026-11-30', 22000], ['2026-12-01', 11000], ['2026-12-02', 22000], ['2026-12-07', 11000], ['2026-12-08', 44000], ['2026-12-14', 11000], ['2026-12-15', 22000], ['2026-12-17', 22000], ['2026-12-18', 11000]],
+      },
+    ];
+    const asentarS = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidS, 'victor', PID_S, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_SOB, marcaValor);
+    };
+    // Mora de la cartera 6 con las MISMAS funciones de la app
+    // (src/util.js, como la calcula src/stats.js): saldo completo de
+    // los clientes en atraso acumulado al cierre de ayer.
+    const moraCarteraS = () => {
+      const activos = db.prepare('SELECT * FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').all(PID_S);
+      const saldoTotal = activos.reduce((s, c) => s + c.saldo_cents, 0);
+      const enMora = activos.filter((c) => enAtrasoSob(c, CORTE_MORA_S));
+      const moraSaldo = enMora.reduce((s, c) => s + c.saldo_cents, 0);
+      return { n: activos.length, saldoTotal, moraSaldo, moraN: enMora.length, pct: saldoTotal > 0 ? (moraSaldo / saldoTotal) * 100 : 0 };
+    };
+    try {
+      const antesS = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_S);
+      const moraAntesS = moraCarteraS();
+      const planesS = [];
+      for (const e of LISTA_S) {
+        const plan = { entrada: e, estado: 'pendiente', razon: '', cli: null, pagosHoy: 0, objetivo: 0, eliminar: [] };
+        planesS.push(plan);
+        const filasS = db.prepare('SELECT * FROM clients WHERE portfolio_id = ?').all(PID_S)
+          .filter((f) => normS(f.name) === normS(e.nombre) && f.cuota_cents === e.cuota
+            && (f.monto_otorgado_cents == null || f.monto_otorgado_cents === e.monto));
+        const activosS = filasS.filter((f) => !f.termino_day_key);
+        if (!filasS.length) { plan.estado = 'saltado'; plan.razon = 'no se encontró en la cartera 6 ningún crédito con ese nombre, monto y cuota'; continue; }
+        if (!activosS.length) { plan.estado = 'saltado'; plan.razon = `el crédito ya terminó (el ${filasS[0].termino_day_key}) y no se toca`; continue; }
+        if (activosS.length > 1) { plan.estado = 'saltado'; plan.razon = `hay ${activosS.length} créditos activos que coinciden (nombre, monto y cuota) y no se toca ninguno por ambiguo`; continue; }
+        const cli = activosS[0];
+        plan.cli = cli;
+        plan.pagosHoy = db.prepare("SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND day_key = ? AND applied = 1").get(cli.id, HOY_S).s;
+        const esperadoS = e.saldoApp - plan.pagosHoy;
+        if (cli.saldo_cents !== esperadoS) {
+          plan.estado = 'saltado';
+          plan.razon = `su saldo vivo es ${dineroS(cli.saldo_cents)} y no ${dineroS(esperadoS)} (saldo verificado ${dineroS(e.saldoApp)} menos pagos de hoy ${dineroS(plan.pagosHoy)}): algo cambió después de la verificación`;
+          continue;
+        }
+        plan.objetivo = e.saldoHoja - plan.pagosHoy;
+        if (plan.objetivo <= 0) { plan.estado = 'saltado'; plan.razon = `con los pagos de hoy (${dineroS(plan.pagosHoy)}) el saldo según la hoja quedaría en ${dineroS(plan.objetivo)}: no es el caso verificado y no se toca`; continue; }
+        const condsS = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ?').get(cli.id).n;
+        if (condsS > 0) { plan.estado = 'saltado'; plan.razon = `trae ${condsS} condonación(es) registrada(s): su cadena de saldos ya no es solo de pagos y el borrado seguro no aplica directo; no se toca`; continue; }
+        const posterioresS = db.prepare('SELECT day_key, amount_cents FROM payments WHERE client_id = ? AND applied = 1 AND day_key > ? AND day_key <> ? ORDER BY day_key').all(cli.id, CORTE_S, HOY_S);
+        if (posterioresS.length) {
+          plan.estado = 'saltado';
+          plan.razon = `trae ${posterioresS.length} pago(s) aplicado(s) con fecha posterior al corte de la hoja que no son de hoy (${posterioresS.map((p) => `${p.day_key}: ${dineroS(p.amount_cents)}`).join('; ')}): habría que tocarlos y no se toca`;
+          continue;
+        }
+        // Multiconjuntos (fecha|monto) del historial: app (applied,
+        // ≤ corte) vs hoja. Se conservan los renglones más antiguos
+        // que la hoja sí trae; los que sobran son los sobrantes.
+        const claveS = (f, m) => `${f}|${m}`;
+        const enAppS = new Map();
+        for (const p of db.prepare('SELECT id, day_key, amount_cents FROM payments WHERE client_id = ? AND applied = 1 AND day_key <= ? ORDER BY id').all(cli.id, CORTE_S)) {
+          const k = claveS(p.day_key, p.amount_cents);
+          if (!enAppS.has(k)) enAppS.set(k, []);
+          enAppS.get(k).push(p);
+        }
+        const faltanS = [];
+        for (const [f, m] of e.pagos) {
+          const k = claveS(f, m);
+          const lista = enAppS.get(k);
+          if (lista && lista.length) lista.shift();
+          else faltanS.push([f, m]);
+        }
+        if (faltanS.length) {
+          plan.estado = 'saltado';
+          plan.razon = `la hoja trae ${faltanS.length} pago(s) que la app no trae (${faltanS.map(([f, m]) => `${f}: ${dineroS(m)}`).join('; ')}): no es el caso verificado (aquí la app trae de más) y borrar no dejaría el historial exacto de la hoja`;
+          continue;
+        }
+        const sobrantesS = [];
+        for (const lista of enAppS.values()) for (const p of lista) sobrantesS.push(p);
+        sobrantesS.sort((a, b) => a.id - b.id);
+        const sumaSobrantesS = sobrantesS.reduce((t, p) => t + p.amount_cents, 0);
+        // La app trae MÁS pagos, así que su saldo es MENOR: los
+        // sobrantes deben sumar lo que el saldo de la hoja excede
+        // al de la app.
+        const diferenciaS = e.saldoHoja - e.saldoApp;
+        if (sumaSobrantesS !== diferenciaS) {
+          plan.estado = 'saltado';
+          plan.razon = `los pagos que la app trae y la hoja no suman ${dineroS(sumaSobrantesS)} y la diferencia de saldos es ${dineroS(diferenciaS)}: no cuadra exacto y no se toca`;
+          continue;
+        }
+        if (!sobrantesS.length) { plan.estado = 'saltado'; plan.razon = 'su historial ya coincide con la hoja: no hay pagos sobrantes que eliminar'; continue; }
+        plan.eliminar = sobrantesS;
+        plan.estado = 'listo';
+      }
+      const aplicadosS = [], saltadosS = [];
+      let totalEliminadoS = 0, totalPagosS = 0;
+      const porDiaS = new Map();
+      db.tx(() => {
+        const delPagoS = db.prepare('DELETE FROM payments WHERE id = ?');
+        const posterioresDeS = db.prepare('SELECT id, saldo_antes_cents FROM payments WHERE client_id = ? AND id > ? AND saldo_antes_cents IS NOT NULL ORDER BY id');
+        const updCadenaS = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+        for (const plan of planesS) {
+          const e = plan.entrada;
+          if (plan.estado !== 'listo') { saltadosS.push(`${e.nombre} — ${plan.razon}`); continue; }
+          const cli = plan.cli;
+          let sumaS = 0;
+          const detallePagosS = [];
+          const reparadosS = new Set();
+          for (const row of plan.eliminar) {
+            // Repara la cadena de «saldo de antes» de los pagos
+            // posteriores que la traen (como el fix de Elizabeth):
+            // su saldo de antes sube por lo eliminado que iba antes
+            // de ellos, y sus cuotas de antes se recalculan del
+            // saldo, con la fórmula de la propia app.
+            for (const post of posterioresDeS.all(cli.id, row.id)) {
+              const nuevoAntesS = post.saldo_antes_cents + row.amount_cents;
+              updCadenaS.run(nuevoAntesS, Math.round((nuevoAntesS / cli.cuota_cents) * 100) / 100, post.id);
+              reparadosS.add(post.id);
+            }
+            delPagoS.run(row.id);
+            sumaS += row.amount_cents;
+            porDiaS.set(row.day_key, (porDiaS.get(row.day_key) || 0) + row.amount_cents);
+            detallePagosS.push(`${row.day_key}: ${dineroS(row.amount_cents)} (#${row.id})`);
+          }
+          const cuotasS = Math.round((plan.objetivo / cli.cuota_cents) * 100) / 100;
+          db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(plan.objetivo, cuotasS, cli.id);
+          totalEliminadoS += sumaS; totalPagosS += plan.eliminar.length;
+          const cliDespuesS = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+          const atrasoDespuesS = atrasoSob(cliDespuesS, CORTE_MORA_S);
+          const atrasoTxtS = atrasoDespuesS > 0.01
+            ? `${fmtPagosS(atrasoDespuesS)} pago(s) (${dineroS(Math.round(atrasoDespuesS * cli.cuota_cents))} de atraso)`
+            : (atrasoDespuesS < -0.01
+              ? `0 pago(s) (al corriente; trae ${fmtPagosS(-atrasoDespuesS)} pago(s) adelantados)`
+              : '0 pago(s) (al corriente)');
+          const detalleCliS = `Ajuste contra la hoja «Gestión de cobranza 18-12» (orden de Víctor, 2026-12-21: «ponlos a como esta mi hoja»): se eliminaron ${plan.eliminar.length} pago(s) que la app traía y la hoja no, por ${dineroS(sumaS)} (${detallePagosS.join('; ')}). Saldo: de ${dineroS(cli.saldo_cents)} a ${dineroS(plan.objetivo)} (el de la hoja al 18/12${plan.pagosHoy ? `, menos ${dineroS(plan.pagosHoy)} pagados hoy, que no se tocaron` : ''}).${reparadosS.size ? ` Se reparó el «saldo de antes» de ${reparadosS.size} pago(s) posteriores.` : ''} Su atraso al cierre de ayer queda en ${atrasoTxtS}. No se tocó ningún otro pago suyo.`;
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidS, 'victor', PID_S, cli.id, 'Quitó pago sobrante contra la hoja', detalleCliS);
+          aplicadosS.push(`${e.nombre}: ${plan.eliminar.length} pago(s) por ${dineroS(sumaS)} eliminados, saldo a ${dineroS(plan.objetivo)}, atraso al cierre de ayer en ${atrasoTxtS}`);
+        }
+        const despuesS = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_S);
+        const moraDespuesS = moraCarteraS();
+        const diasS = [...porDiaS.entries()].sort().map(([f, m]) => `${f}: −${dineroS(m)}`).join('; ');
+        const fmtMoraS = (m) => `${dineroS(m.moraSaldo)} (${(Math.round(m.pct * 10) / 10).toLocaleString('es-MX')}% · ${m.moraN} cliente(s))`;
+        const detalleS = [
+          'Orden de Víctor (2026-12-21): los tres clientes de la cartera 6 (Jorge Borvonio) en los que la app traía MÁS pagos que la hoja del empleador «Gestión de cobranza 18-12» quedan EXACTAMENTE como dice la hoja («ponlos a como esta mi hoja»): se eliminan SOLO los pagos que la app trae y la hoja no (con el saldo y las cuotas recalculados como hace la propia app al quitar un pago), sin tocar la cobranza de hoy ni ningún otro pago.',
+          `Aplicados (${aplicadosS.length} clientes, ${totalPagosS} pagos, ${dineroS(totalEliminadoS)}): ${aplicadosS.length ? aplicadosS.join(' · ') : 'ninguno'}.`,
+          saltadosS.length ? `Saltados (${saltadosS.length}): ${saltadosS.join(' · ')}.` : 'Sin clientes saltados.',
+          diasS ? `Recaudado que baja en Cortes de días anteriores: ${diasS}.` : 'Ningún Corte anterior cambió.',
+          `Cartera 6 antes: ${antesS.n} créditos activos, ${dineroS(antesS.s)} de saldo. Después: ${despuesS.n} créditos activos, ${dineroS(despuesS.s)} de saldo.`,
+          `Mora de la cartera 6 (regla de la app, al cierre de ayer ${CORTE_MORA_S}): antes ${fmtMoraS(moraAntesS)}; después ${fmtMoraS(moraDespuesS)}.`,
+          'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni ningún registro con day_key 2026-12-21.',
+        ].join(' ');
+        asentarS(aplicadosS.length ? 'Quitó pagos sobrantes de la cartera de Jorge contra la hoja' : 'No aplicó el ajuste de pagos sobrantes de la cartera de Jorge',
+          detalleS,
+          `aplicado 2026-12-21: ${aplicadosS.length} de 3 clientes ajustados a la hoja, ${totalPagosS} pagos sobrantes por ${dineroS(totalEliminadoS)} eliminados; saltados: ${saltadosS.length}; cartera 6 queda con ${despuesS.n} activos, ${dineroS(despuesS.s)} de saldo y mora de ${dineroS(moraDespuesS.moraSaldo)} (${moraDespuesS.moraN} clientes)`);
+        console.log(`[fix-sobrantes-jorge] Aplicados ${aplicadosS.length} de 3 (${totalPagosS} pagos, ${dineroS(totalEliminadoS)}); saltados ${saltadosS.length}. Cartera 6: ${despuesS.n} activos, ${dineroS(despuesS.s)}; mora ${dineroS(moraDespuesS.moraSaldo)} (${moraDespuesS.moraN} clientes).`);
+      });
+    } catch (e) {
+      console.error('[fix-sobrantes-jorge] Error al verificar/aplicar el ajuste:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_SOB)) {
+          db.tx(() => {
+            asentarS('No aplicó el ajuste de pagos sobrantes de la cartera de Jorge',
+              `Motivo: error interno al verificar/aplicar el ajuste (${e && e.message}). La transacción se revirtió completa: no se eliminó ningún pago y la cartera 6 sigue como estaba.`,
+              `no aplicado 2026-12-21: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-sobrantes-jorge] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
