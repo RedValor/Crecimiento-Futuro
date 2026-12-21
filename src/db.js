@@ -5250,3 +5250,156 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// FIX ÚNICO 2026-12-21 — Sheila Iracema Martinez Reyes (cartera 5,
+// Mayra Isabel; cliente 62): la app trae DOS pagos de $165.00 el
+// 2026-12-03 (#3507 y #3508, ambos en efectivo a las 5:20 p.m.) y
+// fue UN solo pago. Orden de Víctor (2026-12-21): «tiene doble pago
+// en la app el día 3, pero solo es uno, quítalo por favor, sólo
+// deja uno para que resten 4 pagos al día de hoy; hoy abonó 495,
+// así que resta un pago» y «con los 3 pagos que dio el día de hoy
+// quedaría uno nada más».
+//
+// Estado verificado en vivo el 2026-12-21 (~17:53, lectura de su
+// estado de cuenta): Diario 25 pagos, monto $3,000.00, cuota
+// $165.00, total $4,125.00, desembolso 2026-11-19; 23 registros
+// aplicados que suman $4,125.00 (22 de $165.00 y el de hoy,
+// 2026-12-21, #6543, de $495.00 = 3 cuotas); saldo $0.00 y crédito
+// terminado hoy SOLO por el duplicado: sin él lleva 24 de 25
+// cuotas y le resta UNA ($165.00), como dice Víctor.
+//
+// CAMBIO ÚNICO: se elimina SOLO el segundo registro del 2026-12-03
+// (#3508; se conserva el #3507), se repara la cadena de
+// saldo_antes_cents/cuotas_antes de sus pagos posteriores (la misma
+// mecánica de «quitar pago» de la app y de los fixes anteriores) y
+// la clienta queda con saldo $165.00, 1 pago restante y SIN
+// terminar (se le quita el término de hoy). El pago de hoy (#6543,
+// $495.00) NO se toca. El Corte del 2026-12-03 de la cartera 5 baja
+// $165.00: ese día quedó inflado por el duplicado.
+//
+// Guardias (estado EXACTO verificado): cliente 62 de la cartera 5
+// con su nombre, cuota $165.00, saldo $0.00 y término el
+// 2026-12-21; #3507 y #3508 existen, son suyos, del 2026-12-03, de
+// $165.00 y aplicados, y ese día tiene exactamente 2 pagos
+// aplicados; su historial aplicado completo son 23 registros que
+// suman $4,125.00; el pago de hoy #6543 es de $495.00 y está
+// aplicado. Si alguna guardia falla, NO se aplica y la razón
+// exacta queda asentada. Dentro de la misma transacción se
+// reverifica el resultado (saldo $165.00, 1 restante, sin término,
+// 22 registros que suman $3,960.00, un solo pago el 2026-12-03,
+// #3507 intacto, #3508 eliminado, #6543 intacto) y si no cuadra se
+// revierte todo. El veredicto queda en la bitácora de la cartera 5
+// en la misma transacción que la marca, porque los logs de Render
+// no son accesibles. No se abre ni se cierra ninguna caja. Corre
+// UNA sola vez (marca en config). SW a v65.
+{
+  const MARCA_FIX_SH = 'fix_duplicado_sheila_20261221';
+  const yaSH = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_SH);
+  if (!yaSH) {
+    const PID_SH = 5, CLI_SH = 62, HOY_SH = '2026-12-21', DIA_SH = '2026-12-03';
+    const NOMBRE_SH = 'Sheila Iracema Martinez Reyes';
+    const CUOTA_SH = 16500, TOTAL_SH = 412500;
+    const P1_SH = 3507, P2_SH = 3508, PAGO_HOY_SH = 6543, MONTO_HOY_SH = 49500;
+    const victorSH = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidSH = victorSH ? victorSH.id : null;
+    const dineroSH = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normSH = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const asentarSH = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidSH, 'victor', PID_SH, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_SH, marcaValor);
+    };
+    try {
+      const antesSH = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_SH);
+      const cajaSH = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_SH);
+      // ---------- Plan (guardias) ----------
+      const planSH = { estado: 'pendiente', razon: '' };
+      {
+        const cli = db.prepare('SELECT * FROM clients WHERE id = ?').get(CLI_SH);
+        if (!cli) { planSH.estado = 'saltado'; planSH.razon = `no existe el cliente ${CLI_SH}`; }
+        else if (cli.portfolio_id !== PID_SH) { planSH.estado = 'saltado'; planSH.razon = `el cliente ${CLI_SH} está en la cartera ${cli.portfolio_id} y no en la 5: no es el caso verificado`; }
+        else if (normSH(cli.name) !== normSH(NOMBRE_SH)) { planSH.estado = 'saltado'; planSH.razon = `el cliente ${CLI_SH} se llama «${cli.name}» y no «${NOMBRE_SH}»: no es el caso verificado`; }
+        else if (cli.cuota_cents !== CUOTA_SH) { planSH.estado = 'saltado'; planSH.razon = `su cuota es ${dineroSH(cli.cuota_cents)} y no ${dineroSH(CUOTA_SH)}: no es el caso verificado`; }
+        else if (cli.saldo_cents !== 0 || cli.termino_day_key !== HOY_SH) { planSH.estado = 'saltado'; planSH.razon = `su saldo vivo es ${dineroSH(cli.saldo_cents)} y su término «${cli.termino_day_key || 'sin término'}», y el verificado es saldo $0.00 con término el ${HOY_SH}: algo cambió después de la verificación`; }
+        else {
+          const p1 = db.prepare('SELECT * FROM payments WHERE id = ?').get(P1_SH);
+          const p2 = db.prepare('SELECT * FROM payments WHERE id = ?').get(P2_SH);
+          const ph = db.prepare('SELECT * FROM payments WHERE id = ?').get(PAGO_HOY_SH);
+          const tot = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(CLI_SH);
+          const delDia = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(CLI_SH, DIA_SH);
+          const okPago = (p) => p && p.client_id === CLI_SH && p.day_key === DIA_SH && p.amount_cents === CUOTA_SH && p.applied === 1;
+          if (!okPago(p1) || !okPago(p2)) { planSH.estado = 'saltado'; planSH.razon = `los pagos #${P1_SH} y #${P2_SH} no coinciden con lo verificado (dos pagos suyos de ${dineroSH(CUOTA_SH)} del ${DIA_SH}, aplicados): no se toca nada`; }
+          else if (delDia.n !== 2) { planSH.estado = 'saltado'; planSH.razon = `el ${DIA_SH} tiene ${delDia.n} pago(s) aplicados y no exactamente 2: no es el caso verificado`; }
+          else if (tot.n !== 23 || tot.s !== TOTAL_SH) { planSH.estado = 'saltado'; planSH.razon = `su historial aplicado son ${tot.n} registros que suman ${dineroSH(tot.s)} y el verificado son 23 que suman ${dineroSH(TOTAL_SH)}: algo cambió después de la verificación`; }
+          else if (!ph || ph.client_id !== CLI_SH || ph.day_key !== HOY_SH || ph.amount_cents !== MONTO_HOY_SH || ph.applied !== 1) { planSH.estado = 'saltado'; planSH.razon = `el pago de hoy #${PAGO_HOY_SH} no coincide con lo verificado (${dineroSH(MONTO_HOY_SH)} del ${HOY_SH}, aplicado): no se toca nada`; }
+          else planSH.estado = 'listo';
+        }
+      }
+      // ---------- Aplicación (una sola transacción) ----------
+      let aplicadoSH = false;
+      let despuesSH = antesSH;
+      let reparadosSH = 0;
+      db.tx(() => {
+        if (planSH.estado === 'listo') {
+          const posteriores = db.prepare('SELECT id, saldo_antes_cents FROM payments WHERE client_id = ? AND id > ? AND saldo_antes_cents IS NOT NULL ORDER BY id').all(CLI_SH, P2_SH);
+          const updCadena = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+          for (const post of posteriores) {
+            const nuevoAntes = post.saldo_antes_cents + CUOTA_SH;
+            updCadena.run(nuevoAntes, Math.round((nuevoAntes / CUOTA_SH) * 100) / 100, post.id);
+            reparadosSH += 1;
+          }
+          db.prepare('DELETE FROM payments WHERE id = ?').run(P2_SH);
+          db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ?, termino_day_key = NULL, termino_motivo = NULL WHERE id = ?')
+            .run(CUOTA_SH, 1, CLI_SH);
+          // Reverificación dentro de la misma transacción.
+          const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(CLI_SH);
+          const totN = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(CLI_SH);
+          const diaN = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(CLI_SH, DIA_SH);
+          const p1N = db.prepare('SELECT * FROM payments WHERE id = ?').get(P1_SH);
+          const p2N = db.prepare('SELECT * FROM payments WHERE id = ?').get(P2_SH);
+          const phN = db.prepare('SELECT * FROM payments WHERE id = ?').get(PAGO_HOY_SH);
+          if (!(cliN.saldo_cents === CUOTA_SH && Number(cliN.cuotas_restantes) === 1 && !cliN.termino_day_key
+            && totN.n === 22 && totN.s === TOTAL_SH - CUOTA_SH && diaN.n === 1
+            && p1N && p1N.amount_cents === CUOTA_SH && !p2N
+            && phN && phN.amount_cents === MONTO_HOY_SH && phN.applied === 1)) {
+            throw new Error(`verificación interna falló en ${NOMBRE_SH}: saldo ${dineroSH(cliN.saldo_cents)}, restantes ${cliN.cuotas_restantes}, término «${cliN.termino_day_key || 'sin término'}», historial ${totN.n} registros/${dineroSH(totN.s)}, pagos del ${DIA_SH}: ${diaN.n}`);
+          }
+          const detalleCliSH = `Corrección por pago duplicado (orden de Víctor, 2026-12-21): el ${DIA_SH} traía DOS pagos de ${dineroSH(CUOTA_SH)} (#${P1_SH} y #${P2_SH}, misma hora) y fue UNO solo; se eliminó el segundo (#${P2_SH}) y se conservó el #${P1_SH}. Con el duplicado la app la daba por terminada hoy (saldo $0.00, 25/25); sin él lleva 24 de 25 cuotas: su saldo queda en ${dineroSH(CUOTA_SH)} y le resta 1 pago. Su pago de hoy (#${PAGO_HOY_SH}, ${dineroSH(MONTO_HOY_SH)} = 3 cuotas) no se tocó.${reparadosSH ? ` Se reparó el «saldo de antes» de ${reparadosSH} pago(s) posteriores.` : ''} El Corte del ${DIA_SH} de esta cartera baja ${dineroSH(CUOTA_SH)} (ese día quedó inflado por el duplicado). No se tocó ningún otro pago suyo.`;
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidSH, 'victor', PID_SH, CLI_SH, 'Quitó pago duplicado', detalleCliSH);
+          aplicadoSH = true;
+        }
+        despuesSH = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_SH);
+        const detalleSH = [
+          `Orden de Víctor (2026-12-21): Sheila Iracema Martinez Reyes (cartera 5, Mayra Isabel; cliente ${CLI_SH}, Diario 25 pagos, cuota ${dineroSH(CUOTA_SH)}, total ${dineroSH(TOTAL_SH)}) traía doble pago el ${DIA_SH} (#${P1_SH} y #${P2_SH}, ${dineroSH(CUOTA_SH)} cada uno) y fue uno solo; se elimina el segundo y se le deja uno, para que con su abono de hoy (${dineroSH(MONTO_HOY_SH)}, 3 cuotas) le reste 1 pago.`,
+          aplicadoSH
+            ? `Aplicado: se eliminó el pago #${P2_SH} del ${DIA_SH}; queda solo el #${P1_SH}. Su saldo queda en ${dineroSH(CUOTA_SH)}, le resta 1 pago (24/25) y su crédito vuelve a estar activo (se le quitó el término de hoy, que alcanzó solo por el duplicado). El pago de hoy #${PAGO_HOY_SH} (${dineroSH(MONTO_HOY_SH)}) no se tocó.`
+            : `No aplicado: ${NOMBRE_SH} — ${planSH.razon}.`,
+          `Cartera 5 antes: ${antesSH.n} créditos activos, ${dineroSH(antesSH.s)} de saldo. Después: ${despuesSH.n} créditos activos, ${dineroSH(despuesSH.s)} de saldo.`,
+          `Caja de la cartera 5 al aplicar: ${cajaSH ? `abierta con día ${cajaSH.day_key}` : 'sin caja abierta'} (no se abrió ni se cerró ninguna caja).`,
+          `El Corte del ${DIA_SH} de la cartera 5 baja ${dineroSH(CUOTA_SH)} por el duplicado eliminado. No se tocó a ningún otro cliente ni otra cartera.`,
+        ].join(' ');
+        asentarSH(aplicadoSH ? 'Quitó el pago duplicado de Sheila Iracema Martinez Reyes' : 'No aplicó quitar el pago duplicado de Sheila Iracema Martinez Reyes',
+          detalleSH,
+          aplicadoSH
+            ? `aplicado 2026-12-21: eliminado el pago duplicado #${P2_SH} del ${DIA_SH} (${dineroSH(CUOTA_SH)}) de Sheila Iracema Martinez Reyes (cliente ${CLI_SH}, cartera 5); queda un solo pago ese día, saldo ${dineroSH(CUOTA_SH)}, resta 1 pago (24/25), crédito activo; cartera 5 queda con ${despuesSH.n} activos y ${dineroSH(despuesSH.s)} de saldo`
+            : `no aplicado 2026-12-21: ${planSH.razon}; cartera 5 queda con ${despuesSH.n} activos y ${dineroSH(despuesSH.s)} de saldo`);
+        console.log(`[fix-duplicado-sheila] ${aplicadoSH ? 'Aplicado' : 'No aplicado'}: pago #${P2_SH} del ${DIA_SH}. Cartera 5: ${despuesSH.n} activos, ${dineroSH(despuesSH.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-duplicado-sheila] Error al verificar/aplicar la corrección:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_SH)) {
+          db.tx(() => {
+            asentarSH('No aplicó quitar el pago duplicado de Sheila Iracema Martinez Reyes',
+              `Motivo: error interno al verificar/aplicar la corrección (${e && e.message}). La transacción se revirtió completa: no se eliminó ningún pago y la cartera 5 sigue como estaba.`,
+              `no aplicado 2026-12-21: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-duplicado-sheila] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
