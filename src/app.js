@@ -3177,6 +3177,39 @@ app.get('/cartera/:id/movimientos', auth.requireLogin, (req, res) => {
         <div class="mov-total egr"><span class="mov-arrow egr">↓</span><div><span>Egresos</span><b>${fmtMoney(cuadre.egresos)}</b><small>desembolsos ${fmtMoney(s.desembolsado)}${cuadre.egrMan ? ` + otros ${fmtMoney(cuadre.egrMan)}` : ''}</small></div></div>
       </div>
     </div>
+    ${editable ? `<div class="card">
+      <h3 class="rc-semana-tit">⚡ Movimientos rápidos</h3>
+      <div class="rc-fila"><span>Se recolectó en esta caja</span><b>${fmtMoney(s.recaudado)}</b></div>
+      <div class="rc-fila"><span>Se desembolsó en esta caja</span><b>${fmtMoney(s.desembolsado)}</b></div>
+      <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="btn mov-rapido" data-tipo="egreso" data-monto="${s.recaudado / 100}" data-desc="Entrega de lo recolectado" ${s.recaudado ? '' : 'disabled'}>⬇ Egreso por lo recolectado</button>
+        <button type="button" class="btn mov-rapido" data-tipo="ingreso" data-monto="${s.desembolsado / 100}" data-desc="Fondeo de lo desembolsado" ${s.desembolsado ? '' : 'disabled'}>⬆ Ingreso por lo desembolsado</button>
+      </p>
+      <p class="muted" style="margin:6px 0 0">El botón llena el formulario con esa cantidad ya puesta; revisas y tocas «Guardar movimiento».</p>
+    </div>
+    <script>
+    // Movimientos rápidos de caja (Víctor, 2026-12-20): para hacer los
+    // movimientos de la caja sin teclear cantidades, cada botón llena
+    // el formulario con el total recolectado o el total desembolsado
+    // de la caja abierta (su día abarca todos los días que la caja
+    // lleve abierta, porque todo se registra con el día de la caja).
+    // El script vive en la página por la caché del service worker.
+    document.querySelectorAll('.mov-rapido').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var form = document.getElementById('mov-form');
+        var overlay = document.getElementById('mov-overlay');
+        if (!form || !overlay) return;
+        var radio = form.querySelector('input[name="tipo"][value="' + btn.getAttribute('data-tipo') + '"]');
+        if (radio) radio.checked = true;
+        var monto = document.getElementById('mov-monto');
+        if (monto) monto.value = btn.getAttribute('data-monto');
+        var desc = document.getElementById('mov-desc');
+        if (desc) desc.value = btn.getAttribute('data-desc');
+        overlay.hidden = false;
+        document.body.classList.add('sheet-open');
+      });
+    });
+    </script>` : ''}
     <div class="mov-lista">
       ${totalEventos ? `${filasMaestra ? `<div class="mov-seccion">Movimientos de la cuenta maestra</div>${filasMaestra}` : ''}${filasPagos ? `<div class="mov-seccion">Pagos de los asesores</div>${filasPagos}` : ''}` : '<div class="card"><p class="muted">Sin movimientos todavía. La caja de hoy empieza en $0.</p></div>'}
     </div>
@@ -3199,11 +3232,11 @@ app.get('/cartera/:id/movimientos', auth.requireLogin, (req, res) => {
         </div></div>
         <div class="campo-card"><div class="campo-ico">💵</div><div class="campo-main">
           <div class="campo-label">Valor *</div>
-          <input class="campo-input" type="number" name="monto" step="0.01" min="0" inputmode="decimal" required placeholder="0">
+          <input class="campo-input" id="mov-monto" type="number" name="monto" step="0.01" min="0" inputmode="decimal" required placeholder="0">
         </div></div>
         <div class="campo-card"><div class="campo-ico">📝</div><div class="campo-main">
           <div class="campo-label">Descripción *</div>
-          <input class="campo-input" name="descripcion" required placeholder="Descripción del movimiento">
+          <input class="campo-input" id="mov-desc" name="descripcion" required placeholder="Descripción del movimiento">
         </div></div>
         <div class="campo-card"><div class="campo-ico">💼</div><div class="campo-main">
           <div class="campo-label">Cartera</div>
