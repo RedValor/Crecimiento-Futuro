@@ -175,8 +175,8 @@ function drawerHtml(req) {
   <div class="drawer-overlay" id="drawer-overlay" hidden></div>
   <aside class="drawer" id="drawer" aria-hidden="true">
     <div class="drawer-head">
-      <img src="/logo.png" alt="CF" class="drawer-logo">
-      <div class="drawer-title"><b>CRECIMIENTO FUTURO</b><span>${esc(user.display_name)} · ${user.role === 'admin' ? 'Cuenta maestra' : user.role === 'coordinador' ? 'Coordinador' : 'Asesor'}</span></div>
+      <img src="/logo-horizontal-sin-fondo.png" alt="Crecimiento Futuro" class="drawer-logo-h">
+      <div class="drawer-title"><b>${esc(user.display_name)}</b><span>${esc(user.display_name)} · ${user.role === 'admin' ? 'Cuenta maestra' : user.role === 'coordinador' ? 'Coordinador' : 'Asesor'}</span></div>
       <button type="button" class="drawer-close" id="drawer-close" aria-label="Cerrar menú">✕</button>
     </div>
     ${seccion}
@@ -203,14 +203,43 @@ function drawerHtml(req) {
 
 function layout(req, title, body, extra = '') {
   const user = req.user;
+  // Barra de datos del asesor (Víctor, 2026-12-21): en el lugar de las
+  // opciones de arriba, el asesor ve su mora, sus clientes con el avance
+  // de la quincena (+/− del bono) y sus clientes sanos. Maestra y
+  // coordinadores conservan sus píldoras.
+  let topnavHtml = '';
+  if (user && user.role === 'asesor') {
+    const ps = db.prepare('SELECT * FROM portfolios ORDER BY id').all().filter(x => auth.canAccessPortfolio(user, x.id));
+    topnavHtml = ps.map(x => {
+      const st = stats.statsCartera(x, stats.diaDeTrabajo(x.id) || todayKey());
+      const av = stats.avanceQuincena(x.id);
+      const delta = av.crecimiento > 0 ? ` <span class="td-mas">+${av.crecimiento}</span>` : av.crecimiento < 0 ? ` <span class="td-menos">${av.crecimiento}</span>` : '';
+      const sanos = st.conteos.activos - st.moraClientes;
+      if (ps.length > 1) return `<span class="tdato"><span class="td-nom">${esc(x.name)}</span> Mora <b>${st.pctMora.toFixed(1)}%</b> · Clientes <b>${av.actuales}</b>${delta} · Sanos <b>${sanos}</b></span>`;
+      return `<span class="tdato">Mora <b>${st.pctMora.toFixed(1)}%</b></span><span class="tdato">Clientes <b>${av.actuales}</b>${delta}</span><span class="tdato">Sanos <b>${sanos}</b></span>`;
+    }).join('');
+  } else if (user && user.role === 'admin') {
+    // La maestra ve la barra igual que los asesores, con el total de
+    // todas las carteras (Víctor, 2026-12-21).
+    const ps = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
+    let moraSaldo = 0, saldoTotal = 0, clientes = 0, crecimiento = 0, sanos = 0;
+    for (const x of ps) {
+      const st = stats.statsCartera(x, stats.diaDeTrabajo(x.id) || todayKey());
+      const av = stats.avanceQuincena(x.id);
+      moraSaldo += st.moraSaldoCents; saldoTotal += st.saldoPorRecaudar;
+      clientes += av.actuales; crecimiento += av.crecimiento;
+      sanos += st.conteos.activos - st.moraClientes;
+    }
+    const pct = saldoTotal > 0 ? (moraSaldo / saldoTotal * 100) : 0;
+    const delta = crecimiento > 0 ? ` <span class="td-mas">+${crecimiento}</span>` : crecimiento < 0 ? ` <span class="td-menos">${crecimiento}</span>` : '';
+    topnavHtml = `<span class="tdato">Mora <b>${pct.toFixed(1)}%</b></span><span class="tdato">Clientes <b>${clientes}</b>${delta}</span><span class="tdato">Sanos <b>${sanos}</b></span>`;
+  } else if (user) {
+    topnavHtml = `<a class="nav-pill" href="/carteras">🗂️ Carteras</a>${auth.esSupervision(user) ? '<a class="nav-pill" href="/resumen-carteras">🧾 Resumen de carteras</a>' : ''}${auth.esSupervision(user) ? '<a class="nav-pill" href="/bitacora">📋 Bitácora</a>' : ''}<a class="nav-pill" href="/cambiar-clave">🔑 Mi contraseña</a>`;
+  }
   const nav = user ? `
     <header class="topbar">
-      <button class="brand brand-btn" id="btn-menu" type="button" aria-label="Abrir menú"><img src="/logo.png" alt="CF" class="brand-logo"><span>Crecimiento Futuro</span></button>
-      <nav class="topnav">
-        <a class="nav-pill" href="/carteras">🗂️ Carteras</a>
-        ${auth.esSupervision(user) ? '<a class="nav-pill" href="/resumen-carteras">🧾 Resumen de carteras</a>' : ''}${user.role === 'admin' ? '<a class="nav-pill" href="/admin">⚙️ Administración</a>' : ''}${auth.esSupervision(user) ? '<a class="nav-pill" href="/bitacora">📋 Bitácora</a>' : ''}
-        <a class="nav-pill" href="/cambiar-clave">🔑 Mi contraseña</a>
-      </nav>
+      <button class="brand brand-btn" id="btn-menu" type="button" aria-label="Abrir menú"><img src="/logo-horizontal-sin-fondo.png" alt="Crecimiento Futuro" class="brand-logo-h"></button>
+      <nav class="topnav">${topnavHtml}</nav>
     </header>
     ${drawerHtml(req)}` : '';
   const msg = req.query.msg ? `<div class="flash ok">${esc(req.query.msg)}</div>` : '';

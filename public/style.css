@@ -1160,3 +1160,12 @@ body.con-lista-viva { overscroll-behavior-y: none; }
 .rc-cortes-n { color: var(--muted); font-weight: 400; font-size: .85rem; }
 .rc-cortes-flecha { color: var(--muted); transition: transform .15s ease; }
 .rc-cortes-det[open ] .rc-cortes-flecha { transform: rotate(180deg); }
+
+/* Logo horizontal y barra de datos del asesor (2026-12-21) */
+.brand-logo-h { height: 30px; width: auto; display: block; }
+.drawer-logo-h { height: 34px; width: auto; display: block; }
+.topnav .tdato { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #dbe7f5; border-radius: 12px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.topnav .tdato b { color: #fff; font-size: 15px; }
+.topnav .td-mas { color: #7fe2a8; font-weight: 800; }
+.topnav .td-menos { color: #ff9d94; font-weight: 800; }
+.topnav .td-nom { font-weight: 800; color: #fff; margin-right: 2px; }
