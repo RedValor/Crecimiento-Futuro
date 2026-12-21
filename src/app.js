@@ -3034,7 +3034,11 @@ app.post('/cliente/:id/desembolso', auth.requireLogin, (req, res) => {
 // destino de siempre de cada ruta (Ventas al abrir, el Corte al cerrar).
 function destinoTrasCaja(req, destinoNormal) {
   const v = String((req.body && req.body.volver) || '');
-  return /^\/resumen-carteras(\/\d+)?$/.test(v) ? v : destinoNormal;
+  // Destinos internos permitidos tras abrir/cerrar caja: el panel de
+  // carteras y, desde el 2026-12-20 (Víctor), el apartado de
+  // Movimientos de la cartera, que trae sus propios botones de
+  // abrir/cerrar para no tener que salirse al panel.
+  return /^(\/resumen-carteras(\/\d+)?|\/cartera\/\d+\/movimientos)$/.test(v) ? v : destinoNormal;
 }
 
 app.post('/cartera/:id/abrir-caja', auth.requireLogin, (req, res) => {
@@ -3223,6 +3227,13 @@ app.get('/cartera/:id/movimientos', auth.requireLogin, (req, res) => {
         <div class="mov-total egr"><span class="mov-arrow egr">↓</span><div><span>Egresos</span><b>${fmtMoney(cuadre.egresos)}</b><small>desembolsos ${fmtMoney(s.desembolsado)}${cuadre.egrMan ? ` + otros ${fmtMoney(cuadre.egrMan)}` : ''}</small></div></div>
       </div>
     </div>
+    ${req.user.role === 'admin' ? `<div class="card">
+      ${s.caja
+        ? `<form method="post" action="/cartera/${portfolio.id}/cerrar-dia" onsubmit="return confirm('¿Cerrar la caja de ${esc(portfolio.name)}? Se genera el corte del día.')">${csrfField(req)}<input type="hidden" name="day" value="${s.caja.day_key}"><input type="hidden" name="volver" value="/cartera/${portfolio.id}/movimientos"><button class="btn danger big" type="submit" style="width:100%">🔴 Cerrar caja</button></form>
+      <p class="muted" style="margin:6px 0 0">Caja abierta del ${esc(fmtFechaCorta(s.caja.day_key))}. Al cerrarla se genera el corte del día y ya no se registra nada hasta abrir otra caja.</p>`
+        : `<form method="post" action="/cartera/${portfolio.id}/abrir-caja" onsubmit="return confirm('¿Abrir la caja de ${esc(portfolio.name)}?')">${csrfField(req)}<input type="hidden" name="volver" value="/cartera/${portfolio.id}/movimientos"><button class="btn primary big" type="submit" style="width:100%">🟢 Abrir caja</button></form>
+      <p class="muted" style="margin:6px 0 0">Sin caja abierta: la cartera está en modo de consulta. La caja se abre con el día de hoy.</p>`}
+    </div>` : ''}
     ${editable ? `<div class="card">
       <h3 class="rc-semana-tit">⚡ Movimientos rápidos</h3>
       <div class="rc-fila"><span>Se recolectó en esta caja</span><b>${fmtMoney(s.recaudado)}</b></div>
