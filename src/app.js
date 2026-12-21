@@ -182,7 +182,6 @@ function drawerHtml(req) {
     ${seccion}
     <nav class="drawer-nav">
       <a href="/carteras">Carteras</a>
-      <a href="/buscar">🔍 Buscar cliente</a>
       ${d ? `<span class="drawer-label drawer-sep">OPCIONES DE LA CARTERA</span>
       <a href="/cartera/${d.portfolio.id}">🛒 Ventas</a>
       <a href="/cartera/${d.portfolio.id}/directorio">👤 Clientes</a>
@@ -209,7 +208,6 @@ function layout(req, title, body, extra = '') {
       <button class="brand brand-btn" id="btn-menu" type="button" aria-label="Abrir menú"><img src="/logo.png" alt="CF" class="brand-logo"><span>Crecimiento Futuro</span></button>
       <nav class="topnav">
         <a class="nav-pill" href="/carteras">🗂️ Carteras</a>
-        <a class="nav-pill" href="/buscar">🔍 Buscar cliente</a>
         ${auth.esSupervision(user) ? '<a class="nav-pill" href="/resumen-carteras">🧾 Resumen de carteras</a>' : ''}${user.role === 'admin' ? '<a class="nav-pill" href="/admin">⚙️ Administración</a>' : ''}${auth.esSupervision(user) ? '<a class="nav-pill" href="/bitacora">📋 Bitácora</a>' : ''}
         <a class="nav-pill" href="/cambiar-clave">🔑 Mi contraseña</a>
       </nav>
@@ -1160,35 +1158,6 @@ app.get('/', auth.requireLogin, (req, res) => {
   res.redirect(`/cartera/${(ultima || portfolios[0]).id}`);
 });
 
-// Buscador global de clientes (Víctor, 2026-12-20): busca por nombre en
-// TODAS las carteras a las que el usuario tiene acceso, sin tener que
-// entrar apartado por apartado a encontrarlo. Cada resultado lleva al
-// estado de cuenta del cliente.
-app.get('/buscar', auth.requireLogin, (req, res) => {
-  const q = String(req.query.q || '').trim().replace(/[%_]/g, '');
-  const ids = new Set(auth.accessiblePortfolios(req.user).map(p => p.id));
-  let resultados = [];
-  if (q.length >= 2) {
-    resultados = db.prepare(`SELECT c.*, p.name AS cartera_nombre FROM clients c JOIN portfolios p ON p.id = c.portfolio_id
-      WHERE c.name LIKE ? ORDER BY c.name LIMIT 80`).all(`%${q}%`)
-      .filter(c => ids.has(c.portfolio_id));
-  }
-  const filas = resultados.map(c => {
-    const terminado = !!c.termino_day_key || c.saldo_cents <= 0;
-    return `<div class="card"><div class="drow"><span><b>${esc(c.name)}</b><br><small class="muted">${esc(c.cartera_nombre)} · ${esc(tipoDe(c).label)} · ${terminado ? '✅ Crédito terminado' : `Saldo ${fmtMoney(c.saldo_cents)} · Pago ${fmtMoney(c.cuota_cents)}`}</small></span><a class="btn small" href="/cliente/${c.id}/estado">Ver estado</a></div></div>`;
-  }).join('');
-  res.send(layout(req, 'Buscar cliente', `
-    <h1>🔍 Buscar cliente</h1>
-    <form method="get" action="/buscar" class="card">
-      <label>Nombre del cliente<input name="q" value="${esc(q)}" placeholder="Escribe el nombre…" autofocus></label>
-      <button class="btn primary" type="submit">Buscar en todas las carteras</button>
-    </form>
-    ${q.length >= 2
-      ? (resultados.length ? `<p class="muted">${resultados.length} resultado(s):</p>${filas}` : '<p class="muted">Ningún cliente coincide con ese nombre en tus carteras.</p>')
-      : '<p class="muted">Escribe al menos 2 letras del nombre. La búsqueda revisa todas las carteras, no solo la que tengas abierta.</p>'}
-  `));
-});
-
 app.get('/carteras', auth.requireLogin, (req, res) => {
   stats.ensureWeeklySnapshots();
   const day = todayKey();
@@ -1219,7 +1188,6 @@ app.get('/carteras', auth.requireLogin, (req, res) => {
   res.send(layout(req, 'Carteras', `
     <h1>Carteras</h1>
     <p class="muted">${esc(fmtFechaLarga(day))}</p>
-    <form method="get" action="/buscar" class="card"><label>🔍 Buscar un cliente en cualquier cartera<input name="q" placeholder="Nombre del cliente…"></label><button class="btn" type="submit">Buscar</button></form>
     <div class="grid">${cards || '<p>No tienes carteras asignadas.</p>'}</div>
     ${auth.esSupervision(req.user) ? '<p><a class="btn" href="/resumen-carteras">🧾 Ver Resumen de carteras</a></p>' : ''}
   `));
@@ -1585,6 +1553,31 @@ ${agregarClienteHtml}
         <button type="button" class="fchip crit" data-filter="criticos">Críticos <b data-count="criticos">${nCriticos}</b></button>
       </div>
     </div>
+    <div id="buscar-global-wrap"></div>
+    <script>
+    // Buscador global desde Ventas (Víctor, 2026-12-20): al escribir en
+    // el buscador de esta cartera, además del filtro de la lista de hoy
+    // se buscan coincidencias en las demás carteras y apartados, con el
+    // estado del cliente (pagó, no pagó o le falta el pago). El script
+    // vive en la página y no en app.js por la caché del service worker.
+    (function () {
+      var input = document.getElementById('buscar-cliente');
+      var wrap = document.getElementById('buscar-global-wrap');
+      if (!input || !wrap) return;
+      var timer = null, ultimo = '';
+      function buscar() {
+        var q = input.value.trim();
+        if (q.length < 2) { wrap.innerHTML = ''; ultimo = ''; return; }
+        if (q === ultimo) return;
+        ultimo = q;
+        fetch('/cartera/${portfolio.id}/buscar-global?q=' + encodeURIComponent(q))
+          .then(function (r) { return r.text(); })
+          .then(function (html) { if (input.value.trim() === ultimo) wrap.innerHTML = html; })
+          .catch(function () {});
+      }
+      input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(buscar, 300); });
+    })();
+    </script>
     <div id="lista-clientes" data-sello="${selloPagina}" data-day="${day}" data-cerrado="${s.cerrado ? 1 : 0}" data-caja="${caja ? 1 : 0}">
     ${listaClientes.map(c => clienteCardHtml(req, c, s, soloLectura)).join('') || '<p class="muted">Sin clientes.</p>'}
     </div>
@@ -1615,6 +1608,47 @@ ${agregarClienteHtml}
 // en vivo, para repintar SIN recargar: la conciliación y los totales del
 // refresco son los de una recarga normal porque salen del mismo cálculo
 // (vistaCartera + statsCartera + cuadreCaja).
+// Buscador global desde Ventas (Víctor, 2026-12-20): al buscar en el
+// buscador de Ventas, además de filtrar la lista de hoy, aparecen las
+// coincidencias de TODAS las carteras accesibles con el estado del
+// cliente en el día de trabajo de SU cartera: si pagó, no pagó, pagó
+// con adelanto o le falta el pago. De la cartera abierta solo trae los
+// terminados, que son los que no salen en la lista de hoy (viven en el
+// apartado «✅ Terminados»). Devuelve el fragmento HTML que la página
+// pinta bajo el buscador.
+app.get('/cartera/:id/buscar-global', auth.requireLogin, (req, res) => {
+  const portfolio = getPortfolio(req, res, req.params.id);
+  if (!portfolio) return;
+  const q = String(req.query.q || '').trim().replace(/[%_]/g, '');
+  if (q.length < 2) return res.send('');
+  const ids = new Set(auth.accessiblePortfolios(req.user).map(p => p.id));
+  const filas = db.prepare(`SELECT c.*, p.name AS cartera_nombre FROM clients c JOIN portfolios p ON p.id = c.portfolio_id
+    WHERE c.name LIKE ? ORDER BY c.name LIMIT 30`).all(`%${q}%`)
+    .filter(c => ids.has(c.portfolio_id))
+    .filter(c => c.portfolio_id !== portfolio.id || !!c.termino_day_key || c.saldo_cents <= 0);
+  if (!filas.length) return res.send('');
+  const html = filas.map(c => {
+    const ult = stats.ultimaCaja(c.portfolio_id);
+    const dia = stats.diaDeTrabajo(c.portfolio_id) || (ult ? ult.day_key : todayKey());
+    const terminado = !!c.termino_day_key || c.saldo_cents <= 0;
+    let estado;
+    if (terminado) {
+      estado = '✅ Crédito terminado';
+    } else {
+      const pago = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS t FROM payments WHERE client_id = ? AND day_key = ?').get(c.id, dia).t;
+      const marca = db.prepare('SELECT reason FROM no_payments WHERE client_id = ? AND day_key = ?').get(c.id, dia);
+      const adelanto = db.prepare('SELECT 1 AS ok FROM adelantos WHERE client_id = ? AND day_key = ?').get(c.id, dia);
+      if (pago > 0) estado = `✅ Pagó ${fmtMoney(pago)}`;
+      else if (marca && marca.reason === 'sin_pago') estado = '❌ No dio pago';
+      else if (adelanto) estado = '🟦 Pagado con adelanto';
+      else if (!tocaPagar(c, dia)) estado = 'Hoy no le toca pagar';
+      else estado = '⏳ Le falta el pago (sin registrar)';
+    }
+    return `<div class="card"><div class="drow"><span><b>${esc(c.name)}</b><br><small class="muted">${esc(c.cartera_nombre)} · ${esc(tipoDe(c).label)} · ${estado}${terminado ? '' : ` · Saldo ${fmtMoney(c.saldo_cents)} · Pago ${fmtMoney(c.cuota_cents)}`}</small></span><a class="btn small" href="/cliente/${c.id}/estado">Ver estado</a></div></div>`;
+  }).join('');
+  res.send(`<h3 class="rc-semana-tit">🌎 También en otras carteras y apartados</h3>${html}`);
+});
+
 app.get('/cartera/:id/estado', auth.requireLogin, (req, res) => {
   const portfolio = getPortfolio(req, res, req.params.id);
   if (!portfolio) return;
