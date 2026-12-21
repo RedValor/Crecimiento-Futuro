@@ -2607,3 +2607,48 @@ que era coordinador) y la cartera se renombra.
   maestra, la lista de carteras muestra «Antonio Eslava» y las demás
   conservan su nombre. **Sin cambio de SW (sigue v55)**: el cambio es
   solo de servidor/datos.
+
+## Retiro de 12 créditos de la cartera 7 por condonación (2026-12-21)
+
+Instrucción de Víctor: al pasar la cartera 7 a Antonio Eslava se
+quitan de ella los créditos activos que NO vienen en la hoja del
+empleador (los que se quedan fuera con el cambio de asesor). Son 12,
+verificados en vivo hoy con sus saldos exactos: Mayela Torres Nazario
+($820), Rosa Martinez Gomez ($980), Jose Rodolfo Morgan Hernandez
+($1,305), Beatriz Francisco Martinez ($1,080), Dalizay Cruz Huervo
+($1,140), Alicia Vidaña Magaña ($2,640), Samia Guadalupe Garcia
+Hernandez ($4,125), Irene Rueda Villaseca ($370), Norma Bautista
+Melendez ($950), Sofia Luria Francisco ($2,450), Martha Beatriz
+Santos Cruz ($3,070) y Virginia Alfonso Cristobal ($5,980) — total
+**$24,910**. (Ana Moreno Muñoz NO se tocó: su crédito del miércoles
+tampoco viene en la hoja, pero Víctor no la incluyó en la orden.)
+
+- **Ajuste protegido de una sola vez** en `src/db.js` (marca
+  `fix_retiro_cartera7_20261221` en `config`), con el patrón de los
+  `fix_...` anteriores. Aplica la **condonación total** de cada
+  crédito replicando el flujo normal de la app (`POST
+  /cliente/:id/condonar`): renglón en `condonaciones` (monto = saldo,
+  descripción «Retiro de la cartera por cambio de asesor», saldo y
+  cuotas de antes), cliente en $0 con `termino_day_key` = día de la
+  caja abierta y `termino_motivo = 'condonacion'`, se quita su marca
+  «No dio pago» de ese día si la hubiera, y asiento «Condonó deuda»
+  por clienta en la bitácora. Quedan en el historial de
+  condonados/terminados y fuera de Ventas y de la mora, como cuando
+  se condona desde la interfaz.
+- **Guardas estrictas, todo en UNA sola transacción**: la caja de la
+  cartera 7 debe estar abierta y su día debe ser 2026-12-21 (si no,
+  no se toca nada); cada nombre debe coincidir EXACTO con un único
+  crédito activo de la cartera 7 y su saldo debe ser EXACTAMENTE el
+  verificado — si alguno difiere (p. ej. le registraron un pago
+  después de la verificación), ese no se toca. El veredicto completo
+  (aplicados y no aplicados con montos y motivos, y los totales de la
+  cartera antes y después) queda en la bitácora de la cartera 7.
+- **Esperado al aplicar los 12**: la cartera 7 pasa de 68 créditos
+  activos y $264,130 de saldo a **56 activos y $239,220**.
+- **Probado en local** (base temporal: siembra + importador de Luis,
+  saldos ajustados a los verificados y caja del 2026-12-21 abierta):
+  aplican los 12 ($24,910) con todos sus registros idénticos al flujo
+  normal y el segundo arranque no duplica nada; con un saldo cambiado
+  a propósito, ese crédito se salta intacto y los otros 11 aplican;
+  sin caja abierta no aplica ninguno y el veredicto lo dice. **Sin
+  cambio de SW (sigue v55)**: el cambio es solo de servidor/datos.
