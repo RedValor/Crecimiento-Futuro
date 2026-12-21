@@ -5053,3 +5053,200 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Corrección única de fecha de desembolso — Maria Elena Hipolito
+// Hernandez, cartera 1 (Jennifer Fonseca), cliente 512 (Víctor,
+// 2026-12-21): su crédito de $6,000 (Diario, 25 pagos, cuota $330)
+// se desembolsó el 17/12/2026, pero en la app quedó con fecha de
+// desembolso 2026-12-16. Por ese día hábil de más, la app le cuenta
+// 2 pagos programados al cierre de ayer (17 y 18/12) cuando solo
+// iba 1 (el del 18/12, que SÍ pagó: $330 en efectivo), y le marca
+// 1 pago de atraso con todo su saldo ($7,920) dentro de la mora de
+// la cartera 1, cuando va AL CORRIENTE. Es el mismo caso ya
+// corregido en la cartera 6 (Jorge Luria, Ivan Salinas y Martin
+// Zamudio en fix_ajustes_jorge_20261221).
+//
+// CAMBIO ÚNICO: clients.fecha_desembolso de ESE crédito:
+// 2026-12-16 → 2026-12-17, y la fecha de su renglón de desembolso
+// si hay exactamente uno con la fecha anterior (como hace «Editar
+// venta»; su day_key NO cambia). Nada más: ni pagos, ni saldo, ni
+// otro cliente o cartera, y nada con day_key 2026-12-21 se toca.
+// Su crédito anterior (12/11/2026, condonado) NO se toca.
+//
+// Estado verificado en vivo el 2026-12-21 (~15:30, lectura de su
+// estado de cuenta): saldo $7,920, UN solo pago aplicado
+// (2026-12-18, $330, efectivo).
+//
+// Guardias (con el atraso calculado con las MISMAS funciones de la
+// app, src/util.js, al corte de ayer 2026-12-20, y con el saldo
+// base, es decir, sumando de vuelta lo pagado hoy): crédito activo
+// único de la cartera 1 con su nombre, monto $6,000 y cuota $330;
+// tipo Diario; fecha de desembolso actual EXACTAMENTE 2026-12-16;
+// saldo vivo == $7,920 − pagos de hoy; su historial aplicado antes
+// de hoy es exactamente el pago verificado (2026-12-18, $330);
+// atraso ANTES del ajuste == exactamente 1 pago; atraso DESPUÉS
+// (con la fecha corregida) == 0. Si alguna guardia falla, NO se
+// aplica y la razón exacta queda asentada. Dentro de la misma
+// transacción se reverifica el resultado (fecha nueva puesta,
+// atraso en 0, fuera de la lista de mora, saldo intacto) y si no
+// cuadra se revierte todo.
+//
+// Aplique, salte o aborte, el veredicto completo (con la mora de la
+// cartera 1 antes y después, según las funciones de la app) queda
+// asentado en la bitácora de la cartera 1 en la misma transacción
+// que la marca de idempotencia, porque los logs de Render no son
+// accesibles. No se abre ni se cierra ninguna caja: la app está
+// EN USO. Corre UNA sola vez (marca en config). SW a v64.
+{
+  const MARCA_FIX_ME = 'fix_fecha_maria_elena_20261221';
+  const yaME = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_ME);
+  if (!yaME) {
+    const { atrasoPagos: atrasoME, enAtraso: enAtrasoME, tipoDe: tipoME } = require('./util');
+    const PID_ME = 1, HOY_ME = '2026-12-21', CORTE_ME = '2026-12-20';
+    const NOMBRE_ME = 'Maria Elena Hipolito Hernandez';
+    const MONTO_ME = 600000, CUOTA_ME = 33000, SALDO_ME = 792000;
+    const FECHA_VIEJA_ME = '2026-12-16', FECHA_NUEVA_ME = '2026-12-17';
+    const PAGO_VERIFICADO_ME = { day_key: '2026-12-18', amount_cents: 33000 };
+    const victorME = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidME = victorME ? victorME.id : null;
+    const dineroME = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normME = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const fmtPagosME = (a) => String(Math.round((Number(a) || 0) * 100) / 100);
+    const asentarME = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidME, 'victor', PID_ME, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_ME, marcaValor);
+    };
+    // Mora de la cartera 1 con las MISMAS funciones de la app
+    // (src/util.js, como la calcula src/stats.js): saldo completo de
+    // los clientes en atraso acumulado al cierre de ayer.
+    const moraCarteraME = () => {
+      const activos = db.prepare('SELECT * FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').all(PID_ME);
+      const saldoTotal = activos.reduce((s, c) => s + c.saldo_cents, 0);
+      const enMora = activos.filter((c) => enAtrasoME(c, CORTE_ME));
+      const moraSaldo = enMora.reduce((s, c) => s + c.saldo_cents, 0);
+      return { n: activos.length, saldoTotal, moraSaldo, moraN: enMora.length, pct: saldoTotal > 0 ? (moraSaldo / saldoTotal) * 100 : 0 };
+    };
+    const fmtMoraME = (m) => `${dineroME(m.moraSaldo)} (${(Math.round(m.pct * 10) / 10).toLocaleString('es-MX')}% · ${m.moraN} cliente(s))`;
+    try {
+      const antesME = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_ME);
+      const moraAntesME = moraCarteraME();
+      const cajaME = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_ME);
+      // ---------- Plan (guardias) ----------
+      const planME = { estado: 'pendiente', razon: '', cli: null, pagosHoy: 0, desembolsoId: null, notaDesembolso: '' };
+      {
+        const filasME = db.prepare('SELECT * FROM clients WHERE portfolio_id = ?').all(PID_ME)
+          .filter((f) => normME(f.name) === normME(NOMBRE_ME) && f.cuota_cents === CUOTA_ME
+            && (f.monto_otorgado_cents == null || f.monto_otorgado_cents === MONTO_ME));
+        const activosME = filasME.filter((f) => !f.termino_day_key);
+        if (!filasME.length) { planME.estado = 'saltado'; planME.razon = 'no se encontró en la cartera 1 ningún crédito con ese nombre, monto y cuota'; }
+        else if (!activosME.length) { planME.estado = 'saltado'; planME.razon = `su crédito ya terminó (el ${filasME[0].termino_day_key}) y no se toca`; }
+        else if (activosME.length > 1) { planME.estado = 'saltado'; planME.razon = `hay ${activosME.length} créditos activos que coinciden (nombre, monto y cuota) y no se toca ninguno por ambiguo`; }
+        else {
+          const cli = activosME[0];
+          planME.cli = cli;
+          if (tipoME(cli).key !== 'diario') { planME.estado = 'saltado'; planME.razon = `su tipo de crédito es «${tipoME(cli).key}» y no Diario: el diagnóstico verificado es de un crédito Diario y no se toca`; }
+          else if (cli.fecha_desembolso !== FECHA_VIEJA_ME) {
+            planME.estado = 'saltado';
+            planME.razon = cli.fecha_desembolso === FECHA_NUEVA_ME
+              ? `su fecha de desembolso ya es ${FECHA_NUEVA_ME} (la corregida): no hay nada que corregir`
+              : `su fecha de desembolso en la app es ${cli.fecha_desembolso} y no ${FECHA_VIEJA_ME} (la verificada): no es el caso verificado y no se toca`;
+          } else {
+            planME.pagosHoy = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND day_key = ? AND applied = 1').get(cli.id, HOY_ME).s;
+            const esperadoME = SALDO_ME - planME.pagosHoy;
+            if (cli.saldo_cents !== esperadoME) {
+              planME.estado = 'saltado';
+              planME.razon = `su saldo vivo es ${dineroME(cli.saldo_cents)} y no ${dineroME(esperadoME)} (saldo verificado ${dineroME(SALDO_ME)} menos pagos de hoy ${dineroME(planME.pagosHoy)}): algo cambió después de la verificación`;
+            } else {
+              const previosME = db.prepare('SELECT day_key, amount_cents FROM payments WHERE client_id = ? AND applied = 1 AND day_key < ? ORDER BY day_key, id').all(cli.id, HOY_ME);
+              if (previosME.length !== 1 || previosME[0].day_key !== PAGO_VERIFICADO_ME.day_key || previosME[0].amount_cents !== PAGO_VERIFICADO_ME.amount_cents) {
+                planME.estado = 'saltado';
+                planME.razon = `su historial aplicado antes de hoy es ${previosME.length ? previosME.map((p) => `${p.day_key}: ${dineroME(p.amount_cents)}`).join('; ') : 'ningún pago'} y el verificado es un solo pago (${PAGO_VERIFICADO_ME.day_key}: ${dineroME(PAGO_VERIFICADO_ME.amount_cents)}): no cuadra y no se toca`;
+              } else {
+                const saldoBaseME = cli.saldo_cents + planME.pagosHoy;
+                const atrasoAntesME = atrasoME({ ...cli, saldo_cents: saldoBaseME }, CORTE_ME);
+                if (Math.abs(atrasoAntesME - 1) > 0.01) {
+                  planME.estado = 'saltado';
+                  planME.razon = `su atraso calculado antes del ajuste es ${fmtPagosME(atrasoAntesME)} pago(s) (fecha de desembolso en la app: ${cli.fecha_desembolso}) y no exactamente 1: no es el caso verificado y no se toca`;
+                } else {
+                  const atrasoDespuesME = atrasoME({ ...cli, saldo_cents: saldoBaseME, fecha_desembolso: FECHA_NUEVA_ME }, CORTE_ME);
+                  if (Math.abs(atrasoDespuesME) > 0.01) {
+                    planME.estado = 'saltado';
+                    planME.razon = `con la fecha corregida (${FECHA_NUEVA_ME}) su atraso quedaría en ${fmtPagosME(atrasoDespuesME)} pago(s) y no en 0: no cuadra y no se toca`;
+                  } else {
+                    // Renglón de desembolso que trae la fecha vieja (para
+                    // sincronizar su fecha_desembolso como hace «Editar
+                    // venta»; su day_key no cambia).
+                    const disbME = db.prepare('SELECT * FROM disbursements WHERE client_id = ? ORDER BY id').all(cli.id);
+                    const coincidenME = disbME.filter((d) => d.fecha_desembolso === FECHA_VIEJA_ME);
+                    if (coincidenME.length === 1) planME.desembolsoId = coincidenME[0].id;
+                    else if (coincidenME.length === 0) planME.notaDesembolso = 'sin renglón de desembolso con la fecha anterior (no se tocó la tabla de desembolsos)';
+                    else planME.notaDesembolso = `hay ${coincidenME.length} renglones de desembolso con la fecha anterior y no se tocó ninguno por ambiguo`;
+                    planME.estado = 'listo';
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      // ---------- Aplicación (una sola transacción) ----------
+      let aplicadoME = false;
+      let moraDespuesME = moraAntesME;
+      let despuesME = antesME;
+      db.tx(() => {
+        if (planME.estado === 'listo') {
+          const cli = planME.cli;
+          const saldoBaseME = cli.saldo_cents + planME.pagosHoy;
+          db.prepare('UPDATE clients SET fecha_desembolso = ? WHERE id = ?').run(FECHA_NUEVA_ME, cli.id);
+          if (planME.desembolsoId) db.prepare('UPDATE disbursements SET fecha_desembolso = ? WHERE id = ?').run(FECHA_NUEVA_ME, planME.desembolsoId);
+          // Reverificación dentro de la misma transacción: fecha
+          // nueva puesta, saldo intacto y atraso en 0 al cierre de
+          // ayer (fuera de la lista de mora); si no, se revierte.
+          const cliNuevoME = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+          const atrasoFinalME = atrasoME({ ...cliNuevoME, saldo_cents: saldoBaseME }, CORTE_ME);
+          if (cliNuevoME.fecha_desembolso !== FECHA_NUEVA_ME || cliNuevoME.saldo_cents !== cli.saldo_cents
+            || Math.abs(atrasoFinalME) > 0.01 || enAtrasoME({ ...cliNuevoME, saldo_cents: saldoBaseME }, CORTE_ME)) {
+            throw new Error(`verificación interna falló en ${NOMBRE_ME}: fecha ${cliNuevoME.fecha_desembolso}, saldo ${dineroME(cliNuevoME.saldo_cents)}, atraso ${fmtPagosME(atrasoFinalME)}`);
+          }
+          const detalleCliME = `Corrección de fecha de desembolso (orden de Víctor, 2026-12-21): en la app traía ${FECHA_VIEJA_ME} y el desembolso real fue el ${FECHA_NUEVA_ME}; con la fecha anterior la app le contaba 1 pago de atraso (${dineroME(CUOTA_ME)}) y su saldo completo (${dineroME(SALDO_ME)}) entraba en la mora, y con la corregida queda AL CORRIENTE (con desembolso ${FECHA_NUEVA_ME} el único pago programado al cierre de ayer ${CORTE_ME} es el del 2026-12-18, que ya pagó: ${dineroME(PAGO_VERIFICADO_ME.amount_cents)}). Se ajustó SOLO la fecha de desembolso del crédito${planME.desembolsoId ? ' y la de su renglón de desembolso (su day_key no cambió)' : ''}${planME.notaDesembolso ? `; ${planME.notaDesembolso}` : ''}. No se tocó ningún pago ni su saldo (${dineroME(SALDO_ME)}${planME.pagosHoy ? `, menos ${dineroME(planME.pagosHoy)} pagados hoy` : ''}). Su crédito anterior (12/11/2026, condonado) no se tocó.`;
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidME, 'victor', PID_ME, cli.id, 'Corrigió fecha de desembolso', detalleCliME);
+          aplicadoME = true;
+        }
+        despuesME = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_ME);
+        moraDespuesME = moraCarteraME();
+        const detalleME = [
+          `Orden de Víctor (2026-12-21): corrección única en la cartera 1 (Jennifer Fonseca) — el crédito de Maria Elena Hipolito Hernandez ($6,000, Diario, cuota ${dineroME(CUOTA_ME)}) se desembolsó el ${FECHA_NUEVA_ME} y en la app traía fecha ${FECHA_VIEJA_ME}; por ese día de más la app le marcaba 1 pago de atraso y su saldo completo (${dineroME(SALDO_ME)}) entraba en la mora, cuando pagó su primer pago el 2026-12-18 y va al corriente. Se corrige SOLO su fecha de desembolso: ${FECHA_VIEJA_ME} → ${FECHA_NUEVA_ME}.`,
+          aplicadoME
+            ? `Aplicado: ${NOMBRE_ME}: fecha de desembolso ${FECHA_VIEJA_ME} → ${FECHA_NUEVA_ME} (queda al corriente y fuera de la lista de mora; saldo sin cambio en ${dineroME(SALDO_ME)}${planME.pagosHoy ? `, menos ${dineroME(planME.pagosHoy)} pagados hoy, que no se tocaron` : ''}).`
+            : `No aplicado: ${NOMBRE_ME} — ${planME.razon}.`,
+          `Cartera 1 antes: ${antesME.n} créditos activos, ${dineroME(antesME.s)} de saldo. Después: ${despuesME.n} créditos activos, ${dineroME(despuesME.s)} de saldo.`,
+          `Mora de la cartera 1 (regla de la app, al cierre de ayer ${CORTE_ME}): antes ${fmtMoraME(moraAntesME)}; después ${fmtMoraME(moraDespuesME)}.`,
+          `Caja de la cartera 1 al aplicar: ${cajaME ? `abierta con día ${cajaME.day_key}` : 'sin caja abierta'} (no se abrió ni se cerró ninguna caja).`,
+          'No se tocó su crédito anterior (condonado), ni ningún pago, ni a ningún otro cliente, ni otra cartera, ni ningún registro con day_key 2026-12-21.',
+        ].join(' ');
+        asentarME(aplicadoME ? 'Corrigió la fecha de desembolso de Maria Elena Hipolito Hernandez' : 'No aplicó la corrección de fecha de Maria Elena Hipolito Hernandez',
+          detalleME,
+          aplicadoME
+            ? `aplicado 2026-12-21: fecha de desembolso de Maria Elena Hipolito Hernandez (cartera 1) ${FECHA_VIEJA_ME} → ${FECHA_NUEVA_ME}; queda al corriente; cartera 1 queda con ${despuesME.n} activos, ${dineroME(despuesME.s)} de saldo y mora de ${dineroME(moraDespuesME.moraSaldo)} (${moraDespuesME.moraN} clientes)`
+            : `no aplicado 2026-12-21: ${planME.razon}; cartera 1 queda con ${despuesME.n} activos, ${dineroME(despuesME.s)} de saldo y mora de ${dineroME(moraDespuesME.moraSaldo)} (${moraDespuesME.moraN} clientes)`);
+        console.log(`[fix-fecha-maria-elena] ${aplicadoME ? 'Aplicado' : 'No aplicado'}: fecha ${FECHA_VIEJA_ME} → ${FECHA_NUEVA_ME}. Cartera 1: ${despuesME.n} activos, ${dineroME(despuesME.s)}; mora ${dineroME(moraDespuesME.moraSaldo)} (${moraDespuesME.moraN} clientes).`);
+      });
+    } catch (e) {
+      console.error('[fix-fecha-maria-elena] Error al verificar/aplicar la corrección:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_ME)) {
+          db.tx(() => {
+            asentarME('No aplicó la corrección de fecha de Maria Elena Hipolito Hernandez',
+              `Motivo: error interno al verificar/aplicar la corrección (${e && e.message}). La transacción se revirtió completa: no se cambió ninguna fecha y la cartera 1 sigue como estaba.`,
+              `no aplicado 2026-12-21: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-fecha-maria-elena] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
