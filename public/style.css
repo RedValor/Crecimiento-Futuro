@@ -1164,13 +1164,21 @@ body.con-lista-viva { overscroll-behavior-y: none; }
 /* Logo horizontal y barra de datos del asesor (2026-12-21) */
 .brand-logo-h { height: 30px; width: auto; display: block; }
 .drawer-logo-h { height: 34px; width: auto; display: block; }
-.topnav .tdato { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #dbe7f5; border-radius: 12px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-.topnav .tdato b { color: #fff; font-size: 15px; }
-.topnav .td-mas { color: #7fe2a8; font-weight: 800; }
-.topnav .td-menos { color: #ff9d94; font-weight: 800; }
-.topnav .td-nom { font-weight: 800; color: #fff; margin-right: 2px; }
+.topnav .tdato { background: #fff; border: 1px solid var(--vino-line); color: #66727f; border-radius: 12px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.topnav .tdato b { color: #0d2b52; font-size: 15px; }
+.topnav .td-mas { color: #177245; font-weight: 800; }
+.topnav .td-menos { color: #b3261e; font-weight: 800; }
+.topnav .td-nom { font-weight: 800; color: #0d2b52; margin-right: 2px; }
 
 a.tdato { text-decoration: none; cursor: pointer; }
 a.tdato:active { transform: scale(.97); }
 
-.topnav .tdato.mora b { color: #ff9d94; }
+.topnav .tdato.mora b { color: #d33f2e; }
+
+/* Corrección (2026-12-21): la barra de CF es clara, los datos van como sus píldoras */
+.topnav .tdato { background: #fff; border: 1px solid var(--border); color: #6b7686; }
+.topnav .tdato b { color: var(--vino); }
+.topnav .tdato.mora b { color: #d33f2e; }
+.topnav .td-mas { color: #177245; }
+.topnav .td-menos { color: #d33f2e; }
+.topnav .td-nom { color: var(--vino); }
