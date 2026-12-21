@@ -1169,3 +1169,6 @@ body.con-lista-viva { overscroll-behavior-y: none; }
 .topnav .td-mas { color: #7fe2a8; font-weight: 800; }
 .topnav .td-menos { color: #ff9d94; font-weight: 800; }
 .topnav .td-nom { font-weight: 800; color: #fff; margin-right: 2px; }
+
+a.tdato { text-decoration: none; cursor: pointer; }
+a.tdato:active { transform: scale(.97); }

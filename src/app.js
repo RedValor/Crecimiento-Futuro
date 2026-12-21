@@ -215,8 +215,8 @@ function layout(req, title, body, extra = '') {
       const av = stats.avanceQuincena(x.id);
       const delta = av.crecimiento > 0 ? ` <span class="td-mas">+${av.crecimiento}</span>` : av.crecimiento < 0 ? ` <span class="td-menos">${av.crecimiento}</span>` : '';
       const sanos = st.conteos.activos - st.moraClientes;
-      if (ps.length > 1) return `<span class="tdato"><span class="td-nom">${esc(x.name)}</span> Mora <b>${st.pctMora.toFixed(1)}%</b> · Clientes <b>${av.actuales}</b>${delta} · Sanos <b>${sanos}</b></span>`;
-      return `<span class="tdato">Mora <b>${st.pctMora.toFixed(1)}%</b></span><span class="tdato">Clientes <b>${av.actuales}</b>${delta}</span><span class="tdato">Sanos <b>${sanos}</b></span>`;
+      const nom = ps.length > 1 ? `<span class="td-nom">${esc(x.name)}</span> ` : '';
+      return `<a class="tdato" href="/cartera/${x.id}/mora">${nom}Mora <b>${st.pctMora.toFixed(1)}%</b></a><a class="tdato" href="/cartera/${x.id}/semana">${nom}Clientes <b>${av.actuales}</b>${delta}</a><span class="tdato">Sanos <b>${sanos}</b></span>`;
     }).join('');
   } else if (user && user.role === 'admin') {
     // La maestra ve la barra igual que los asesores, con el total de
@@ -232,7 +232,7 @@ function layout(req, title, body, extra = '') {
     }
     const pct = saldoTotal > 0 ? (moraSaldo / saldoTotal * 100) : 0;
     const delta = crecimiento > 0 ? ` <span class="td-mas">+${crecimiento}</span>` : crecimiento < 0 ? ` <span class="td-menos">${crecimiento}</span>` : '';
-    topnavHtml = `<span class="tdato">Mora <b>${pct.toFixed(1)}%</b></span><span class="tdato">Clientes <b>${clientes}</b>${delta}</span><span class="tdato">Sanos <b>${sanos}</b></span>`;
+    topnavHtml = `<a class="tdato" href="/resumen-carteras">Mora <b>${pct.toFixed(1)}%</b></a><a class="tdato" href="/resumen-carteras">Clientes <b>${clientes}</b>${delta}</a><span class="tdato">Sanos <b>${sanos}</b></span>`;
   } else if (user) {
     topnavHtml = `<a class="nav-pill" href="/carteras">🗂️ Carteras</a>${auth.esSupervision(user) ? '<a class="nav-pill" href="/resumen-carteras">🧾 Resumen de carteras</a>' : ''}${auth.esSupervision(user) ? '<a class="nav-pill" href="/bitacora">📋 Bitácora</a>' : ''}<a class="nav-pill" href="/cambiar-clave">🔑 Mi contraseña</a>`;
   }
