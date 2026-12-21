@@ -1347,3 +1347,72 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Renombre único de cartera (Víctor, 2026-12-21): la cartera 7 pasa de
+// asesor y su nombre guardado en `portfolios` cambia de «Luis Nicida»
+// a «Antonio Eslava». SOLO cambia ese nombre: no se toca la cuenta de
+// usuario de Luis ni la de Antonio, ni clientes, créditos, pagos,
+// cajas ni ninguna otra cartera. Corre UNA sola vez (marca en config)
+// y SOLO si la cartera 7 se llama exactamente «Luis Nicida»; si ya se
+// llama «Antonio Eslava» solo lo verifica y lo asienta, y si trae
+// cualquier otro nombre no toca nada. En todos los casos el veredicto
+// (aplicado o abortado, con el motivo) queda en la bitácora de la
+// cartera 7, porque los logs de Render no son accesibles.
+{
+  const MARCA_FIX_RENOMBRE = 'fix_renombre_cartera7_20261221';
+  const yaFixR = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_RENOMBRE);
+  if (!yaFixR) {
+    const PID_R = 7, ANTES_R = 'Luis Nicida', NUEVO_R = 'Antonio Eslava';
+    const victorR = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const veredictoR = (accion, detalle, marcaValor) => {
+      db.tx(() => {
+        db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(victorR ? victorR.id : null, 'victor', PID_R, null, accion, detalle);
+        db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+          .run(MARCA_FIX_RENOMBRE, marcaValor);
+      });
+    };
+    try {
+      const carteraR = db.prepare('SELECT * FROM portfolios WHERE id = ?').get(PID_R);
+      if (!carteraR) {
+        veredictoR('No aplicó el renombre de la cartera 7',
+          'Motivo: no existe una cartera con id 7. No se tocó nada: ninguna cartera cambió de nombre.',
+          'no aplicado 2026-12-21: no existe la cartera 7');
+        console.warn('[fix-renombre-cartera7] No se aplicó: no existe la cartera 7.');
+      } else if (carteraR.name === NUEVO_R) {
+        veredictoR('Verificó el renombre de la cartera 7',
+          'La cartera 7 ya se llamaba «Antonio Eslava»; este ajuste solo lo verificó y no movió nada.',
+          'verificado 2026-12-21: la cartera 7 ya se llamaba Antonio Eslava; no se movió nada');
+        console.log('[fix-renombre-cartera7] La cartera 7 ya se llamaba «Antonio Eslava»; no se movió nada.');
+      } else if (carteraR.name === ANTES_R) {
+        db.tx(() => {
+          db.prepare('UPDATE portfolios SET name = ? WHERE id = ? AND name = ?')
+            .run(NUEVO_R, PID_R, ANTES_R);
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(victorR ? victorR.id : null, 'victor', PID_R, null, 'Renombró la cartera',
+              'Por instrucción de Víctor, la cartera 7 cambió de nombre: «Luis Nicida» → «Antonio Eslava» (la cartera pasa a otro asesor). Solo cambió el nombre de la cartera: no se tocaron cuentas de usuario, clientes, créditos, pagos ni cajas.');
+          db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+            .run(MARCA_FIX_RENOMBRE, 'aplicado 2026-12-21: cartera 7 renombrada de «Luis Nicida» a «Antonio Eslava»');
+        });
+        console.log('[fix-renombre-cartera7] Cartera 7 renombrada: «Luis Nicida» → «Antonio Eslava».');
+      } else {
+        veredictoR('No aplicó el renombre de la cartera 7',
+          `Motivo: la cartera 7 se llama «${carteraR.name}» y este ajuste solo aplica si se llama exactamente «Luis Nicida». No se tocó nada: la cartera sigue con su nombre actual.`,
+          `no aplicado 2026-12-21: la cartera 7 se llama «${carteraR.name}» y no «Luis Nicida»`);
+        console.warn('[fix-renombre-cartera7] No se aplicó: la cartera 7 se llama «' + carteraR.name + '».');
+      }
+    } catch (e) {
+      console.error('[fix-renombre-cartera7] Error al verificar el renombre:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_RENOMBRE)) {
+          veredictoR('No aplicó el renombre de la cartera 7',
+            `Motivo: error interno al verificar el renombre (${e && e.message}). No se tocó nada: la cartera 7 sigue con su nombre actual.`,
+            `no aplicado 2026-12-21: error interno al verificar (${e && e.message})`);
+        }
+      } catch (e2) {
+        console.error('[fix-renombre-cartera7] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}

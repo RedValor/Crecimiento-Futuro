@@ -2574,3 +2574,36 @@ con `height` (el ancho queda automático, se conserva la proporción).
 No se tocó ningún otro elemento de la barra (píldoras de datos intactas)
 ni el logo del menú lateral (`.drawer-logo-h`, 34px) ni el del login.
 SW a **v55**.
+
+## La cartera 7 cambia de nombre: «Luis Nicida» → «Antonio Eslava» (2026-12-21)
+
+Instrucción de Víctor: la cartera 7 pasa a otro asesor (Antonio Eslava,
+que era coordinador) y la cartera se renombra.
+
+- **Ajuste protegido de una sola vez** en `src/db.js` (marca
+  `fix_renombre_cartera7_20261221` en `config`), con el patrón de los
+  `fix_...` anteriores: al arrancar, SOLO si la cartera 7 se llama
+  exactamente «Luis Nicida» le cambia el nombre a **«Antonio Eslava»**
+  en una sola transacción y lo asienta en la bitácora de la cartera
+  («Renombró la cartera»). Si ya se llama «Antonio Eslava» solo lo
+  verifica y lo asienta; si trae cualquier otro nombre, **aborta sin
+  tocar nada**. En todos los casos el veredicto (aplicado o abortado,
+  con el motivo) queda en la bitácora de la cartera 7.
+- **No se tocó**: las cuentas de usuario (ni la de Luis ni la de
+  Antonio), clientes, créditos, pagos, cajas ni ninguna otra cartera.
+- **Ojo, consecuencia de la regla por nombre**: las carteras con los
+  tres tipos de crédito en Nueva Venta se reconocen por el NOMBRE de
+  la cartera (`CARTERAS_TIPOS_COMPLETOS` en `src/util.js`: «luis
+  nicida» y «rafaela ficachi»). Al renombrar, la cartera 7 deja de
+  coincidir con esa lista y sus ventas nuevas quedan **solo Diario**
+  (forzado también en el servidor), como todas las demás salvo
+  Rafaela. Los créditos ya registrados no cambian en nada. Si Víctor
+  quiere que esta cartera conserve los tres tipos, hay que poner
+  «antonio eslava» en esa lista en un cambio aparte.
+- **Probado en local** (bases temporales sembradas): aplica y es
+  idempotente (segundo arranque no duplica el asiento); con el nombre
+  ya cambiado solo verifica; con un nombre distinto aborta sin tocar
+  nada y deja el motivo en la bitácora. Por HTTP con la cuenta
+  maestra, la lista de carteras muestra «Antonio Eslava» y las demás
+  conservan su nombre. **Sin cambio de SW (sigue v55)**: el cambio es
+  solo de servidor/datos.
