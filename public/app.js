@@ -637,7 +637,11 @@
                   ? card.getAttribute('data-adelanto') === '1'
                   : card.getAttribute('data-status') === filtroActivo);
         var okTexto = !q || normalizar(card.getAttribute('data-name')).indexOf(q) !== -1;
-        var show = okEstado && okTexto;
+        // Al buscar por nombre, la búsqueda manda sobre el apartado
+        // activo (Víctor, 2026-12-20): si la clienta ya pagó y está en
+        // «Pagaron», aparece aunque el apartado activo sea «Todos», sin
+        // tener que cambiar de apartado para encontrarla.
+        var show = q ? okTexto : (okEstado && okTexto);
         card.style.display = show ? '' : 'none';
         if (show) visibles++;
       });

@@ -1553,31 +1553,6 @@ ${agregarClienteHtml}
         <button type="button" class="fchip crit" data-filter="criticos">Críticos <b data-count="criticos">${nCriticos}</b></button>
       </div>
     </div>
-    <div id="buscar-global-wrap"></div>
-    <script>
-    // Buscador global desde Ventas (Víctor, 2026-12-20): al escribir en
-    // el buscador de esta cartera, además del filtro de la lista de hoy
-    // se buscan coincidencias en las demás carteras y apartados, con el
-    // estado del cliente (pagó, no pagó o le falta el pago). El script
-    // vive en la página y no en app.js por la caché del service worker.
-    (function () {
-      var input = document.getElementById('buscar-cliente');
-      var wrap = document.getElementById('buscar-global-wrap');
-      if (!input || !wrap) return;
-      var timer = null, ultimo = '';
-      function buscar() {
-        var q = input.value.trim();
-        if (q.length < 2) { wrap.innerHTML = ''; ultimo = ''; return; }
-        if (q === ultimo) return;
-        ultimo = q;
-        fetch('/cartera/${portfolio.id}/buscar-global?q=' + encodeURIComponent(q))
-          .then(function (r) { return r.text(); })
-          .then(function (html) { if (input.value.trim() === ultimo) wrap.innerHTML = html; })
-          .catch(function () {});
-      }
-      input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(buscar, 300); });
-    })();
-    </script>
     <div id="lista-clientes" data-sello="${selloPagina}" data-day="${day}" data-cerrado="${s.cerrado ? 1 : 0}" data-caja="${caja ? 1 : 0}">
     ${listaClientes.map(c => clienteCardHtml(req, c, s, soloLectura)).join('') || '<p class="muted">Sin clientes.</p>'}
     </div>
@@ -1608,46 +1583,6 @@ ${agregarClienteHtml}
 // en vivo, para repintar SIN recargar: la conciliación y los totales del
 // refresco son los de una recarga normal porque salen del mismo cálculo
 // (vistaCartera + statsCartera + cuadreCaja).
-// Buscador global desde Ventas (Víctor, 2026-12-20): al buscar en el
-// buscador de Ventas, además de filtrar la lista de hoy, aparecen las
-// coincidencias de TODAS las carteras accesibles con el estado del
-// cliente en el día de trabajo de SU cartera: si pagó, no pagó, pagó
-// con adelanto o le falta el pago. De la cartera abierta solo trae los
-// terminados, que son los que no salen en la lista de hoy (viven en el
-// apartado «✅ Terminados»). Devuelve el fragmento HTML que la página
-// pinta bajo el buscador.
-app.get('/cartera/:id/buscar-global', auth.requireLogin, (req, res) => {
-  const portfolio = getPortfolio(req, res, req.params.id);
-  if (!portfolio) return;
-  const q = String(req.query.q || '').trim().replace(/[%_]/g, '');
-  if (q.length < 2) return res.send('');
-  const ids = new Set(auth.accessiblePortfolios(req.user).map(p => p.id));
-  const filas = db.prepare(`SELECT c.*, p.name AS cartera_nombre FROM clients c JOIN portfolios p ON p.id = c.portfolio_id
-    WHERE c.name LIKE ? ORDER BY c.name LIMIT 30`).all(`%${q}%`)
-    .filter(c => ids.has(c.portfolio_id))
-    .filter(c => c.portfolio_id !== portfolio.id || !!c.termino_day_key || c.saldo_cents <= 0);
-  if (!filas.length) return res.send('');
-  const html = filas.map(c => {
-    const ult = stats.ultimaCaja(c.portfolio_id);
-    const dia = stats.diaDeTrabajo(c.portfolio_id) || (ult ? ult.day_key : todayKey());
-    const terminado = !!c.termino_day_key || c.saldo_cents <= 0;
-    let estado;
-    if (terminado) {
-      estado = '✅ Crédito terminado';
-    } else {
-      const pago = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS t FROM payments WHERE client_id = ? AND day_key = ?').get(c.id, dia).t;
-      const marca = db.prepare('SELECT reason FROM no_payments WHERE client_id = ? AND day_key = ?').get(c.id, dia);
-      const adelanto = db.prepare('SELECT 1 AS ok FROM adelantos WHERE client_id = ? AND day_key = ?').get(c.id, dia);
-      if (pago > 0) estado = `✅ Pagó ${fmtMoney(pago)}`;
-      else if (marca && marca.reason === 'sin_pago') estado = '❌ No dio pago';
-      else if (adelanto) estado = '🟦 Pagado con adelanto';
-      else if (!tocaPagar(c, dia)) estado = 'Hoy no le toca pagar';
-      else estado = '⏳ Le falta el pago (sin registrar)';
-    }
-    return `<div class="card"><div class="drow"><span><b>${esc(c.name)}</b><br><small class="muted">${esc(c.cartera_nombre)} · ${esc(tipoDe(c).label)} · ${estado}${terminado ? '' : ` · Saldo ${fmtMoney(c.saldo_cents)} · Pago ${fmtMoney(c.cuota_cents)}`}</small></span><a class="btn small" href="/cliente/${c.id}/estado">Ver estado</a></div></div>`;
-  }).join('');
-  res.send(`<h3 class="rc-semana-tit">🌎 También en otras carteras y apartados</h3>${html}`);
-});
 
 app.get('/cartera/:id/estado', auth.requireLogin, (req, res) => {
   const portfolio = getPortfolio(req, res, req.params.id);
