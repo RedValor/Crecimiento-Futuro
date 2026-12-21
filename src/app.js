@@ -216,7 +216,7 @@ function layout(req, title, body, extra = '') {
       const delta = av.crecimiento > 0 ? ` <span class="td-mas">+${av.crecimiento}</span>` : av.crecimiento < 0 ? ` <span class="td-menos">${av.crecimiento}</span>` : '';
       const sanos = st.conteos.activos - st.moraClientes;
       const nom = ps.length > 1 ? `<span class="td-nom">${esc(x.name)}</span> ` : '';
-      return `<a class="tdato mora" href="/cartera/${x.id}/mora">${nom}Mora <b>${st.pctMora.toFixed(1)}%</b></a><a class="tdato" href="/cartera/${x.id}/semana">${nom}Clientes <b>${av.actuales}</b>${delta}</a><span class="tdato">Sanos <b>${sanos}</b></span>`;
+      return `<a class="tdato mora" href="/cartera/${x.id}/mora">${nom}Mora <b>${st.pctMoraSaldo.toFixed(1)}%</b></a><a class="tdato" href="/cartera/${x.id}/semana">${nom}Clientes <b>${av.actuales}</b>${delta}</a><span class="tdato">Sanos <b>${sanos}</b></span>`;
     }).join('');
   } else if (user && user.role === 'admin') {
     // La maestra ve la barra igual que los asesores: dentro de una
@@ -230,7 +230,7 @@ function layout(req, title, body, extra = '') {
       const av = stats.avanceQuincena(pVista.id);
       const delta = av.crecimiento > 0 ? ` <span class="td-mas">+${av.crecimiento}</span>` : av.crecimiento < 0 ? ` <span class="td-menos">${av.crecimiento}</span>` : '';
       const sanos = st.conteos.activos - st.moraClientes;
-      topnavHtml = `<a class="tdato mora" href="/cartera/${pVista.id}/mora">Mora <b>${st.pctMora.toFixed(1)}%</b></a><a class="tdato" href="/cartera/${pVista.id}/semana">Clientes <b>${av.actuales}</b>${delta}</a><span class="tdato">Sanos <b>${sanos}</b></span>`;
+      topnavHtml = `<a class="tdato mora" href="/cartera/${pVista.id}/mora">Mora <b>${st.pctMoraSaldo.toFixed(1)}%</b></a><a class="tdato" href="/cartera/${pVista.id}/semana">Clientes <b>${av.actuales}</b>${delta}</a><span class="tdato">Sanos <b>${sanos}</b></span>`;
     } else {
       let moraSaldo = 0, saldoTotal = 0, clientes = 0, crecimiento = 0, sanos = 0;
       for (const x of ps) {
