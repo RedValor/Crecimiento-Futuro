@@ -4819,3 +4819,237 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Fix dirigido v3 de los sobrantes de la cartera 6 — Jorge Borvonio
+// (Víctor, 2026-12-21): la v2 (fix_sobrantes_jorge_20261221_v2,
+// v61) identificó en producción, en su propio veredicto de
+// bitácora (15:09), los pagos sobrantes de estos tres clientes,
+// pero NO los borró: su guardia de multiconjuntos comparaba contra
+// historiales de la hoja que no cuadraban exacto. Los sobrantes
+// son registros puntuales con fecha almacenada en 2025 (residuos
+// de la importación original; la hoja «Gestión de cobranza 18-12»
+// es 2026 y no los trae):
+// 1. Claudia Vazquez Leon: 1 pago de $110 con fecha almacenada
+//    2025-11-13 (la hoja marca 13 pagos, la app 14). Saldo
+//    verificado $1,320 → hoja $1,430.
+// 2. Tomasa Hernandez Hernnadez: 1 pago de $220 con fecha
+//    almacenada 2025-12-15 (hoja 6 pagos, app 7). Saldo $4,180 →
+//    hoja $4,400.
+// 3. Fernando David Albino Ortiz: 5 pagos de $110 con fechas
+//    almacenadas 2025-11-28, 2025-12-01, 2025-12-03, 2025-12-05 y
+//    2025-12-08 (hoja 18 pagos, app 23). Saldo $110 → hoja $660.
+// Esta v3 NO usa diff de multiconjuntos ni ventanas de fechas:
+// localiza cada registro fantasma por (crédito, fecha almacenada
+// exacta, monto) — debe existir EXACTAMENTE UNO por referencia —
+// y lo borra con la mecánica de la propia app (borrado del renglón
+// y reparación de la cadena de «saldo de antes» de los pagos
+// posteriores), recalculando saldo y cuotas del crédito.
+// Guardias por cliente (cualquiera que falle lo salta SIN tocar
+// nada, con la razón exacta y los datos reales encontrados —
+// fechas y montos de sus pagos más antiguos — en el veredicto):
+// crédito activo único en la cartera 6 (nombre normalizado, monto
+// y cuota); saldo vivo == saldo verificado − pagos de HOY
+// (day_key 2026-12-21, intocables); sin condonaciones; cada
+// registro fantasma existe tal cual (uno solo y aplicado); la
+// suma de los fantasmas == saldo de la hoja − saldo verificado; y
+// el conteo de pagos aplicados del crédito == conteo de la hoja +
+// fantasmas + pagos de hoy. Tras borrar: saldo == saldo de la
+// hoja − pagos de hoy y conteo == conteo de la hoja + pagos de
+// hoy (verificado dentro de la misma transacción). Aplique, salte
+// o aborte, el veredicto completo queda en la bitácora de la
+// cartera 6 en la misma transacción que la marca de idempotencia,
+// porque los logs de Render no son accesibles. No se abre ni se
+// cierra ninguna caja: la app está EN USO. Corre UNA sola vez
+// (marca en config). SW a v63.
+{
+  const MARCA_FIX_V3 = 'fix_sobrantes_jorge_20261221_v3';
+  const yaV3 = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_V3);
+  if (!yaV3) {
+    const { atrasoPagos: atrasoV3, enAtraso: enAtrasoV3 } = require('./util');
+    const PID_V3 = 6, HOY_V3 = '2026-12-21', CORTE_MORA_V3 = '2026-12-20';
+    const victorV3 = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidV3 = victorV3 ? victorV3.id : null;
+    const dineroV3 = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normV3 = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const fmtPagosV3 = (a) => String(Math.round((Number(a) || 0) * 100) / 100);
+    // [nombre, monto, cuota, saldo verificado 21/12, saldo hoja 18/12, conteo de pagos de la hoja, registros fantasma (fecha almacenada, monto)] — todo en centavos.
+    const LISTA_V3 = [
+      { nombre: 'Claudia Vazquez Leon', monto: 200000, cuota: 11000, saldoVerificado: 132000, saldoHoja: 143000, conteoHoja: 13,
+        fantasmas: [['2025-11-13', 11000]] },
+      { nombre: 'Tomasa Hernandez Hernnadez', monto: 400000, cuota: 22000, saldoVerificado: 418000, saldoHoja: 440000, conteoHoja: 6,
+        fantasmas: [['2025-12-15', 22000]] },
+      { nombre: 'Fernando David Albino Ortiz', monto: 200000, cuota: 11000, saldoVerificado: 11000, saldoHoja: 66000, conteoHoja: 18,
+        fantasmas: [['2025-11-28', 11000], ['2025-12-01', 11000], ['2025-12-03', 11000], ['2025-12-05', 11000], ['2025-12-08', 11000]] },
+    ];
+    const asentarV3 = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidV3, 'victor', PID_V3, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_V3, marcaValor);
+    };
+    // Mora de la cartera 6 con las MISMAS funciones de la app
+    // (src/util.js, como la calcula src/stats.js): saldo completo de
+    // los clientes en atraso acumulado al cierre de ayer.
+    const moraCarteraV3 = () => {
+      const activos = db.prepare('SELECT * FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').all(PID_V3);
+      const saldoTotal = activos.reduce((s, c) => s + c.saldo_cents, 0);
+      const enMora = activos.filter((c) => enAtrasoV3(c, CORTE_MORA_V3));
+      const moraSaldo = enMora.reduce((s, c) => s + c.saldo_cents, 0);
+      return { n: activos.length, saldoTotal, moraSaldo, moraN: enMora.length, pct: saldoTotal > 0 ? (moraSaldo / saldoTotal) * 100 : 0 };
+    };
+    // Fechas y montos de los pagos aplicados más antiguos del
+    // crédito: se asientan en la razón cuando una guardia salta al
+    // cliente, para que el veredicto traiga los datos reales.
+    const antiguosV3 = (clientId) => db.prepare('SELECT day_key, amount_cents FROM payments WHERE client_id = ? AND applied = 1 ORDER BY day_key, id LIMIT 8').all(clientId)
+      .map((p) => `${p.day_key}: ${dineroV3(p.amount_cents)}`).join('; ');
+    try {
+      const antesV3 = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_V3);
+      const moraAntesV3 = moraCarteraV3();
+      const planesV3 = [];
+      for (const e of LISTA_V3) {
+        const plan = { entrada: e, estado: 'pendiente', razon: '', cli: null, pagosHoy: 0, nPagosHoy: 0, objetivo: 0, filas: [] };
+        planesV3.push(plan);
+        const filasV3 = db.prepare('SELECT * FROM clients WHERE portfolio_id = ?').all(PID_V3)
+          .filter((f) => normV3(f.name) === normV3(e.nombre) && f.cuota_cents === e.cuota
+            && (f.monto_otorgado_cents == null || f.monto_otorgado_cents === e.monto));
+        const activosV3 = filasV3.filter((f) => !f.termino_day_key);
+        if (!filasV3.length) { plan.estado = 'saltado'; plan.razon = 'no se encontró en la cartera 6 ningún crédito con ese nombre, monto y cuota'; continue; }
+        if (!activosV3.length) { plan.estado = 'saltado'; plan.razon = `el crédito ya terminó (el ${filasV3[0].termino_day_key}) y no se toca`; continue; }
+        if (activosV3.length > 1) { plan.estado = 'saltado'; plan.razon = `hay ${activosV3.length} créditos activos que coinciden (nombre, monto y cuota) y no se toca ninguno por ambiguo`; continue; }
+        const cli = activosV3[0];
+        plan.cli = cli;
+        const hoyV3 = db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND day_key = ? AND applied = 1").get(cli.id, HOY_V3);
+        plan.pagosHoy = hoyV3.s; plan.nPagosHoy = hoyV3.n;
+        const esperadoV3 = e.saldoVerificado - plan.pagosHoy;
+        if (cli.saldo_cents !== esperadoV3) {
+          plan.estado = 'saltado';
+          plan.razon = `su saldo vivo es ${dineroV3(cli.saldo_cents)} y no ${dineroV3(esperadoV3)} (saldo verificado ${dineroV3(e.saldoVerificado)} menos pagos de hoy ${dineroV3(plan.pagosHoy)}): algo cambió después de la verificación de la v2. Sus pagos más antiguos (fecha almacenada y monto): ${antiguosV3(cli.id)}`;
+          continue;
+        }
+        plan.objetivo = e.saldoHoja - plan.pagosHoy;
+        if (plan.objetivo <= 0) { plan.estado = 'saltado'; plan.razon = `con los pagos de hoy (${dineroV3(plan.pagosHoy)}) el saldo según la hoja quedaría en ${dineroV3(plan.objetivo)}: no es el caso verificado y no se toca`; continue; }
+        const condsV3 = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ?').get(cli.id).n;
+        if (condsV3 > 0) { plan.estado = 'saltado'; plan.razon = `trae ${condsV3} condonación(es) registrada(s): no es el caso verificado y no se toca. Sus pagos más antiguos (fecha almacenada y monto): ${antiguosV3(cli.id)}`; continue; }
+        const sumaFantasmasV3 = e.fantasmas.reduce((t, [, m]) => t + m, 0);
+        if (sumaFantasmasV3 !== e.saldoHoja - e.saldoVerificado) {
+          plan.estado = 'saltado';
+          plan.razon = `los registros fantasma del diagnóstico suman ${dineroV3(sumaFantasmasV3)} y la diferencia de saldos (hoja − verificado) es ${dineroV3(e.saldoHoja - e.saldoVerificado)}: no es el caso verificado y no se toca`;
+          continue;
+        }
+        // Localización puntual de cada registro fantasma: debe
+        // existir EXACTAMENTE UNO con esa fecha almacenada y ese
+        // monto, y debe estar aplicado.
+        let problemaV3 = '';
+        for (const [f, m] of e.fantasmas) {
+          const filasF = db.prepare('SELECT id, applied FROM payments WHERE client_id = ? AND day_key = ? AND amount_cents = ? ORDER BY id').all(cli.id, f, m);
+          if (filasF.length !== 1) {
+            problemaV3 = `se esperaba EXACTAMENTE UN pago de ${dineroV3(m)} con fecha almacenada ${f} y se encontraron ${filasF.length}`;
+            break;
+          }
+          if (!filasF[0].applied) {
+            problemaV3 = `el pago de ${dineroV3(m)} con fecha almacenada ${f} (#${filasF[0].id}) NO está aplicado: no es el registro fantasma del diagnóstico`;
+            break;
+          }
+          plan.filas.push({ id: filasF[0].id, day_key: f, amount_cents: m });
+        }
+        if (problemaV3) {
+          plan.estado = 'saltado';
+          plan.razon = `${problemaV3}. No se tocó nada. Sus pagos más antiguos (fecha almacenada y monto): ${antiguosV3(cli.id)}`;
+          continue;
+        }
+        const conteoV3 = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1').get(cli.id).n;
+        const conteoEsperadoV3 = e.conteoHoja + e.fantasmas.length + plan.nPagosHoy;
+        if (conteoV3 !== conteoEsperadoV3) {
+          plan.estado = 'saltado';
+          plan.razon = `su crédito trae ${conteoV3} pagos aplicados y el diagnóstico verificado esperaba ${conteoEsperadoV3} (hoja ${e.conteoHoja} + ${e.fantasmas.length} fantasma(s) + ${plan.nPagosHoy} de hoy): no cuadra y no se toca. Sus pagos más antiguos (fecha almacenada y monto): ${antiguosV3(cli.id)}`;
+          continue;
+        }
+        plan.estado = 'listo';
+      }
+      const aplicadosV3 = [], saltadosV3 = [];
+      let totalEliminadoV3 = 0, totalPagosV3 = 0;
+      const porDiaV3 = new Map();
+      db.tx(() => {
+        const delPagoV3 = db.prepare('DELETE FROM payments WHERE id = ?');
+        const posterioresDeV3 = db.prepare('SELECT id, saldo_antes_cents FROM payments WHERE client_id = ? AND id > ? AND saldo_antes_cents IS NOT NULL ORDER BY id');
+        const updCadenaV3 = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+        for (const plan of planesV3) {
+          const e = plan.entrada;
+          if (plan.estado !== 'listo') { saltadosV3.push(`${e.nombre} — ${plan.razon}`); continue; }
+          const cli = plan.cli;
+          let sumaV3 = 0;
+          const detallePagosV3 = [];
+          const reparadosV3 = new Set();
+          const filasOrdV3 = [...plan.filas].sort((a, b) => a.id - b.id);
+          for (const row of filasOrdV3) {
+            // Repara la cadena de «saldo de antes» de los pagos
+            // posteriores que la traen (como en los fix anteriores):
+            // su saldo de antes sube por lo eliminado que iba antes
+            // de ellos, y sus cuotas de antes se recalculan del
+            // saldo, con la fórmula de la propia app.
+            for (const post of posterioresDeV3.all(cli.id, row.id)) {
+              const nuevoAntesV3 = post.saldo_antes_cents + row.amount_cents;
+              updCadenaV3.run(nuevoAntesV3, Math.round((nuevoAntesV3 / cli.cuota_cents) * 100) / 100, post.id);
+              reparadosV3.add(post.id);
+            }
+            delPagoV3.run(row.id);
+            sumaV3 += row.amount_cents;
+            porDiaV3.set(row.day_key, (porDiaV3.get(row.day_key) || 0) + row.amount_cents);
+            detallePagosV3.push(`${row.day_key}: ${dineroV3(row.amount_cents)} (#${row.id})`);
+          }
+          const cuotasV3 = Math.round((plan.objetivo / cli.cuota_cents) * 100) / 100;
+          db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(plan.objetivo, cuotasV3, cli.id);
+          // Verificación dentro de la misma transacción: el saldo y
+          // el conteo de pagos deben quedar EXACTO como manda la
+          // hoja; si no, se revierte todo.
+          const cliDespuesV3 = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+          const conteoDespuesV3 = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1').get(cli.id).n;
+          if (cliDespuesV3.saldo_cents !== plan.objetivo || conteoDespuesV3 !== e.conteoHoja + plan.nPagosHoy) {
+            throw new Error(`verificación interna falló en ${e.nombre}: saldo ${dineroV3(cliDespuesV3.saldo_cents)} (objetivo ${dineroV3(plan.objetivo)}), conteo ${conteoDespuesV3} (esperado ${e.conteoHoja + plan.nPagosHoy})`);
+          }
+          totalEliminadoV3 += sumaV3; totalPagosV3 += filasOrdV3.length;
+          const atrasoDespuesV3 = atrasoV3(cliDespuesV3, CORTE_MORA_V3);
+          const atrasoTxtV3 = atrasoDespuesV3 > 0.01
+            ? `${fmtPagosV3(atrasoDespuesV3)} pago(s) (${dineroV3(Math.round(atrasoDespuesV3 * cli.cuota_cents))} de atraso)`
+            : (atrasoDespuesV3 < -0.01
+              ? `0 pago(s) (al corriente; trae ${fmtPagosV3(-atrasoDespuesV3)} pago(s) adelantados)`
+              : '0 pago(s) (al corriente)');
+          const detalleCliV3 = `Fix dirigido v3 contra la hoja «Gestión de cobranza 18-12» (orden de Víctor, 2026-12-21: dejar el crédito como dice la hoja): se eliminaron ${filasOrdV3.length} pago(s) fantasma con fecha almacenada en 2025 (residuos de la importación original que la hoja no trae), por ${dineroV3(sumaV3)} (${detallePagosV3.join('; ')}), ya identificados en el veredicto de la v2. Al quitarlos el saldo SUBE de ${dineroV3(cli.saldo_cents)} a ${dineroV3(plan.objetivo)} (el de la hoja al 18/12${plan.pagosHoy ? `, menos ${dineroV3(plan.pagosHoy)} pagados hoy, que no se tocaron` : ''}) y su conteo de pagos queda en ${conteoDespuesV3} (el de la hoja${plan.nPagosHoy ? ` más ${plan.nPagosHoy} de hoy` : ''}).${reparadosV3.size ? ` Se reparó el «saldo de antes» de ${reparadosV3.size} pago(s) posteriores.` : ''} Su atraso al cierre de ayer queda en ${atrasoTxtV3}. No se tocó ningún otro pago suyo.`;
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidV3, 'victor', PID_V3, cli.id, 'Quitó pago fantasma contra la hoja', detalleCliV3);
+          aplicadosV3.push(`${e.nombre}: ${filasOrdV3.length} pago(s) fantasma por ${dineroV3(sumaV3)} eliminados, saldo a ${dineroV3(plan.objetivo)}, conteo de pagos en ${conteoDespuesV3}, atraso al cierre de ayer en ${atrasoTxtV3}`);
+        }
+        const despuesV3 = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_V3);
+        const moraDespuesV3 = moraCarteraV3();
+        const diasV3 = [...porDiaV3.entries()].sort().map(([f, m]) => `${f}: −${dineroV3(m)}`).join('; ');
+        const fmtMoraV3 = (m) => `${dineroV3(m.moraSaldo)} (${(Math.round(m.pct * 10) / 10).toLocaleString('es-MX')}% · ${m.moraN} cliente(s))`;
+        const detalleV3 = [
+          'Orden de Víctor (2026-12-21): los tres clientes de la cartera 6 (Jorge Borvonio) quedan EXACTAMENTE como dice la hoja del empleador «Gestión de cobranza 18-12» («ponlos a como esta mi hoja»). Fix dirigido v3: se eliminan SOLO los pagos fantasma que la v2 ya identificó en producción en su veredicto (7 registros con fecha almacenada en 2025: 1 de Claudia, 1 de Tomasa y 5 de Fernando; residuos de la importación original que la hoja no trae), localizados puntualmente por (crédito, fecha almacenada, monto) — sin diff de multiconjuntos ni ventanas de fechas — con el saldo y las cuotas recalculados como hace la propia app al quitar un pago, sin tocar la cobranza de hoy ni ningún otro pago.',
+          `Aplicados (${aplicadosV3.length} clientes, ${totalPagosV3} pagos, ${dineroV3(totalEliminadoV3)}): ${aplicadosV3.length ? aplicadosV3.join(' · ') : 'ninguno'}.`,
+          saltadosV3.length ? `Saltados (${saltadosV3.length}): ${saltadosV3.join(' · ')}.` : 'Sin clientes saltados.',
+          diasV3 ? `Recaudado que baja en Cortes de días anteriores: ${diasV3}.` : 'Ningún Corte anterior cambió.',
+          `Cartera 6 antes: ${antesV3.n} créditos activos, ${dineroV3(antesV3.s)} de saldo. Después: ${despuesV3.n} créditos activos, ${dineroV3(despuesV3.s)} de saldo.`,
+          `Mora de la cartera 6 (regla de la app, al cierre de ayer ${CORTE_MORA_V3}): antes ${fmtMoraV3(moraAntesV3)}; después ${fmtMoraV3(moraDespuesV3)}.`,
+          'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni ningún registro con day_key 2026-12-21.',
+        ].join(' ');
+        asentarV3(aplicadosV3.length ? 'Quitó pagos fantasma de la cartera de Jorge contra la hoja (fix dirigido v3)' : 'No aplicó el fix dirigido v3 de pagos fantasma de la cartera de Jorge',
+          detalleV3,
+          `aplicado 2026-12-21: fix dirigido v3 de los sobrantes de la cartera 6 identificados por la v2; ${aplicadosV3.length} de 3 clientes ajustados a la hoja, ${totalPagosV3} pagos fantasma (fechas 2025) por ${dineroV3(totalEliminadoV3)} eliminados; saltados: ${saltadosV3.length}; cartera 6 queda con ${despuesV3.n} activos, ${dineroV3(despuesV3.s)} de saldo y mora de ${dineroV3(moraDespuesV3.moraSaldo)} (${moraDespuesV3.moraN} clientes)`);
+        console.log(`[fix-sobrantes-jorge-v3] Aplicados ${aplicadosV3.length} de 3 (${totalPagosV3} pagos fantasma, ${dineroV3(totalEliminadoV3)}); saltados ${saltadosV3.length}. Cartera 6: ${despuesV3.n} activos, ${dineroV3(despuesV3.s)}; mora ${dineroV3(moraDespuesV3.moraSaldo)} (${moraDespuesV3.moraN} clientes).`);
+      });
+    } catch (e) {
+      console.error('[fix-sobrantes-jorge-v3] Error al verificar/aplicar el fix dirigido:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_V3)) {
+          db.tx(() => {
+            asentarV3('No aplicó el fix dirigido v3 de pagos fantasma de la cartera de Jorge',
+              `Motivo: error interno al verificar/aplicar el fix dirigido (${e && e.message}). La transacción se revirtió completa: no se eliminó ningún pago y la cartera 6 sigue como estaba.`,
+              `no aplicado 2026-12-21: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-sobrantes-jorge-v3] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
