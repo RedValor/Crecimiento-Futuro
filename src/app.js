@@ -219,20 +219,31 @@ function layout(req, title, body, extra = '') {
       return `<a class="tdato mora" href="/cartera/${x.id}/mora">${nom}Mora <b>${st.pctMora.toFixed(1)}%</b></a><a class="tdato" href="/cartera/${x.id}/semana">${nom}Clientes <b>${av.actuales}</b>${delta}</a><span class="tdato">Sanos <b>${sanos}</b></span>`;
     }).join('');
   } else if (user && user.role === 'admin') {
-    // La maestra ve la barra igual que los asesores, con el total de
-    // todas las carteras (Víctor, 2026-12-21).
+    // La maestra ve la barra igual que los asesores: dentro de una
+    // cartera, los datos de ESA cartera; fuera, el total global
+    // (Víctor, 2026-12-21).
     const ps = db.prepare('SELECT * FROM portfolios ORDER BY id').all();
-    let moraSaldo = 0, saldoTotal = 0, clientes = 0, crecimiento = 0, sanos = 0;
-    for (const x of ps) {
-      const st = stats.statsCartera(x, stats.diaDeTrabajo(x.id) || todayKey());
-      const av = stats.avanceQuincena(x.id);
-      moraSaldo += st.moraSaldoCents; saldoTotal += st.saldoPorRecaudar;
-      clientes += av.actuales; crecimiento += av.crecimiento;
-      sanos += st.conteos.activos - st.moraClientes;
+    const mCartera = /^\/cartera\/(\d+)(\/|$)/.exec(req.path || '');
+    const pVista = mCartera ? ps.find(x => x.id === Number(mCartera[1])) : null;
+    if (pVista) {
+      const st = stats.statsCartera(pVista, stats.diaDeTrabajo(pVista.id) || todayKey());
+      const av = stats.avanceQuincena(pVista.id);
+      const delta = av.crecimiento > 0 ? ` <span class="td-mas">+${av.crecimiento}</span>` : av.crecimiento < 0 ? ` <span class="td-menos">${av.crecimiento}</span>` : '';
+      const sanos = st.conteos.activos - st.moraClientes;
+      topnavHtml = `<a class="tdato mora" href="/cartera/${pVista.id}/mora">Mora <b>${st.pctMora.toFixed(1)}%</b></a><a class="tdato" href="/cartera/${pVista.id}/semana">Clientes <b>${av.actuales}</b>${delta}</a><span class="tdato">Sanos <b>${sanos}</b></span>`;
+    } else {
+      let moraSaldo = 0, saldoTotal = 0, clientes = 0, crecimiento = 0, sanos = 0;
+      for (const x of ps) {
+        const st = stats.statsCartera(x, stats.diaDeTrabajo(x.id) || todayKey());
+        const av = stats.avanceQuincena(x.id);
+        moraSaldo += st.moraSaldoCents; saldoTotal += st.saldoPorRecaudar;
+        clientes += av.actuales; crecimiento += av.crecimiento;
+        sanos += st.conteos.activos - st.moraClientes;
+      }
+      const pct = saldoTotal > 0 ? (moraSaldo / saldoTotal * 100) : 0;
+      const delta = crecimiento > 0 ? ` <span class="td-mas">+${crecimiento}</span>` : crecimiento < 0 ? ` <span class="td-menos">${crecimiento}</span>` : '';
+      topnavHtml = `<a class="tdato mora" href="/resumen-carteras">Mora <b>${pct.toFixed(1)}%</b></a><a class="tdato" href="/resumen-carteras">Clientes <b>${clientes}</b>${delta}</a><span class="tdato">Sanos <b>${sanos}</b></span>`;
     }
-    const pct = saldoTotal > 0 ? (moraSaldo / saldoTotal * 100) : 0;
-    const delta = crecimiento > 0 ? ` <span class="td-mas">+${crecimiento}</span>` : crecimiento < 0 ? ` <span class="td-menos">${crecimiento}</span>` : '';
-    topnavHtml = `<a class="tdato mora" href="/resumen-carteras">Mora <b>${pct.toFixed(1)}%</b></a><a class="tdato" href="/resumen-carteras">Clientes <b>${clientes}</b>${delta}</a><span class="tdato">Sanos <b>${sanos}</b></span>`;
   } else if (user) {
     topnavHtml = `<a class="nav-pill" href="/carteras">🗂️ Carteras</a>${auth.esSupervision(user) ? '<a class="nav-pill" href="/resumen-carteras">🧾 Resumen de carteras</a>' : ''}${auth.esSupervision(user) ? '<a class="nav-pill" href="/bitacora">📋 Bitácora</a>' : ''}<a class="nav-pill" href="/cambiar-clave">🔑 Mi contraseña</a>`;
   }
