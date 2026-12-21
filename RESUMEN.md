@@ -2564,3 +2564,13 @@ apartado de ventas déjalo como estaba».
   pago; el texto del Resumen trae «(cuota $…)»; (e) ninguna cifra
   cambió: total recaudado $495.00 y saldos $55.00 / $0.00, idénticos
   a antes del cambio. SW a **v39**.
+
+## Logo de la barra superior más chico (2026-12-21)
+
+Víctor: en Android el logo horizontal «CRECIMIENTO FUTURO» de la barra
+superior se veía muy grande. Se redujo la altura de despliegue de
+`.brand-logo-h` en `public/style.css` de **30px a 18px** (−40%), solo
+con `height` (el ancho queda automático, se conserva la proporción).
+No se tocó ningún otro elemento de la barra (píldoras de datos intactas)
+ni el logo del menú lateral (`.drawer-logo-h`, 34px) ni el del login.
+SW a **v55**.
