@@ -1991,3 +1991,1219 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Corrección única de datos (Víctor, 2026-12-21): conciliación de la
+// cartera de Jorge Borvonio (cartera 6) contra la hoja del empleador
+// «Gestión de cobranza 18-12». En la app faltan pagos que la hoja SÍ
+// trae (Jorge capturó menos de lo que cobró en papel), y por esos
+// faltantes la app le marca a Jorge una mora inflada (~50%) cuando la
+// real, según la hoja, es de un dígito. Víctor aprobó expresamente:
+// «Concilia la cartera de Jorge en la app contra su hoja».
+//
+// Alcance EXACTO: 15 créditos Diario de la cartera 6 (lista abajo, con
+// el saldo verificado en la app el 2026-12-21 ~10:22 y el saldo según
+// la hoja al 18/12). Total a registrar: $4,470.00 en pagos con sus
+// fechas reales de la hoja (todos ≤ 18/12/2026). NO se borra ni se
+// modifica ningún pago existente; solo se INSERTAN los pagos que la
+// hoja prueba y la app no tiene, con la convención del historial
+// importado (applied = 1, metodo 'efectivo', sin saldo_antes: son
+// historial, no se pueden quitar desde la app), y se baja el saldo de
+// cada crédito a lo que dice la hoja.
+//
+// Método por cliente (todo se calcula con los datos VIVOS de la BD):
+// - Se localiza el crédito activo por nombre normalizado + monto +
+//   cuota (Carlos Ricardo, que en la app se apellida «Sanchez
+//   Ledesma» y en la hoja «Fernandez Ledesma», por apellido Ledesma +
+//   monto $3,000 + cuota $165 + desembolso 2026-12-07).
+// - pagos_hoy = pagos del crédito con day_key 2026-12-21: la cobranza
+//   real de hoy NO se toca y se descuenta de ambos lados.
+// - GUARDIA: el saldo vivo debe ser EXACTO saldo_app − pagos_hoy; si
+//   no, se salta al cliente y la razón queda en el veredicto.
+// - Se compara el historial de pagos del crédito en la app (fecha y
+//   monto, hasta el 18/12) contra el de la hoja como multiconjuntos:
+//   se insertan solo los que faltan. Si la app trae pagos que la hoja
+//   no trae (extras) o los faltantes no suman EXACTO la diferencia de
+//   saldos, se salta al cliente sin tocarlo: nada de forzar cifras.
+// - Tras insertar, el saldo queda en saldo_hoja − pagos_hoy y las
+//   cuotas restantes se recalculan como lo hace un pago normal. Si un
+//   día insertado traía marca «No dio pago», la marca se quita, igual
+//   que cuando se registra un pago en la app.
+// - Los pagos retrofechados suben el recaudado de los Cortes de los
+//   días insertados (las vistas lo calculan de los pagos): el
+//   veredicto lista cuánto sube cada día.
+//
+// PROHIBIDO tocar (orden de Víctor): Claudia Vazquez Leon, Tomasa
+// Hernandez Hernnadez y Fernando David Albino Ortiz (en la app traen
+// MENOS saldo que en la hoja; no se borra nada), Manuela Guillen Cruz
+// (crédito especial), Maria Mireya Bautista Govea, Jose Antonio
+// Cordova Fernandez, Rocio Martinez Landa, Maria Candelaria Duartez
+// Nolasco (coincide), cualquier otro cliente u otra cartera, y
+// cualquier registro con day_key 2026-12-21. No se abre ni se cierra
+// ninguna caja: la app está EN USO y Jorge sigue cobrando hoy.
+//
+// Aplique, salte o aborte, el veredicto completo (por cliente, con
+// razones) queda asentado en la bitácora de la cartera 6 en la misma
+// transacción que la marca de idempotencia, porque los logs de Render
+// no son accesibles. SW a v57.
+{
+  const MARCA_FIX_CONC = 'fix_conciliacion_jorge_20261221';
+  const yaConc = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_CONC);
+  if (!yaConc) {
+    const PID_C = 6, HOY_C = '2026-12-21', CORTE_C = '2026-12-18';
+    const victorC = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidC = victorC ? victorC.id : null;
+    const dineroC = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normC = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    // [nombre en la hoja, monto, cuota, saldo app 21/12 ~10:22, saldo hoja 18/12, historial de pagos de la hoja (fecha, monto)] — todo en centavos.
+    const LISTA_C = [
+  {
+    "nombre": "Maria Aurelia Rodriguez Aguilar",
+    "monto": 600000,
+    "cuota": 33000,
+    "saldoApp": 528000,
+    "saldoHoja": 462000,
+    "pagos": [
+      [
+        "2026-12-03",
+        33000
+      ],
+      [
+        "2026-12-04",
+        33000
+      ],
+      [
+        "2026-12-07",
+        33000
+      ],
+      [
+        "2026-12-08",
+        33000
+      ],
+      [
+        "2026-12-09",
+        33000
+      ],
+      [
+        "2026-12-10",
+        33000
+      ],
+      [
+        "2026-12-11",
+        33000
+      ],
+      [
+        "2026-12-14",
+        33000
+      ],
+      [
+        "2026-12-15",
+        33000
+      ],
+      [
+        "2026-12-17",
+        33000
+      ],
+      [
+        "2026-12-18",
+        33000
+      ]
+    ]
+  },
+  {
+    "nombre": "Karla Janette Guillen Hernnadez",
+    "monto": 400000,
+    "cuota": 22000,
+    "saldoApp": 66000,
+    "saldoHoja": 22000,
+    "pagos": [
+      [
+        "2026-11-17",
+        22000
+      ],
+      [
+        "2026-11-18",
+        22000
+      ],
+      [
+        "2026-11-19",
+        22000
+      ],
+      [
+        "2026-11-20",
+        22000
+      ],
+      [
+        "2026-11-23",
+        22000
+      ],
+      [
+        "2026-11-24",
+        22000
+      ],
+      [
+        "2026-11-25",
+        22000
+      ],
+      [
+        "2026-11-26",
+        22000
+      ],
+      [
+        "2026-11-27",
+        22000
+      ],
+      [
+        "2026-11-30",
+        22000
+      ],
+      [
+        "2026-12-01",
+        22000
+      ],
+      [
+        "2026-12-02",
+        22000
+      ],
+      [
+        "2026-12-03",
+        22000
+      ],
+      [
+        "2026-12-04",
+        22000
+      ],
+      [
+        "2026-12-07",
+        22000
+      ],
+      [
+        "2026-12-08",
+        22000
+      ],
+      [
+        "2026-12-09",
+        22000
+      ],
+      [
+        "2026-12-10",
+        22000
+      ],
+      [
+        "2026-12-11",
+        22000
+      ],
+      [
+        "2026-12-14",
+        22000
+      ],
+      [
+        "2026-12-15",
+        22000
+      ],
+      [
+        "2026-12-16",
+        22000
+      ],
+      [
+        "2026-12-17",
+        22000
+      ],
+      [
+        "2026-12-18",
+        22000
+      ]
+    ]
+  },
+  {
+    "nombre": "Ivan Martinez Dominguez",
+    "monto": 800000,
+    "cuota": 44000,
+    "saldoApp": 176000,
+    "saldoHoja": 132000,
+    "pagos": [
+      [
+        "2026-11-19",
+        44000
+      ],
+      [
+        "2026-11-20",
+        44000
+      ],
+      [
+        "2026-11-23",
+        44000
+      ],
+      [
+        "2026-11-24",
+        44000
+      ],
+      [
+        "2026-11-25",
+        44000
+      ],
+      [
+        "2026-11-26",
+        44000
+      ],
+      [
+        "2026-11-27",
+        44000
+      ],
+      [
+        "2026-11-30",
+        44000
+      ],
+      [
+        "2026-12-01",
+        44000
+      ],
+      [
+        "2026-12-02",
+        44000
+      ],
+      [
+        "2026-12-03",
+        44000
+      ],
+      [
+        "2026-12-04",
+        44000
+      ],
+      [
+        "2026-12-07",
+        44000
+      ],
+      [
+        "2026-12-08",
+        44000
+      ],
+      [
+        "2026-12-09",
+        44000
+      ],
+      [
+        "2026-12-10",
+        44000
+      ],
+      [
+        "2026-12-11",
+        44000
+      ],
+      [
+        "2026-12-14",
+        44000
+      ],
+      [
+        "2026-12-15",
+        44000
+      ],
+      [
+        "2026-12-16",
+        44000
+      ],
+      [
+        "2026-12-17",
+        44000
+      ],
+      [
+        "2026-12-18",
+        44000
+      ]
+    ]
+  },
+  {
+    "nombre": "Karla Yulissa Martinez Torres",
+    "monto": 300000,
+    "cuota": 16500,
+    "saldoApp": 181500,
+    "saldoHoja": 141500,
+    "pagos": [
+      [
+        "2026-11-11",
+        16500
+      ],
+      [
+        "2026-11-12",
+        16500
+      ],
+      [
+        "2026-11-13",
+        16500
+      ],
+      [
+        "2026-11-17",
+        16500
+      ],
+      [
+        "2026-11-18",
+        16500
+      ],
+      [
+        "2026-11-19",
+        16500
+      ],
+      [
+        "2026-11-23",
+        16500
+      ],
+      [
+        "2026-11-24",
+        16500
+      ],
+      [
+        "2026-11-26",
+        16500
+      ],
+      [
+        "2026-11-30",
+        16500
+      ],
+      [
+        "2026-12-01",
+        16500
+      ],
+      [
+        "2026-12-03",
+        16500
+      ],
+      [
+        "2026-12-04",
+        16500
+      ],
+      [
+        "2026-12-09",
+        16500
+      ],
+      [
+        "2026-12-14",
+        20000
+      ],
+      [
+        "2026-12-16",
+        20000
+      ]
+    ]
+  },
+  {
+    "nombre": "Dulce Maria de la Cruz Regueira",
+    "monto": 700000,
+    "cuota": 38500,
+    "saldoApp": 654500,
+    "saldoHoja": 616000,
+    "pagos": [
+      [
+        "2026-12-08",
+        38500
+      ],
+      [
+        "2026-12-09",
+        38500
+      ],
+      [
+        "2026-12-10",
+        38500
+      ],
+      [
+        "2026-12-11",
+        38500
+      ],
+      [
+        "2026-12-14",
+        38500
+      ],
+      [
+        "2026-12-15",
+        38500
+      ],
+      [
+        "2026-12-16",
+        38500
+      ],
+      [
+        "2026-12-17",
+        38500
+      ],
+      [
+        "2026-12-18",
+        38500
+      ]
+    ]
+  },
+  {
+    "nombre": "Jose Adrian Zeferino Martinez",
+    "monto": 500000,
+    "cuota": 27500,
+    "saldoApp": 165000,
+    "saldoHoja": 137500,
+    "pagos": [
+      [
+        "2026-11-23",
+        27500
+      ],
+      [
+        "2026-11-24",
+        27500
+      ],
+      [
+        "2026-11-25",
+        27500
+      ],
+      [
+        "2026-11-26",
+        27500
+      ],
+      [
+        "2026-11-27",
+        27500
+      ],
+      [
+        "2026-11-30",
+        27500
+      ],
+      [
+        "2026-12-01",
+        27500
+      ],
+      [
+        "2026-12-02",
+        27500
+      ],
+      [
+        "2026-12-03",
+        27500
+      ],
+      [
+        "2026-12-04",
+        27500
+      ],
+      [
+        "2026-12-07",
+        55000
+      ],
+      [
+        "2026-12-09",
+        27500
+      ],
+      [
+        "2026-12-10",
+        27500
+      ],
+      [
+        "2026-12-11",
+        27500
+      ],
+      [
+        "2026-12-14",
+        27500
+      ],
+      [
+        "2026-12-15",
+        27500
+      ],
+      [
+        "2026-12-16",
+        27500
+      ],
+      [
+        "2026-12-17",
+        27500
+      ],
+      [
+        "2026-12-18",
+        27500
+      ]
+    ]
+  },
+  {
+    "nombre": "Karla Mariana Gonzalez Bautista",
+    "monto": 500000,
+    "cuota": 27500,
+    "saldoApp": 165000,
+    "saldoHoja": 137500,
+    "pagos": [
+      [
+        "2026-11-24",
+        27500
+      ],
+      [
+        "2026-11-25",
+        27500
+      ],
+      [
+        "2026-11-26",
+        27500
+      ],
+      [
+        "2026-11-27",
+        27500
+      ],
+      [
+        "2026-11-30",
+        27500
+      ],
+      [
+        "2026-12-01",
+        27500
+      ],
+      [
+        "2026-12-02",
+        27500
+      ],
+      [
+        "2026-12-03",
+        27500
+      ],
+      [
+        "2026-12-04",
+        27500
+      ],
+      [
+        "2026-12-07",
+        27500
+      ],
+      [
+        "2026-12-08",
+        27500
+      ],
+      [
+        "2026-12-09",
+        27500
+      ],
+      [
+        "2026-12-10",
+        27500
+      ],
+      [
+        "2026-12-11",
+        27500
+      ],
+      [
+        "2026-12-14",
+        55000
+      ],
+      [
+        "2026-12-16",
+        55000
+      ],
+      [
+        "2026-12-17",
+        27500
+      ],
+      [
+        "2026-12-18",
+        27500
+      ]
+    ]
+  },
+  {
+    "nombre": "Xochitl Patraca Valencia",
+    "monto": 500000,
+    "cuota": 27500,
+    "saldoApp": 247500,
+    "saldoHoja": 220000,
+    "pagos": [
+      [
+        "2026-11-26",
+        27500
+      ],
+      [
+        "2026-11-27",
+        27500
+      ],
+      [
+        "2026-11-30",
+        27500
+      ],
+      [
+        "2026-12-01",
+        27500
+      ],
+      [
+        "2026-12-02",
+        27500
+      ],
+      [
+        "2026-12-03",
+        27500
+      ],
+      [
+        "2026-12-04",
+        27500
+      ],
+      [
+        "2026-12-07",
+        27500
+      ],
+      [
+        "2026-12-08",
+        27500
+      ],
+      [
+        "2026-12-09",
+        27500
+      ],
+      [
+        "2026-12-10",
+        27500
+      ],
+      [
+        "2026-12-11",
+        27500
+      ],
+      [
+        "2026-12-14",
+        27500
+      ],
+      [
+        "2026-12-15",
+        27500
+      ],
+      [
+        "2026-12-16",
+        27500
+      ],
+      [
+        "2026-12-17",
+        27500
+      ],
+      [
+        "2026-12-18",
+        27500
+      ]
+    ]
+  },
+  {
+    "nombre": "Dulce Alejandra Mundo de la Cruz",
+    "monto": 400000,
+    "cuota": 22000,
+    "saldoApp": 132000,
+    "saldoHoja": 110000,
+    "pagos": [
+      [
+        "2026-11-23",
+        22000
+      ],
+      [
+        "2026-11-24",
+        22000
+      ],
+      [
+        "2026-11-25",
+        22000
+      ],
+      [
+        "2026-11-26",
+        22000
+      ],
+      [
+        "2026-11-27",
+        22000
+      ],
+      [
+        "2026-11-30",
+        22000
+      ],
+      [
+        "2026-12-01",
+        22000
+      ],
+      [
+        "2026-12-02",
+        22000
+      ],
+      [
+        "2026-12-03",
+        22000
+      ],
+      [
+        "2026-12-04",
+        22000
+      ],
+      [
+        "2026-12-07",
+        22000
+      ],
+      [
+        "2026-12-08",
+        22000
+      ],
+      [
+        "2026-12-09",
+        22000
+      ],
+      [
+        "2026-12-10",
+        22000
+      ],
+      [
+        "2026-12-11",
+        22000
+      ],
+      [
+        "2026-12-14",
+        22000
+      ],
+      [
+        "2026-12-15",
+        22000
+      ],
+      [
+        "2026-12-16",
+        22000
+      ],
+      [
+        "2026-12-17",
+        22000
+      ],
+      [
+        "2026-12-18",
+        22000
+      ]
+    ]
+  },
+  {
+    "nombre": "Lucio Alberto Perez Trujillo",
+    "monto": 400000,
+    "cuota": 22000,
+    "saldoApp": 330000,
+    "saldoHoja": 308000,
+    "pagos": [
+      [
+        "2026-12-04",
+        22000
+      ],
+      [
+        "2026-12-07",
+        22000
+      ],
+      [
+        "2026-12-08",
+        22000
+      ],
+      [
+        "2026-12-09",
+        22000
+      ],
+      [
+        "2026-12-10",
+        22000
+      ],
+      [
+        "2026-12-11",
+        22000
+      ],
+      [
+        "2026-12-14",
+        22000
+      ],
+      [
+        "2026-12-15",
+        22000
+      ],
+      [
+        "2026-12-16",
+        22000
+      ],
+      [
+        "2026-12-17",
+        22000
+      ],
+      [
+        "2026-12-18",
+        22000
+      ]
+    ]
+  },
+  {
+    "nombre": "Ana Otilia Anastacio Morales",
+    "monto": 400000,
+    "cuota": 22000,
+    "saldoApp": 396000,
+    "saldoHoja": 374000,
+    "pagos": [
+      [
+        "2026-12-09",
+        22000
+      ],
+      [
+        "2026-12-10",
+        22000
+      ],
+      [
+        "2026-12-11",
+        22000
+      ],
+      [
+        "2026-12-14",
+        22000
+      ],
+      [
+        "2026-12-15",
+        22000
+      ],
+      [
+        "2026-12-16",
+        22000
+      ],
+      [
+        "2026-12-17",
+        22000
+      ],
+      [
+        "2026-12-18",
+        22000
+      ]
+    ]
+  },
+  {
+    "nombre": "Alejandra Hernandez Hernandez",
+    "monto": 300000,
+    "cuota": 16500,
+    "saldoApp": 165000,
+    "saldoHoja": 148500,
+    "pagos": [
+      [
+        "2026-11-27",
+        16500
+      ],
+      [
+        "2026-11-30",
+        16500
+      ],
+      [
+        "2026-12-01",
+        16500
+      ],
+      [
+        "2026-12-02",
+        16500
+      ],
+      [
+        "2026-12-03",
+        16500
+      ],
+      [
+        "2026-12-04",
+        16500
+      ],
+      [
+        "2026-12-07",
+        16500
+      ],
+      [
+        "2026-12-08",
+        16500
+      ],
+      [
+        "2026-12-09",
+        16500
+      ],
+      [
+        "2026-12-10",
+        16500
+      ],
+      [
+        "2026-12-11",
+        16500
+      ],
+      [
+        "2026-12-14",
+        16500
+      ],
+      [
+        "2026-12-15",
+        16500
+      ],
+      [
+        "2026-12-16",
+        16500
+      ],
+      [
+        "2026-12-17",
+        16500
+      ],
+      [
+        "2026-12-18",
+        16500
+      ]
+    ]
+  },
+  {
+    "nombre": "Elias Baeza Lopez",
+    "monto": 300000,
+    "cuota": 16500,
+    "saldoApp": 181500,
+    "saldoHoja": 165000,
+    "pagos": [
+      [
+        "2026-11-30",
+        16500
+      ],
+      [
+        "2026-12-01",
+        16500
+      ],
+      [
+        "2026-12-02",
+        16500
+      ],
+      [
+        "2026-12-03",
+        16500
+      ],
+      [
+        "2026-12-04",
+        16500
+      ],
+      [
+        "2026-12-07",
+        16500
+      ],
+      [
+        "2026-12-08",
+        16500
+      ],
+      [
+        "2026-12-09",
+        16500
+      ],
+      [
+        "2026-12-10",
+        16500
+      ],
+      [
+        "2026-12-11",
+        16500
+      ],
+      [
+        "2026-12-14",
+        16500
+      ],
+      [
+        "2026-12-15",
+        16500
+      ],
+      [
+        "2026-12-16",
+        16500
+      ],
+      [
+        "2026-12-17",
+        16500
+      ],
+      [
+        "2026-12-18",
+        16500
+      ]
+    ]
+  },
+  {
+    "nombre": "Rosaura Tapia Martinez",
+    "monto": 300000,
+    "cuota": 16500,
+    "saldoApp": 313500,
+    "saldoHoja": 297000,
+    "pagos": [
+      [
+        "2026-12-10",
+        16500
+      ],
+      [
+        "2026-12-11",
+        16500
+      ],
+      [
+        "2026-12-14",
+        16500
+      ],
+      [
+        "2026-12-15",
+        16500
+      ],
+      [
+        "2026-12-16",
+        16500
+      ],
+      [
+        "2026-12-17",
+        16500
+      ],
+      [
+        "2026-12-18",
+        16500
+      ]
+    ]
+  },
+  {
+    "nombre": "Carlos Ricardo Fernandez Ledesma",
+    "monto": 300000,
+    "cuota": 16500,
+    "saldoApp": 280500,
+    "saldoHoja": 264000,
+    "pagos": [
+      [
+        "2026-12-08",
+        16500
+      ],
+      [
+        "2026-12-09",
+        16500
+      ],
+      [
+        "2026-12-10",
+        16500
+      ],
+      [
+        "2026-12-11",
+        16500
+      ],
+      [
+        "2026-12-14",
+        16500
+      ],
+      [
+        "2026-12-15",
+        16500
+      ],
+      [
+        "2026-12-16",
+        16500
+      ],
+      [
+        "2026-12-17",
+        16500
+      ],
+      [
+        "2026-12-18",
+        16500
+      ]
+    ],
+    "porApellido": "ledesma",
+    "fechaDesembolso": "2026-12-07"
+  }
+];
+    const asentarC = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidC, 'victor', PID_C, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_CONC, marcaValor);
+    };
+    try {
+      const antesC = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_C);
+      const planesC = [];
+      for (const e of LISTA_C) {
+        const plan = { entrada: e, estado: 'pendiente', razon: '', insertar: [], cli: null, pagosHoy: 0, objetivo: 0, marcasQuitadas: 0 };
+        planesC.push(plan);
+        const filasC = db.prepare('SELECT * FROM clients WHERE portfolio_id = ?').all(PID_C)
+          .filter((f) => {
+            const coincideCuotaMonto = f.cuota_cents === e.cuota && (f.monto_otorgado_cents == null || f.monto_otorgado_cents === e.monto);
+            if (!coincideCuotaMonto) return false;
+            if (e.porApellido) return normC(f.name).includes(e.porApellido) && f.fecha_desembolso === e.fechaDesembolso;
+            return normC(f.name) === normC(e.nombre);
+          });
+        const activosC = filasC.filter((f) => !f.termino_day_key);
+        if (!filasC.length) { plan.estado = 'saltado'; plan.razon = 'no se encontró en la cartera 6 ningún crédito con ese nombre, monto y cuota'; continue; }
+        if (!activosC.length) { plan.estado = 'saltado'; plan.razon = `el crédito ya terminó (el ${filasC[0].termino_day_key}) y no se toca`; continue; }
+        if (activosC.length > 1) { plan.estado = 'saltado'; plan.razon = `hay ${activosC.length} créditos activos que coinciden (nombre, monto y cuota) y no se toca ninguno por ambiguo`; continue; }
+        const cli = activosC[0];
+        plan.cli = cli;
+        plan.pagosHoy = db.prepare("SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND day_key = ? AND applied = 1").get(cli.id, HOY_C).s;
+        const esperadoC = e.saldoApp - plan.pagosHoy;
+        if (cli.saldo_cents !== esperadoC) {
+          plan.estado = 'saltado';
+          plan.razon = `su saldo vivo es ${dineroC(cli.saldo_cents)} y no ${dineroC(esperadoC)} (saldo verificado ${dineroC(e.saldoApp)} menos pagos de hoy ${dineroC(plan.pagosHoy)}): algo cambió después de la verificación`;
+          continue;
+        }
+        plan.objetivo = e.saldoHoja - plan.pagosHoy;
+        if (plan.objetivo < 0) { plan.estado = 'saltado'; plan.razon = `con los pagos de hoy (${dineroC(plan.pagosHoy)}) el saldo según la hoja quedaría negativo (${dineroC(plan.objetivo)}): no cuadra y no se toca`; continue; }
+        // Multiconjuntos (fecha|monto) del historial: app (≤ corte) vs hoja.
+        const claveC = (f, m) => `${f}|${m}`;
+        const enAppC = new Map();
+        for (const p of db.prepare('SELECT day_key, amount_cents FROM payments WHERE client_id = ? AND applied = 1 AND day_key <= ? ORDER BY day_key, id').all(cli.id, CORTE_C)) {
+          const k = claveC(p.day_key, p.amount_cents);
+          enAppC.set(k, (enAppC.get(k) || 0) + 1);
+        }
+        const faltanC = [];
+        for (const [f, m] of e.pagos) {
+          const k = claveC(f, m);
+          if ((enAppC.get(k) || 0) > 0) enAppC.set(k, enAppC.get(k) - 1);
+          else faltanC.push([f, m]);
+        }
+        const extrasC = [];
+        for (const [k, n] of enAppC) if (n > 0) { const [f, m] = k.split('|'); for (let i = 0; i < n; i++) extrasC.push([f, Number(m)]); }
+        if (extrasC.length) {
+          plan.estado = 'saltado';
+          plan.razon = `la app trae ${extrasC.length} pago(s) que la hoja no trae (${extrasC.map(([f, m]) => `${f}: ${dineroC(m)}`).join('; ')}): insertar los faltantes no dejaría el historial exacto de la hoja y no se fuerza`;
+          continue;
+        }
+        const sumaFaltanC = faltanC.reduce((t, [, m]) => t + m, 0);
+        const diferenciaC = e.saldoApp - e.saldoHoja;
+        if (sumaFaltanC !== diferenciaC) {
+          plan.estado = 'saltado';
+          plan.razon = `los pagos de la hoja que faltan en la app suman ${dineroC(sumaFaltanC)} y la diferencia de saldos es ${dineroC(diferenciaC)}: no cuadra exacto y no se toca`;
+          continue;
+        }
+        plan.insertar = faltanC;
+        plan.estado = 'listo';
+      }
+      const aplicadosC = [], saltadosC = [];
+      let totalInsertadoC = 0, totalPagosC = 0;
+      const porDiaC = new Map();
+      db.tx(() => {
+        const insPagoC = db.prepare("INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, metodo) VALUES (?, ?, ?, ?, 1, 'efectivo')");
+        const delMarcaC = db.prepare("DELETE FROM no_payments WHERE client_id = ? AND day_key = ? AND reason = 'sin_pago'");
+        for (const plan of planesC) {
+          const e = plan.entrada;
+          if (plan.estado !== 'listo') { saltadosC.push(`${e.nombre} — ${plan.razon}`); continue; }
+          const cli = plan.cli;
+          let sumaC = 0;
+          for (const [f, m] of plan.insertar) {
+            insPagoC.run(cli.id, PID_C, f, m);
+            sumaC += m;
+            porDiaC.set(f, (porDiaC.get(f) || 0) + m);
+            plan.marcasQuitadas += delMarcaC.run(cli.id, f).changes;
+          }
+          const cuotasC = plan.objetivo === 0 ? 0 : Math.round((plan.objetivo / cli.cuota_cents) * 100) / 100;
+          if (plan.objetivo === 0 && !cli.termino_day_key) {
+            const diaTerminoC = plan.pagosHoy > 0 ? HOY_C : plan.insertar[plan.insertar.length - 1][0];
+            db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ?, termino_day_key = ? WHERE id = ?').run(plan.objetivo, cuotasC, diaTerminoC, cli.id);
+          } else {
+            db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(plan.objetivo, cuotasC, cli.id);
+          }
+          totalInsertadoC += sumaC; totalPagosC += plan.insertar.length;
+          const detalleCliC = `Conciliación contra la hoja «Gestión de cobranza 18-12» (orden de Víctor, 2026-12-21): se registraron ${plan.insertar.length} pago(s) que la hoja trae y la app no tenía, por ${dineroC(sumaC)} (${plan.insertar.map(([f, m]) => `${f}: ${dineroC(m)}`).join('; ')}). Saldo: de ${dineroC(cli.saldo_cents)} a ${dineroC(plan.objetivo)} (el de la hoja al 18/12${plan.pagosHoy ? `, menos ${dineroC(plan.pagosHoy)} pagados hoy` : ''}).${plan.marcasQuitadas ? ` Se quitaron ${plan.marcasQuitadas} marca(s) «No dio pago» de los días insertados.` : ''} No se borró ni se modificó ningún pago existente.`;
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidC, 'victor', PID_C, cli.id, 'Conciliación de pagos contra la hoja', detalleCliC);
+          aplicadosC.push(`${e.nombre}: ${plan.insertar.length} pago(s) por ${dineroC(sumaC)}, saldo a ${dineroC(plan.objetivo)}`);
+        }
+        const despuesC = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_C);
+        const diasC = [...porDiaC.entries()].sort().map(([f, m]) => `${f}: +${dineroC(m)}`).join('; ');
+        const detalleC = [
+          'Orden de Víctor (2026-12-21): conciliar la cartera 6 (Jorge Borvonio) contra la hoja del empleador «Gestión de cobranza 18-12», registrando SOLO los pagos que la hoja trae y la app no tenía (con sus fechas reales, todos ≤ 18/12), sin borrar ni modificar ningún pago existente y sin tocar la cobranza de hoy.',
+          `Aplicados (${aplicadosC.length} clientes, ${totalPagosC} pagos, ${dineroC(totalInsertadoC)}): ${aplicadosC.length ? aplicadosC.join(' · ') : 'ninguno'}.`,
+          saltadosC.length ? `Saltados (${saltadosC.length}): ${saltadosC.join(' · ')}.` : 'Sin clientes saltados.',
+          diasC ? `Recaudado que sube en Cortes de días anteriores: ${diasC}.` : 'Ningún Corte anterior cambió.',
+          `Cartera 6 antes: ${antesC.n} créditos activos, ${dineroC(antesC.s)} de saldo. Después: ${despuesC.n} créditos activos, ${dineroC(despuesC.s)} de saldo.`,
+          'No se tocó a Claudia Vazquez Leon, Tomasa Hernandez Hernnadez, Fernando David Albino Ortiz, Manuela Guillen Cruz, Maria Mireya Bautista Govea, Jose Antonio Cordova Fernandez, Rocio Martinez Landa ni Maria Candelaria Duartez Nolasco, ni a ningún otro cliente, ni otra cartera, ni cajas.',
+        ].join(' ');
+        asentarC(aplicadosC.length ? 'Concilió la cartera de Jorge contra la hoja' : 'No aplicó la conciliación de la cartera de Jorge',
+          detalleC,
+          `aplicado 2026-12-21: ${aplicadosC.length} de 15 clientes conciliados, ${totalPagosC} pagos por ${dineroC(totalInsertadoC)}; saltados: ${saltadosC.length}; cartera 6 queda con ${despuesC.n} activos y ${dineroC(despuesC.s)} de saldo`);
+        console.log(`[fix-conciliacion-jorge] Aplicados ${aplicadosC.length} de 15 (${totalPagosC} pagos, ${dineroC(totalInsertadoC)}); saltados ${saltadosC.length}. Cartera 6: ${despuesC.n} activos, ${dineroC(despuesC.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-conciliacion-jorge] Error al verificar/aplicar la conciliación:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_CONC)) {
+          db.tx(() => {
+            asentarC('No aplicó la conciliación de la cartera de Jorge',
+              `Motivo: error interno al verificar/aplicar la conciliación (${e && e.message}). La transacción se revirtió completa: no se registró ningún pago de la conciliación y la cartera 6 sigue como estaba.`,
+              `no aplicado 2026-12-21: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-conciliacion-jorge] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}

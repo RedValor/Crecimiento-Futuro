@@ -2839,3 +2839,13 @@ nueva; la v1 ya gastó la suya):
   La confirmación en vivo (Corte del 18/12 cuadrado en $0, el 21/12
   limpio, Ventas de Jorge sin «pagaron» hoy y el veredicto en la
   bitácora de la cartera 6) se hace tras el redespliegue.
+- **Confirmado en vivo tras el redespliegue** (commit `3132f0b`):
+  el veredicto «Aplicó la corrección de fecha de la cobranza (v2)»
+  está en la bitácora de la cartera 6; el Corte del viernes 18/12
+  muestra 37 pagos, recaudado $8,820.00, 4 «No dio pago», el egreso
+  «Entrega de lo recolectado» de $8,820.00 y **saldo de caja $0.00**;
+  el Corte del 21/12 quedó con 0 pagos, 0 «No dio pago», 42 sin
+  registrar y movimientos en $0; y en Ventas ningún cliente de Jorge
+  aparece como pagado hoy (0 sellos «✓ Pago»). La caja del 21/12
+  sigue abierta, lista para la cobranza de hoy. (Esta confirmación
+  quedó asentada en el RESUMEN local y viaja en el próximo commit.)
