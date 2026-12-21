@@ -24,7 +24,7 @@ function clientesTerminados(portfolioId) {
 }
 function pagosDelDia(portfolioId, dayKey) {
   return db.prepare(
-    `SELECT p.*, c.name AS client_name, c.cuota_cents AS client_cuota, u.display_name AS autor_nombre, u.role AS autor_rol
+    `SELECT p.*, c.name AS client_name, c.cuota_cents AS client_cuota, c.tipo_credito AS client_tipo, c.factor AS client_factor, u.display_name AS autor_nombre, u.role AS autor_rol
      FROM payments p JOIN clients c ON c.id = p.client_id
      LEFT JOIN users u ON u.id = p.user_id
      WHERE p.portfolio_id = ? AND p.day_key = ? ORDER BY p.id ASC`
@@ -209,6 +209,13 @@ function statsCartera(portfolio, dayKey) {
   // de su metodo, como siempre.
   const recaudadoTransferencia = pagos.reduce((s, p) => s + desglosePago(p).transferencia, 0);
   const recaudadoEfectivo = recaudado - recaudadoTransferencia;
+  // Reparto de lo cobrado en capital e interés (Víctor, 2026-12-20): cada
+  // pago se reparte con el factor del tipo de crédito de ese cliente
+  // (Diario 1.375, Semanal 1.52, 2x15 1.575 o su factor guardado):
+  // capital = pago ÷ factor; el interés es el resto, para que capital +
+  // interés cierre exacto con lo recaudado.
+  const capitalCobrado = Math.round(pagos.reduce((s, p) => s + p.amount_cents / factorDe({ tipo_credito: p.client_tipo, factor: p.client_factor }), 0));
+  const interesCobrado = recaudado - capitalCobrado;
   const desembolsado = desembolsos.reduce((s, d) => s + d.monto_cents, 0);
 
   // Adelantos (continuación): un cliente queda «Pagado con adelanto»
@@ -336,6 +343,8 @@ function statsCartera(portfolio, dayKey) {
     ajusteDesembolsos,
     esperado,
     recaudado,
+    capitalCobrado,
+    interesCobrado,
     recaudadoEfectivo,
     recaudadoTransferencia,
     desembolsado,
@@ -377,13 +386,13 @@ function resumenGeneral(dayKey) {
   const g = {
     name: 'Todas las carteras',
     saldoPorRecaudar: 0, capitalPorRecaudar: 0, interesPorRecaudar: 0,
-    seIbaARecuperar: 0, ajusteDesembolsos: 0, ajusteCondonaciones: 0, ajusteAdelantos: 0, esperado: 0, recaudado: 0,
+    seIbaARecuperar: 0, ajusteDesembolsos: 0, ajusteCondonaciones: 0, ajusteAdelantos: 0, esperado: 0, recaudado: 0, capitalCobrado: 0, interesCobrado: 0,
     desembolsado: 0, moraCents: 0, sinRegistrarCents: 0,
     recuperado: 0,
     conteos: { total: 0, activos: 0, aVisitar: 0, visitados: 0, terminados: 0, terminadosHoy: 0, pagaron: 0, noDieronPago: 0, sinRegistrar: 0, desembolsaron: 0, condonadosHoy: 0, conAdelanto: 0 },
   };
   for (const s of porCartera) {
-    for (const k of ['saldoPorRecaudar', 'capitalPorRecaudar', 'interesPorRecaudar', 'seIbaARecuperar', 'ajusteDesembolsos', 'ajusteCondonaciones', 'ajusteAdelantos', 'esperado', 'recaudado', 'desembolsado', 'moraCents', 'sinRegistrarCents', 'recuperado']) {
+    for (const k of ['saldoPorRecaudar', 'capitalPorRecaudar', 'interesPorRecaudar', 'seIbaARecuperar', 'ajusteDesembolsos', 'ajusteCondonaciones', 'ajusteAdelantos', 'esperado', 'recaudado', 'capitalCobrado', 'interesCobrado', 'desembolsado', 'moraCents', 'sinRegistrarCents', 'recuperado']) {
       g[k] += s[k];
     }
     for (const k of Object.keys(g.conteos)) g.conteos[k] += s.conteos[k];
@@ -873,12 +882,31 @@ function movimientosQuincena(portfolioId, quincenaStart) {
   return { nuevos, terminados };
 }
 
+// Cortes de días anteriores de una cartera (Víctor, 2026-12-20): los
+// días que tuvieron caja, del más reciente al más viejo, con lo cobrado
+// y su reparto en capital e interés (con el factor del tipo de cada
+// cliente), cuántos pagos y no pagos hubo y lo desembolsado. Alimenta
+// el apartado «Cortes de días anteriores» del Resumen de carteras; el
+// detalle completo de cada día es su página de corte.
+function cortesAnteriores(portfolioId, limite = 8) {
+  const cajas = db.prepare('SELECT day_key, closed_at FROM cajas WHERE portfolio_id = ? ORDER BY day_key DESC LIMIT ?').all(portfolioId, limite);
+  return cajas.map(cj => {
+    const pagos = db.prepare(`SELECT p.amount_cents, c.tipo_credito, c.factor FROM payments p JOIN clients c ON c.id = p.client_id
+      WHERE p.portfolio_id = ? AND p.day_key = ?`).all(portfolioId, cj.day_key);
+    const cobrado = pagos.reduce((s, p) => s + p.amount_cents, 0);
+    const capital = Math.round(pagos.reduce((s, p) => s + p.amount_cents / factorDe(p), 0));
+    const nNoPagos = db.prepare("SELECT COUNT(*) AS n FROM no_payments WHERE portfolio_id = ? AND day_key = ? AND reason = 'sin_pago'").get(portfolioId, cj.day_key).n;
+    const desemb = db.prepare('SELECT COALESCE(SUM(monto_cents), 0) AS t FROM disbursements WHERE portfolio_id = ? AND day_key = ?').get(portfolioId, cj.day_key).t;
+    return { day: cj.day_key, abierta: !cj.closed_at, cobrado, capital, interes: cobrado - capital, nPagos: pagos.length, nNoPagos, desembolsado: desemb };
+  });
+}
+
 module.exports = {
   clientesActivosAlInicio, clientesActivos, clientesTerminados,
   pagosDelDia, marcasDelDia, desembolsosDelDia, condonacionesDelDia,
   adelantosDelDia, diaCerrado,
   cajaAbierta, diaDeTrabajo, cajaDelDia, ultimaCaja, nombreUsuario, aperturaDelDia, cierreDelDia,
-  statsCartera, resumenGeneral,
+  statsCartera, resumenGeneral, cortesAnteriores,
   conteosSemana, ensureWeeklySnapshots, semanaActual, historialSemanas,
   moraAlDia, moraSemana, ultimasMoras, resumenAsesor, flujoSemanal,
   META_BONO_QUINCENA, quincenaDe, quincenaSiguiente, activosAlCierre,
