@@ -10,7 +10,7 @@ const push = require('./push');
 const {
   fmtMoney, parsePesosToCents, fmtCuotas, todayKey,
   fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, esc, waLink, creditoDesdeMonto, ajustarMontoCerrado, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto,
-  TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tipoDe, factorDe, totalPagosDe, diaPagoNombre, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar,
+  TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tiposVentaDe, carteraSelectorTasaSemanal, factorSemanalElegible, tipoDe, factorDe, totalPagosDe, diaPagoNombre, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar,
   atrasoPagos, nivelAtraso, fmtAtrasoPesos, primerDiaPago,
 } = require('./util');
 
@@ -1430,11 +1430,13 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
   // su total y su nº de pagos). Guardar usa el MISMO endpoint y las mismas
   // reglas de siempre (POST /cartera/:id/clientes): solo cambia la
   // interfaz y el flujo (ver public/app.js).
-  // Tipos al vender (Víctor, 2026-12-03): solo en las carteras de Luis
-  // Nicida y Rafaela Ficachi la Nueva Venta ofrece los tres tipos; en
-  // todas las demás la venta es únicamente DIARIO — sin selector y sin
-  // pedir día, porque el Diario cobra de lunes a viernes — y el
-  // servidor lo impone igual en el alta (ver carteraTiposCompletos).
+  // Tipos al vender (Víctor, 2026-12-03; por ID de cartera desde el
+  // 2026-12-21, ver tiposVentaDe en src/util.js): la cartera 7 (Antonio
+  // Eslava) ofrece SOLO Semanal y 2x15 — y su Semanal trae selector de
+  // interés 52% / 44% preferencial —; la de Rafaela Ficachi, los tres
+  // tipos; en todas las demás la venta es únicamente DIARIO — sin
+  // selector y sin pedir día, porque el Diario cobra de lunes a
+  // viernes — y el servidor lo impone igual en el alta.
   // Fecha de desembolso elegible (Víctor, 2026-12-08): el campo viene
   // preseleccionado con el día de la caja abierta, pero la maestra puede
   // escoger un día ANTERIOR (una venta hecha la semana pasada que se
@@ -1446,7 +1448,15 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
   // (el servidor lo valida; el input trae max = día de la caja). El
   // resumen en vivo ya recalcula el primer cobro desde la fecha
   // elegida según el tipo y el/los día(s) de pago (ver public/app.js).
-  const tiposCompletos = carteraTiposCompletos(portfolio);
+  const tiposVenta = tiposVentaDe(portfolio);
+  const tiposCompletos = tiposVenta.length > 1;
+  const selectorTasaSemanal = carteraSelectorTasaSemanal(portfolio);
+  const TXT_TIPO_VENTA = {
+    diario: 'Diario — 25 pagos, lunes a viernes · interés 37.5%',
+    semanal: 'Semanal — 8 pagos · interés 52%',
+    '2x15': '2x15 — 15 pagos, dos por semana · interés 57.5%',
+  };
+  const optTipoVenta = tiposVenta.map(k => `<option value="${k}"${k === 'semanal' ? ' selected' : ''}>${TXT_TIPO_VENTA[k]}</option>`).join('\n          ');
   const primerCobroVenta = tiposCompletos ? addDaysKey(day, 7) : (primerDiaPago({ fecha_desembolso: day, tipo_credito: 'diario' }) || addDaysKey(day, 1));
   const agregarClienteHtml = (req.user.role !== 'admin' || soloLectura) ? '' : `
     <button type="button" class="fab" id="venta-add" aria-label="Nueva venta">+</button>
@@ -1475,10 +1485,13 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
         <div class="venta-sec">Condiciones</div>
         ${tiposCompletos ? `
         <div class="campo-card"><div class="campo-ico">📅</div><div class="campo-main"><div class="campo-label">Tipo de crédito</div><select class="campo-input" name="tipo_credito" id="venta-tipo">
-          <option value="diario">Diario — 25 pagos, lunes a viernes · interés 37.5%</option>
-          <option value="semanal" selected>Semanal — 8 pagos · interés 52%</option>
-          <option value="2x15">2x15 — 15 pagos, dos por semana · interés 57.5%</option>
+          ${optTipoVenta}
         </select></div></div>
+        ${selectorTasaSemanal ? `
+        <div class="campo-card" id="venta-tasa-card"><div class="campo-ico">%</div><div class="campo-main"><div class="campo-label">Interés del crédito semanal</div><select class="campo-input" name="tasa_semanal" id="venta-tasa">
+          <option value="52" selected>52% — el de siempre</option>
+          <option value="44">44% — preferencial</option>
+        </select></div></div>` : ''}
         <div class="campo-card" id="venta-dia1-card"><div class="campo-ico">🗓️</div><div class="campo-main"><div class="campo-label" id="venta-dia1-label">Día de pago del cliente</div><select class="campo-input" name="dia_pago" id="venta-dia-pago">
           <option value="">Elige el día…</option><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option>
         </select></div></div>
@@ -1806,13 +1819,21 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
   const { name, phone, modo } = req.body;
   if (!name || !String(name).trim()) return res.redirect(back(`/cartera/${portfolio.id}`, { err: 'El nombre es obligatorio.' }));
   let tipoDatos = datosTipoCredito(req.body);
-  // Regla por cartera (Víctor, 2026-12-03): fuera de las carteras de
-  // Luis Nicida y Rafaela Ficachi, TODA venta nueva es Diario — el
-  // servidor lo impone aunque la petición traiga otro tipo o días, y
-  // sin exigir día de pago (el Diario cobra de lunes a viernes).
-  if (modo !== 'lista' && !carteraTiposCompletos(portfolio)) {
-    tipoDatos = { tipo: 'diario', diaPago: null, diaPago2: null };
+  // Regla de tipos por cartera (Víctor, 2026-12-03; por ID de cartera
+  // desde el 2026-12-21, ver tiposVentaDe en src/util.js): cada cartera
+  // vende SOLO los tipos de su lista. En las de un solo tipo (Diario)
+  // el servidor lo impone aunque la petición traiga otro tipo o días,
+  // sin exigir día de pago (el Diario cobra de lunes a viernes). En
+  // las de varios tipos, uno fuera de su lista se RECHAZA: en la
+  // cartera 7 (Antonio Eslava) no se vende Diario, solo Semanal y
+  // 2x15; Rafaela Ficachi conserva los tres tipos.
+  const tiposVenta = tiposVentaDe(portfolio);
+  if (modo !== 'lista' && tiposVenta.length === 1) {
+    tipoDatos = { tipo: tiposVenta[0], diaPago: null, diaPago2: null };
   } else if (modo !== 'lista' && tipoDatos.error) return res.redirect(back(`/cartera/${portfolio.id}`, { err: tipoDatos.error }));
+  else if (modo !== 'lista' && !tiposVenta.includes(tipoDatos.tipo)) {
+    return res.redirect(back(`/cartera/${portfolio.id}`, { err: `En esta cartera las ventas nuevas son solo ${tiposVenta.map(k => TIPOS_CREDITO[k].label).join(' y ')}: no se vende ${TIPOS_CREDITO[tipoDatos.tipo].label}.` }));
+  }
   let data;
   if (modo === 'lista') {
     const saldo = parsePesosToCents(req.body.saldo);
@@ -1821,7 +1842,7 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
     if (!saldo || !cuota || !Number.isFinite(cuotas) || cuotas <= 0) {
       return res.redirect(back(`/cartera/${portfolio.id}`, { err: 'Revisa los datos de la lista: saldo, cuota y pagos por cobrar.' }));
     }
-    data = { fecha: req.body.fecha_lista || diaCaja, cuotas, saldo, cuota, monto: null, tipo: tipoDatos.error ? 'semanal' : tipoDatos.tipo, diaPago: tipoDatos.diaPago, diaPago2: tipoDatos.diaPago2 };
+    data = { fecha: req.body.fecha_lista || diaCaja, cuotas, saldo, cuota, monto: null, tipo: tipoDatos.error ? 'semanal' : tipoDatos.tipo, diaPago: tipoDatos.diaPago, diaPago2: tipoDatos.diaPago2, factor: null };
   } else {
     const monto = ajustarMontoCerrado(parsePesosToCents(req.body.monto));
     if (!monto) return res.redirect(back(`/cartera/${portfolio.id}`, { err: 'Escribe el monto otorgado.' }));
@@ -1837,8 +1858,20 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
     if (fechaElegida && fechaElegida > diaCaja) {
       return res.redirect(back(`/cartera/${portfolio.id}`, { err: 'La fecha de desembolso no puede ser posterior al día de la caja abierta.' }));
     }
-    const c = creditoDesdeMonto(monto, tipoDatos.tipo);
-    data = { fecha: fechaElegida || diaCaja, cuotas: c.cuotas, saldo: c.saldoCents, cuota: c.cuotaCents, monto, tipo: c.tipo, diaPago: tipoDatos.diaPago, diaPago2: tipoDatos.diaPago2 };
+    // Interés elegible del Semanal SOLO en la cartera 7 (Antonio
+    // Eslava, Víctor 2026-12-21): se escoge 52% (el de siempre) o 44%
+    // preferencial; si el dato no viene manda el 52%, y una tasa
+    // distinta se rechaza. La elegida manda en el cálculo y queda
+    // guardada como factor del crédito, igual que los preferenciales
+    // que ya existen en esa cartera (factor 1.44). El 2x15 queda fijo
+    // en 57.5%, sin selector.
+    let factorVenta = null;
+    if (carteraSelectorTasaSemanal(portfolio) && tipoDatos.tipo === 'semanal') {
+      factorVenta = factorSemanalElegible(req.body.tasa_semanal);
+      if (!factorVenta) return res.redirect(back(`/cartera/${portfolio.id}`, { err: 'El interés del crédito semanal en esta cartera solo puede ser 52% o 44%.' }));
+    }
+    const c = creditoDesdeMonto(monto, tipoDatos.tipo, factorVenta);
+    data = { fecha: fechaElegida || diaCaja, cuotas: c.cuotas, saldo: c.saldoCents, cuota: c.cuotaCents, monto, tipo: c.tipo, diaPago: tipoDatos.diaPago, diaPago2: tipoDatos.diaPago2, factor: factorVenta };
   }
   // Persona del cliente: si el alta eligió un registro existente en el
   // buscador de renovaciones, el crédito nuevo queda ENLAZADO a esa
@@ -1896,9 +1929,9 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
         }
       }
     }
-    const infoAlta = db.prepare(`INSERT INTO clients (portfolio_id, name, phone, direccion, referencia_nombre, referencia_telefono, foto, persona_id, fecha_desembolso, cuotas_restantes, saldo_cents, cuota_cents, monto_otorgado_cents, created_at, tipo_credito, dia_pago, dia_pago2, total_pagos)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(portfolio.id, nombreAlta, telAlta, dirAlta, refNomAlta, refTelAlta, fotoAlta, personaId, data.fecha, data.cuotas, data.saldo, data.cuota, data.monto, diaCaja, data.tipo, data.diaPago, data.diaPago2, Math.round(data.cuotas));
+    const infoAlta = db.prepare(`INSERT INTO clients (portfolio_id, name, phone, direccion, referencia_nombre, referencia_telefono, foto, persona_id, fecha_desembolso, cuotas_restantes, saldo_cents, cuota_cents, monto_otorgado_cents, created_at, tipo_credito, dia_pago, dia_pago2, total_pagos, factor)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(portfolio.id, nombreAlta, telAlta, dirAlta, refNomAlta, refTelAlta, fotoAlta, personaId, data.fecha, data.cuotas, data.saldo, data.cuota, data.monto, diaCaja, data.tipo, data.diaPago, data.diaPago2, Math.round(data.cuotas), data.factor != null ? data.factor : null);
     nuevoClienteId = Number(infoAlta.lastInsertRowid);
     // Un crédito nuevo otorgado también es un desembolso: se registra en
     // disbursements para que cuente en «Desembolsado hoy», en el filtro
@@ -1907,9 +1940,9 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
     // El modo «lista» no trae monto otorgado (es una carga de datos, no
     // un desembolso) y no genera registro.
     if (data.monto) {
-      db.prepare(`INSERT INTO disbursements (client_id, portfolio_id, day_key, monto_cents, saldo_cents, cuota_cents, cuotas, fecha_desembolso, prev_cuota_cents, prev_saldo_cents, created_at, tipo_credito, dia_pago, dia_pago2)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, datetime('now'), ?, ?, ?)`)
-        .run(nuevoClienteId, portfolio.id, diaCaja, data.monto, data.saldo, data.cuota, data.cuotas, data.fecha, data.tipo, data.diaPago, data.diaPago2);
+      db.prepare(`INSERT INTO disbursements (client_id, portfolio_id, day_key, monto_cents, saldo_cents, cuota_cents, cuotas, fecha_desembolso, prev_cuota_cents, prev_saldo_cents, created_at, tipo_credito, dia_pago, dia_pago2, factor)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, datetime('now'), ?, ?, ?, ?)`)
+        .run(nuevoClienteId, portfolio.id, diaCaja, data.monto, data.saldo, data.cuota, data.cuotas, data.fecha, data.tipo, data.diaPago, data.diaPago2, data.factor != null ? data.factor : null);
     }
   });
   logActividad(req.user, esRenovacion ? 'Agregó un cliente (renovación)' : 'Agregó un cliente',

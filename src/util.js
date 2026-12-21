@@ -129,19 +129,52 @@ const TIPOS_CREDITO = {
 function tipoCredito(key) {
   return TIPOS_CREDITO[key] || TIPOS_CREDITO.semanal;
 }
-// Carteras con los TRES tipos de crédito al vender (Víctor, 2026-12-03):
-// SOLO las de Luis Nicida y Rafaela Ficachi ofrecen Diario, Semanal y
-// 2x15 en la Nueva Venta. En TODAS las demás carteras — las actuales y
-// cualquier futura — la venta nueva es únicamente DIARIO, sin selector
-// de tipo y sin pedir día específico, porque el Diario cobra de lunes
-// a viernes por definición. La regla se aplica en la interfaz y en el
-// servidor: una venta creada en una cartera que no sea una de estas
-// dos queda Diario aunque la petición traiga otro tipo. Se compara por
-// nombre normalizado (sin acentos ni mayúsculas) de la cartera.
-const CARTERAS_TIPOS_COMPLETOS = ['luis nicida', 'rafaela ficachi'];
+// Tipos que ofrece la Nueva Venta según la cartera (Víctor, 2026-12-03;
+// ajustado el 2026-12-21): la regla va por ID de cartera, NO por nombre
+// — la cartera 7 se renombró de «Luis Nicida» a «Antonio Eslava» y la
+// regla vieja, por nombre, dejó de reconocerla y la bajó a solo Diario.
+// Por ID, un renombre futuro ya no rompe la regla.
+//   · Cartera 7 (Antonio Eslava): SOLO Semanal y 2x15, SIN Diario.
+//     Además su Semanal trae selector de interés: 52% (el de siempre)
+//     o 44% preferencial (ver carteraSelectorTasaSemanal y
+//     factorSemanalElegible); el 2x15 queda fijo en 57.5%.
+//   · Cartera 8 (Rafaela Ficachi): los tres tipos, como siempre.
+//   · Todas las demás — las actuales y cualquier futura — venden
+//     únicamente DIARIO, sin selector de tipo y sin pedir día
+//     específico, porque el Diario cobra de lunes a viernes.
+// La regla se aplica en la interfaz y en el servidor: en las carteras
+// de un solo tipo el servidor lo impone aunque la petición traiga
+// otro; en las de varios tipos, uno fuera de su lista se rechaza.
+const TIPOS_VENTA_POR_CARTERA = {
+  7: ['semanal', '2x15'],
+  8: ['diario', 'semanal', '2x15'],
+};
+function tiposVentaDe(portfolio) {
+  const lista = portfolio ? TIPOS_VENTA_POR_CARTERA[Number(portfolio.id)] : null;
+  return lista ? lista.slice() : ['diario'];
+}
+// ¿La cartera elige tipo al vender? (trae selector en la Nueva Venta y
+// en la edición de venta, como antes con la regla por nombre).
 function carteraTiposCompletos(portfolio) {
-  if (!portfolio || !portfolio.name) return false;
-  return CARTERAS_TIPOS_COMPLETOS.includes(normalizarTexto(portfolio.name));
+  return tiposVentaDe(portfolio).length > 1;
+}
+// Selector de interés del Semanal SOLO en la cartera 7 (Antonio
+// Eslava, Víctor 2026-12-21): al vender un Semanal ahí se escoge la
+// tasa — 52% (la de siempre, predeterminada) o 44% preferencial, la
+// misma que ya traen guardada los créditos preferenciales de esa
+// cartera (factor 1.44). El 2x15 NO trae selector: fijo en 57.5%.
+function carteraSelectorTasaSemanal(portfolio) {
+  return !!portfolio && Number(portfolio.id) === 7;
+}
+// Factor (1 + tasa) de la tasa pedida en ese selector: sin dato manda
+// el 52% (1.52); «44» da 1.44; cualquier otro valor devuelve null y el
+// servidor rechaza la venta.
+function factorSemanalElegible(valor) {
+  if (valor === undefined || valor === null || String(valor).trim() === '') return 1.52;
+  const v = String(valor).trim();
+  if (v === '52') return 1.52;
+  if (v === '44') return 1.44;
+  return null;
 }
 // Tipo guardado en un cliente/desembolso (los registros sin tipo se
 // tratan como semanales, el tipo «de antes»).
@@ -162,11 +195,16 @@ function ajustarMontoCerrado(cents) {
   return Math.round(cents / 100) * 100;
 }
 
-function creditoDesdeMonto(montoCents, tipoKey) {
+// Cálculo del crédito desde el monto otorgado. El tercer parámetro es
+// el factor elegido cuando el tipo trae tasa elegible (el Semanal de
+// la cartera 7 al 44% → 1.44); sin él manda el factor del tipo.
+function creditoDesdeMonto(montoCents, tipoKey, factorElegido) {
   const t = tipoCredito(tipoKey);
-  const saldo = Math.round(montoCents * t.factor);
+  const f = Number(factorElegido);
+  const factor = Number.isFinite(f) && f > 0 ? f : t.factor;
+  const saldo = Math.round(montoCents * factor);
   const cuota = Math.round(saldo / t.pagos);
-  return { saldoCents: saldo, cuotaCents: cuota, cuotas: t.pagos, tipo: t.key, tasa: t.tasa, factor: t.factor };
+  return { saldoCents: saldo, cuotaCents: cuota, cuotas: t.pagos, tipo: t.key, tasa: Math.round((factor - 1) * 10000) / 10000, factor };
 }
 // Nº total de pagos del crédito de un cliente: el guardado al otorgarlo
 // (total_pagos) o, si no lo trae, el de su tipo.
@@ -361,4 +399,4 @@ function metodoPagoTexto(p) {
   return 'Efectivo';
 }
 
-module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, ajustarMontoCerrado, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto, TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diaPagoCorto, diasPagoDe, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };
+module.exports = { fmtMoney, parsePesosToCents, fmtCuotas, todayKey, fmtFechaCorta, fmtFechaLarga, fmtHora, fmtFechaHora, addDaysKey, weekStartKey, weekEndKey, parseKey, esc, waLink, creditoDesdeMonto, ajustarMontoCerrado, metodoPagoLabel, desglosePago, metodoPagoTexto, normalizarTexto, TIPOS_CREDITO, tipoCredito, carteraTiposCompletos, tiposVentaDe, carteraSelectorTasaSemanal, factorSemanalElegible, tipoDe, factorDe, totalPagosDe, DIAS_PAGO, diaPagoNombre, diaPagoCorto, diasPagoDe, diasPagoLabel, marcaDiasPago, etiquetaCredito, tocaPagar, FESTIVOS, esFestivo, totalCreditoAtrasoDe, primerDiaPago, pagosProgramados, TOLERANCIA_ATRASO, atrasoPagos, enAtraso, nivelAtraso, fmtAtraso, fmtAtrasoPesos };

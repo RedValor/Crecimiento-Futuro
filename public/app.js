@@ -356,6 +356,8 @@
       return d + '/' + m + '/' + dt.getUTCFullYear();
     }
     var tipoSel = document.getElementById('venta-tipo');
+    var tasaSel = document.getElementById('venta-tasa');
+    var tasaCard = document.getElementById('venta-tasa-card');
     var dia1Card = document.getElementById('venta-dia1-card');
     var dia2Card = document.getElementById('venta-dia2-card');
     var dia1Label = document.getElementById('venta-dia1-label');
@@ -389,6 +391,14 @@
       var monto = parseFloat(montoInp.value);
       var netoCents = (monto && monto > 0) ? Math.round(monto * 100) : 0;
       var tc = tipoVenta();
+      // Interés elegible del Semanal (solo la cartera de Antonio
+      // Eslava): el selector de tasa manda en el factor del resumen en
+      // vivo, y su tarjeta solo se ve cuando el tipo es Semanal.
+      var tipoKeyV = tipoSel ? tipoSel.value : 'semanal';
+      if (tasaCard) tasaCard.hidden = (tipoKeyV !== 'semanal');
+      if (tipoKeyV === 'semanal' && tasaSel) {
+        tc = { factor: tasaSel.value === '44' ? 1.44 : 1.52, pagos: 8, tasaTxt: tasaSel.value === '44' ? '44%' : '52%' };
+      }
       var totalCents = Math.round(netoCents * tc.factor);
       var cuotaCents = Math.round(totalCents / tc.pagos);
       setTxt('vp-neto', fmtCents(netoCents));
@@ -407,6 +417,7 @@
     if (montoInp) montoInp.addEventListener('input', actualizarResumen);
     if (fechaInp) fechaInp.addEventListener('change', actualizarResumen);
     if (tipoSel) tipoSel.addEventListener('change', actualizarResumen);
+    if (tasaSel) tasaSel.addEventListener('change', actualizarResumen);
     ['venta-dia-pago', 'venta-dia-pago2'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.addEventListener('change', actualizarResumen);

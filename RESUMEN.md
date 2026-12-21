@@ -2652,3 +2652,56 @@ tampoco viene en la hoja, pero Víctor no la incluyó en la orden.)
   a propósito, ese crédito se salta intacto y los otros 11 aplican;
   sin caja abierta no aplica ninguno y el veredicto lo dice. **Sin
   cambio de SW (sigue v55)**: el cambio es solo de servidor/datos.
+
+## Cartera 7 (Antonio Eslava): solo Semanal y 2x15, con interés elegible 52%/44% (2026-12-21)
+
+Instrucción de Víctor tras el renombre de la cartera 7 («Luis Nicida»
+→ «Antonio Eslava»): en esa cartera la Nueva Venta deja SOLO las
+opciones **Semanal y 2x15** (sin Diario), y el Semanal trae **selector
+de interés: 52% (el que se ocupa siempre, predeterminado) o 44%**
+para los clientes con tasa preferencial.
+
+- **La regla de tipos ahora va por ID de cartera, no por nombre**
+  (`tiposVentaDe` en `src/util.js`): la regla vieja
+  (`CARTERAS_TIPOS_COMPLETOS`, por nombre normalizado) dejó de
+  reconocer a la cartera 7 al renombrarla y la bajó a solo Diario.
+  Mapa por ID: **7 → ['semanal','2x15']**, **8 (Rafaela Ficachi) →
+  los tres tipos** (sin cambio), y **todas las demás → solo Diario**
+  (sin cambio). Un renombre futuro ya no rompe la regla.
+  `carteraTiposCompletos` se conserva como «trae selector de tipo»
+  (lo usan la Nueva Venta y la edición de venta; la 7 recupera el
+  selector que tenía como «Luis Nicida»).
+- **Servidor** (`POST /cartera/:id/clientes`): en las carteras de un
+  solo tipo se sigue imponiendo ese tipo aunque la petición traiga
+  otro; en las de varios tipos, uno **fuera de su lista se RECHAZA**
+  con mensaje (Diario en la 7 → «En esta cartera las ventas nuevas
+  son solo Semanal y 2x15: no se vende Diario»). En el modo «lista»
+  no se tocó nada.
+- **Selector de tasa (solo cartera 7, solo Semanal):** campo
+  `tasa_semanal` con opciones 52 (predeterminada) y 44
+  (`carteraSelectorTasaSemanal` / `factorSemanalElegible` en
+  `src/util.js`). Sin dato manda el 52%; otra tasa se rechaza («El
+  interés del crédito semanal en esta cartera solo puede ser 52% o
+  44%»). La elegida manda en el cálculo (saldo = monto × factor,
+  cuota = saldo ÷ 8, vía `creditoDesdeMonto` con factor) y **queda
+  guardada como `factor` del crédito y de su desembolso** (1.52 o
+  1.44), igual que los preferenciales que ya existían en esa cartera.
+  El **2x15 queda fijo en 57.5%**, sin selector (su factor queda NULL
+  y manda el de su tipo, como siempre).
+- **Interfaz:** en la cartera 7 el selector de tipo trae solo Semanal
+  (preseleccionado) y 2x15, y debajo va la tarjeta «Interés del
+  crédito semanal» (52% — el de siempre / 44% — preferencial), que el
+  resumen en vivo (`public/app.js`) muestra solo con el tipo Semanal
+  y cuyo valor manda en el factor del cálculo en vivo. Rafaela sigue
+  con sus tres tipos y sin tarjeta de tasa; las demás, con su tarjeta
+  fija de Diario. SW a **v56** (cambia `public/app.js`).
+- **Probado en local** (base temporal sembrada, cartera 7 renombrada
+  a «Antonio Eslava» como en producción; 16 verificaciones HTTP +
+  base): el formulario de la 7 trae solo Semanal/2x15 y el selector
+  de tasa; Semanal $5,000 al 44% → saldo $7,200, cuota $900, factor
+  1.44 guardado; al 52% y sin tasa → $7,600 / $950 / 1.52; Diario en
+  la 7 rechazado sin crear cliente; tasa 40% rechazada; 2x15 $4,000 →
+  $6,300 / $420 sin factor propio; Rafaela con sus tres tipos y su
+  Semanal de siempre ($7,600, sin factor); Daniel sin selector y su
+  venta forzada a Diario aunque la petición pida Semanal ($3,000 →
+  $4,125, 25 pagos). Sin tocar datos de producción.
