@@ -911,6 +911,8 @@ details.card summary { cursor: pointer; }
 .persona-elegida { margin-top: 8px; background: #e2f3e8; border: 1px solid #bfe3cc; border-radius: 10px; padding: 9px 11px; }
 .persona-elegida-txt { font-size: .95rem; margin-bottom: 6px; }
 .persona-alerta { background: #fdf0d3; border: 1px solid #ecd28a; color: #7a5b00; border-radius: 8px; padding: 7px 9px; font-size: .88rem; margin-bottom: 8px; }
+.persona-condonar { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; font-weight: 600; cursor: pointer; }
+.persona-condonar input { width: 20px; height: 20px; flex: none; }
 /* Tarjeta de resumen de solo lectura al elegir una renovación: los datos
    de la persona ya están guardados y no se recapturan. */
 .persona-resumen { background: #fff; border: 1.5px solid #bfe3cc; border-radius: 12px; padding: 12px; margin-bottom: 12px; }

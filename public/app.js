@@ -246,17 +246,25 @@
         alerta.className = 'persona-alerta';
         var det = p.activoDetalle;
         var mismaCartera = det && String(det.portfolio_id) === String(crearForm.getAttribute('data-cartera') || '');
-        if (mismaCartera) {
-          // El caso que le preocupa a Víctor (2026-12-20): el crédito
-          // anterior sigue activo en ESTA cartera (casi siempre está por
-          // terminar y se le pasó condonarlo). Si da la venta nueva, la
-          // persona queda con dos créditos activos y en el corte el
-          // pago puede caer en la cuenta equivocada.
-          alerta.textContent = '⚠️ OJO: esta persona YA tiene un crédito activo en ESTA cartera' + (det ? ' (saldo ' + fmtCents(det.saldo) + ' · le restan ' + det.restan + (det.restan === 1 ? ' pago' : ' pagos') + ' de ' + fmtCents(det.cuota) + ')' : '') + '. Si registras la venta nueva quedará con DOS créditos activos y al hacer el corte el pago puede caer en la cuenta equivocada. Primero cierra el crédito anterior (condónalo o cobra su último pago) y luego da la venta nueva.';
-        } else {
-          alerta.textContent = '⚠️ Ya tiene un crédito activo en ' + p.activoEn + (det ? ' (saldo ' + fmtCents(det.saldo) + ' · le restan ' + det.restan + (det.restan === 1 ? ' pago' : ' pagos') + ')' : '') + '. Puedes continuar si es su renovación (por ejemplo, si su saldo se descuenta del nuevo desembolso).';
-        }
+        // Aviso corto (Víctor, 2026-12-20: sin leyendas largas, él sabe
+        // por qué hay que quitar el crédito anterior) y, si el crédito
+        // activo es de ESTA cartera, la opción de condonarlo dentro del
+        // mismo proceso de la venta nueva, para no hacerlo después.
+        alerta.textContent = mismaCartera
+          ? '⚠️ Tiene un crédito activo en esta cartera: saldo ' + fmtCents(det.saldo) + ' · le restan ' + det.restan + (det.restan === 1 ? ' pago' : ' pagos') + '.'
+          : '⚠️ Tiene un crédito activo en ' + p.activoEn + (det ? ': saldo ' + fmtCents(det.saldo) + ' · le restan ' + det.restan + (det.restan === 1 ? ' pago' : ' pagos') + '.' : '.');
         detalleBox.appendChild(alerta);
+        if (mismaCartera) {
+          var condLabel = document.createElement('label');
+          condLabel.className = 'persona-condonar';
+          var condCheck = document.createElement('input');
+          condCheck.type = 'checkbox';
+          condCheck.name = 'condonar_activo';
+          condCheck.value = '1';
+          condLabel.appendChild(condCheck);
+          condLabel.appendChild(document.createTextNode(' Condonar este crédito al guardar la venta nueva'));
+          detalleBox.appendChild(condLabel);
+        }
       }
       var quitar = document.createElement('button');
       quitar.type = 'button';

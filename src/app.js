@@ -1813,6 +1813,7 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
   const personaElegida = Number(req.body.persona_id) || null;
   let nuevoClienteId = null;
   let esRenovacion = false;
+  let condonacionInfo = null;
   db.tx(() => {
     let personaId = null;
     let fotoAlta = null;
@@ -1835,6 +1836,26 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
         .run(nombreAlta, telAlta, dirAlta, refNomAlta, refTelAlta, todayKey());
       personaId = Number(r.lastInsertRowid);
     }
+    // Condonar el crédito activo anterior dentro del mismo proceso
+    // (Víctor, 2026-12-20): si en la venta nueva marcó «Condonar este
+    // crédito al guardar la venta nueva» y la persona tiene otro
+    // crédito activo en ESTA cartera, se condona completo (todo su
+    // saldo) antes de crear el nuevo, en la misma transacción y con el
+    // día de la caja, igual que la condonación normal.
+    if (String(req.body.condonar_activo || '') === '1' && personaId) {
+      const otro = creditosDePersona(personaId, 0)
+        .find(cr => cr.activo && cr.portfolio_id === portfolio.id);
+      if (otro) {
+        const viejo = db.prepare('SELECT * FROM clients WHERE id = ?').get(otro.id);
+        if (viejo && viejo.saldo_cents > 0) {
+          const antes = aplicarCondonacionAlCliente(viejo, viejo.saldo_cents, diaCaja);
+          db.prepare('INSERT INTO condonaciones (client_id, portfolio_id, day_key, amount_cents, descripcion, user_id, saldo_antes_cents, cuotas_antes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(viejo.id, portfolio.id, diaCaja, antes.saldoAntes, 'Condonada al dar la venta nueva', req.user.id, antes.saldoAntes, antes.cuotasAntes);
+          db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(viejo.id, diaCaja);
+          condonacionInfo = { clientId: viejo.id, nombre: viejo.name, monto: antes.saldoAntes };
+        }
+      }
+    }
     const infoAlta = db.prepare(`INSERT INTO clients (portfolio_id, name, phone, direccion, referencia_nombre, referencia_telefono, foto, persona_id, fecha_desembolso, cuotas_restantes, saldo_cents, cuota_cents, monto_otorgado_cents, created_at, tipo_credito, dia_pago, dia_pago2, total_pagos)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(portfolio.id, nombreAlta, telAlta, dirAlta, refNomAlta, refTelAlta, fotoAlta, personaId, data.fecha, data.cuotas, data.saldo, data.cuota, data.monto, diaCaja, data.tipo, data.diaPago, data.diaPago2, Math.round(data.cuotas));
@@ -1854,19 +1875,21 @@ app.post('/cartera/:id/clientes', auth.requireLogin, (req, res) => {
   logActividad(req.user, esRenovacion ? 'Agregó un cliente (renovación)' : 'Agregó un cliente',
     `${nombreAlta} (${portfolio.name})${esRenovacion ? ' — enlazado a su registro anterior' : ''}${data.monto && data.fecha !== diaCaja ? ` — fecha de desembolso: ${fmtFechaCorta(data.fecha)} (registrada en la caja del ${fmtFechaCorta(diaCaja)})` : ''}`, { portfolioId: portfolio.id });
   // Aviso de dos créditos activos (Víctor, 2026-12-20): si la persona
-  // quedó con OTRO crédito activo en la MISMA cartera (el caso en que
-  // se pasa condonar el anterior al dar la venta nueva), el mensaje de
-  // éxito lo grita para que se cierre antes del corte; si no, los
-  // pagos pueden caer en la cuenta equivocada.
+  // quedó con OTRO crédito activo en la MISMA cartera, el mensaje de
+  // éxito lo avisa corto; si marcó condonarlo en la misma venta, ya
+  // quedó condonado y el mensaje lo confirma.
   let avisoDosCreditos = '';
-  if (personaElegida) {
+  if (personaElegida && !condonacionInfo) {
     const otroActivo = creditosDePersona(personaElegida, nuevoClienteId)
       .find(cr => cr.activo && cr.portfolio_id === portfolio.id);
     if (otroActivo) {
-      avisoDosCreditos = ` ⚠️ Ojo: ${nombreAlta} quedó con DOS créditos activos en ${portfolio.name}: el anterior aún debe ${fmtMoney(otroActivo.saldo)} (le restan ${otroActivo.restan} ${otroActivo.restan === 1 ? 'pago' : 'pagos'}). Ciérralo (condónalo o cobra su último pago) para que los pagos no caigan en la cuenta equivocada.`;
+      avisoDosCreditos = ` ⚠️ Ojo: ${nombreAlta} quedó con DOS créditos activos en ${portfolio.name}: el anterior aún debe ${fmtMoney(otroActivo.saldo)} (le restan ${otroActivo.restan} ${otroActivo.restan === 1 ? 'pago' : 'pagos'}).`;
     }
   }
-  res.redirect(back(`/cartera/${portfolio.id}`, { msg: (esRenovacion ? `Cliente agregado (renovación): ${nombreAlta}` : `Cliente agregado: ${nombreAlta}`) + avisoDosCreditos }));
+  if (condonacionInfo) {
+    logActividad(req.user, 'Condonó deuda', `${condonacionInfo.nombre}: ${fmtMoney(condonacionInfo.monto)} — al dar la venta nueva`, { portfolioId: portfolio.id, clientId: condonacionInfo.clientId });
+  }
+  res.redirect(back(`/cartera/${portfolio.id}`, { msg: (esRenovacion ? `Cliente agregado (renovación): ${nombreAlta}` : `Cliente agregado: ${nombreAlta}`) + (condonacionInfo ? ` Se condonó su crédito anterior (${fmtMoney(condonacionInfo.monto)}).` : '') + avisoDosCreditos }));
 });
 
 app.get('/cliente/:id/editar', auth.requireLogin, (req, res) => {
