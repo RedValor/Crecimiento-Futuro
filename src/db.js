@@ -3207,3 +3207,205 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Ajustes únicos de la cartera 6 — Jorge Borvonio (Víctor,
+// 2026-12-21, DESPUÉS de la conciliación contra la hoja de hoy):
+// cuatro casos cerrados, ordenados expresamente por Víctor:
+//
+// 1. Manuela Guillen Cruz SALE de la app en esta cartera: su crédito
+//    es especial y Víctor ordenó quitarlo. Se aplica la CONDONACIÓN
+//    total replicando el flujo normal de la app (el mismo de los
+//    retiros de las carteras 7 y 8 de hoy): renglón en
+//    `condonaciones` con el saldo y las cuotas de antes, saldo en $0
+//    con termino_day_key = 2026-12-21 y termino_motivo =
+//    'condonacion', se quita la marca «No dio pago» de hoy si la
+//    hubiera, y asiento «Condonó deuda» en la bitácora. Motivo
+//    asentado: «Retiro de la cartera por indicación de Víctor».
+//    OJO: Manuela tiene OTRO crédito en la cartera 7 (Antonio
+//    Eslava) que NO se toca: este fix solo mira la cartera 6.
+//    Guardia: UN crédito activo en la cartera 6 con ese nombre y
+//    cuota $275, y su saldo vivo debe ser EXACTAMENTE $6,875 menos
+//    lo que haya pagado hoy (day_key 2026-12-21, intocable).
+//
+// 2–4. Jorge Luria Villaseca, Ivan Salinas Cruz y Martin Zamudio
+//    Chagala NO tienen atraso: tienen todos sus pagos. La app les
+//    cuenta 1 pago de atraso porque su fecha de desembolso quedó un
+//    día hábil antes que la de la hoja del empleador. Se ajusta SOLO
+//    la fecha de desembolso del crédito (clients.fecha_desembolso)
+//    a la de la hoja — y, como hace el propio flujo «Editar venta»
+//    de la app, también la del renglón de desembolso que trae esa
+//    misma fecha (su day_key NO cambia). No se toca ningún pago ni
+//    el saldo. Fechas de la hoja: Luria 2026-12-11, Salinas
+//    2026-12-15, Zamudio 2026-12-11.
+//    Guardias por caso (con el atraso calculado con las MISMAS
+//    funciones de la app, src/util.js, al corte de ayer 2026-12-20
+//    —19 y 20 son fin de semana, así que los pagos programados
+//    equivalen a los del 18/12 de la hoja— y con el saldo base, es
+//    decir, sumando de vuelta lo pagado hoy): saldo vivo == saldo
+//    verificado − pagos de hoy; pagos equivalentes hechos == los de
+//    la hoja (Luria 5, Salinas 3, Zamudio 5); atraso ANTES del
+//    ajuste == exactamente 1 pago; atraso DESPUÉS == 0. Si alguna
+//    guardia falla, ESE caso se salta y la razón queda asentada.
+//
+// Lista cerrada: ningún otro cliente ni cartera se toca, y nada con
+// day_key 2026-12-21 se modifica. No se abre ni se cierra ninguna
+// caja: la app está EN USO. Aplique, salte o aborte, el veredicto
+// completo (por caso, con razones, y los totales de la cartera
+// antes y después) queda asentado en la bitácora de la cartera 6 en
+// la misma transacción que la marca de idempotencia, porque los
+// logs de Render no son accesibles. Corre UNA sola vez. SW a v58.
+{
+  const MARCA_FIX_AJUSTES = 'fix_ajustes_jorge_20261221';
+  const yaAjustes = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_AJUSTES);
+  if (!yaAjustes) {
+    const { atrasoPagos: atrasoU, totalCreditoAtrasoDe: totalU, tipoDe: tipoU } = require('./util');
+    const PID_A = 6, HOY_A = '2026-12-21', CORTE_A = '2026-12-20';
+    const MOTIVO_MANUELA_A = 'Retiro de la cartera por indicación de Víctor';
+    const victorA = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidA = victorA ? victorA.id : null;
+    const dineroA = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normA = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const CASOS_FECHA_A = [
+      { nombre: 'Jorge Luria Villaseca', monto: 600000, cuota: 33000, saldoBase: 660000, hechos: 5, fechaNueva: '2026-12-11' },
+      { nombre: 'Ivan Salinas Cruz', monto: 500000, cuota: 27500, saldoBase: 605000, hechos: 3, fechaNueva: '2026-12-15' },
+      { nombre: 'Martin Zamudio Chagala', monto: 300000, cuota: 16500, saldoBase: 330000, hechos: 5, fechaNueva: '2026-12-11' },
+    ];
+    const MANUELA_A = { nombre: 'Manuela Guillen Cruz', cuota: 27500, saldoBase: 687500 };
+    const asentarA = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidA, 'victor', PID_A, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_AJUSTES, marcaValor);
+    };
+    const buscarActivoA = (nombre, cuota, monto) => {
+      const filas = db.prepare('SELECT * FROM clients WHERE portfolio_id = ?').all(PID_A)
+        .filter((f) => normA(f.name) === normA(nombre) && f.cuota_cents === cuota
+          && (monto == null || f.monto_otorgado_cents == null || f.monto_otorgado_cents === monto));
+      return { filas, activos: filas.filter((f) => !f.termino_day_key) };
+    };
+    const pagosHoyA = (clientId) => db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND day_key = ? AND applied = 1').get(clientId, HOY_A).s;
+    try {
+      const antesA = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_A);
+      const cajaA = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_A);
+      // ---------- Plan: Manuela (condonación total) ----------
+      const planM = { estado: 'pendiente', razon: '', cli: null, pagosHoy: 0 };
+      {
+        const { filas, activos } = buscarActivoA(MANUELA_A.nombre, MANUELA_A.cuota, null);
+        if (!filas.length) { planM.estado = 'saltado'; planM.razon = 'no se encontró en la cartera 6 ningún crédito con ese nombre y cuota $275'; }
+        else if (!activos.length) { planM.estado = 'saltado'; planM.razon = `su crédito ya terminó (el ${filas[0].termino_day_key}) y no se toca`; }
+        else if (activos.length > 1) { planM.estado = 'saltado'; planM.razon = `hay ${activos.length} créditos activos que coinciden (nombre y cuota) y no se toca ninguno por ambiguo`; }
+        else {
+          planM.cli = activos[0];
+          planM.pagosHoy = pagosHoyA(planM.cli.id);
+          const esperado = MANUELA_A.saldoBase - planM.pagosHoy;
+          if (planM.cli.saldo_cents !== esperado) {
+            planM.estado = 'saltado';
+            planM.razon = `su saldo vivo es ${dineroA(planM.cli.saldo_cents)} y no ${dineroA(esperado)} (saldo verificado ${dineroA(MANUELA_A.saldoBase)} menos pagos de hoy ${dineroA(planM.pagosHoy)}): algo cambió después de la verificación`;
+          } else planM.estado = 'listo';
+        }
+      }
+      // ---------- Planes: fechas de desembolso ----------
+      const planesF = [];
+      for (const e of CASOS_FECHA_A) {
+        const plan = { entrada: e, estado: 'pendiente', razon: '', cli: null, pagosHoy: 0, fechaVieja: '', desembolsoId: null, notaDesembolso: '' };
+        planesF.push(plan);
+        const { filas, activos } = buscarActivoA(e.nombre, e.cuota, e.monto);
+        if (!filas.length) { plan.estado = 'saltado'; plan.razon = 'no se encontró en la cartera 6 ningún crédito con ese nombre, monto y cuota'; continue; }
+        if (!activos.length) { plan.estado = 'saltado'; plan.razon = `el crédito ya terminó (el ${filas[0].termino_day_key}) y no se toca`; continue; }
+        if (activos.length > 1) { plan.estado = 'saltado'; plan.razon = `hay ${activos.length} créditos activos que coinciden (nombre, monto y cuota) y no se toca ninguno por ambiguo`; continue; }
+        const cli = activos[0];
+        plan.cli = cli;
+        plan.fechaVieja = cli.fecha_desembolso;
+        if (tipoU(cli).key !== 'diario') { plan.estado = 'saltado'; plan.razon = `su tipo de crédito es «${tipoU(cli).key}» y no Diario: el diagnóstico verificado es de un crédito Diario y no se toca`; continue; }
+        plan.pagosHoy = pagosHoyA(cli.id);
+        const esperado = e.saldoBase - plan.pagosHoy;
+        if (cli.saldo_cents !== esperado) {
+          plan.estado = 'saltado';
+          plan.razon = `su saldo vivo es ${dineroA(cli.saldo_cents)} y no ${dineroA(esperado)} (saldo verificado ${dineroA(e.saldoBase)} menos pagos de hoy ${dineroA(plan.pagosHoy)}): algo cambió después de la verificación`;
+          continue;
+        }
+        const saldoBaseCalc = cli.saldo_cents + plan.pagosHoy;
+        const hechosCalc = (totalU(cli) - saldoBaseCalc) / cli.cuota_cents;
+        if (Math.abs(hechosCalc - e.hechos) > 0.01) {
+          plan.estado = 'saltado';
+          plan.razon = `trae ${Math.round(hechosCalc * 100) / 100} pagos equivalentes hechos y la hoja dice ${e.hechos}: no cuadra y no se toca`;
+          continue;
+        }
+        const atrasoAntes = atrasoU({ ...cli, saldo_cents: saldoBaseCalc }, CORTE_A);
+        if (Math.abs(atrasoAntes - 1) > 0.01) {
+          plan.estado = 'saltado';
+          plan.razon = `su atraso calculado antes del ajuste es ${Math.round(atrasoAntes * 100) / 100} pago(s) (fecha de desembolso en la app: ${plan.fechaVieja}) y no exactamente 1: no es el caso verificado y no se toca`;
+          continue;
+        }
+        const atrasoDespues = atrasoU({ ...cli, saldo_cents: saldoBaseCalc, fecha_desembolso: e.fechaNueva }, CORTE_A);
+        if (Math.abs(atrasoDespues) > 0.01) {
+          plan.estado = 'saltado';
+          plan.razon = `con la fecha de la hoja (${e.fechaNueva}) su atraso quedaría en ${Math.round(atrasoDespues * 100) / 100} pago(s) y no en 0: no cuadra y no se toca`;
+          continue;
+        }
+        // Renglón de desembolso que trae la fecha vieja (para sincronizar
+        // su fecha_desembolso como hace «Editar venta»; su day_key no cambia).
+        const disb = db.prepare('SELECT * FROM disbursements WHERE client_id = ? ORDER BY id').all(cli.id);
+        const coinciden = disb.filter((d) => d.fecha_desembolso === plan.fechaVieja);
+        if (coinciden.length === 1) plan.desembolsoId = coinciden[0].id;
+        else if (coinciden.length === 0) plan.notaDesembolso = 'sin renglón de desembolso con la fecha anterior (no se tocó la tabla de desembolsos)';
+        else plan.notaDesembolso = `hay ${coinciden.length} renglones de desembolso con la fecha anterior y no se tocó ninguno por ambiguo`;
+        plan.estado = 'listo';
+      }
+      // ---------- Aplicación (una sola transacción) ----------
+      const aplicados = [], saltados = [];
+      db.tx(() => {
+        if (planM.estado === 'listo') {
+          const cli = planM.cli;
+          const saldoVivo = cli.saldo_cents;
+          db.prepare('UPDATE clients SET saldo_cents = 0, cuotas_restantes = 0, termino_day_key = ?, termino_motivo = ? WHERE id = ?')
+            .run(HOY_A, 'condonacion', cli.id);
+          db.prepare('INSERT INTO condonaciones (client_id, portfolio_id, day_key, amount_cents, descripcion, user_id, saldo_antes_cents, cuotas_antes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(cli.id, PID_A, HOY_A, saldoVivo, MOTIVO_MANUELA_A, uidA, saldoVivo, cli.cuotas_restantes);
+          db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(cli.id, HOY_A);
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidA, 'victor', PID_A, cli.id, 'Condonó deuda', `${MANUELA_A.nombre}: ${dineroA(saldoVivo)} · ${MOTIVO_MANUELA_A}`);
+          aplicados.push(`Manuela Guillen Cruz: crédito retirado de la app por condonación total de ${dineroA(saldoVivo)} (motivo «${MOTIVO_MANUELA_A}»${planM.pagosHoy ? `; hoy había pagado ${dineroA(planM.pagosHoy)}, que no se tocó` : ''})`);
+        } else {
+          saltados.push(`Manuela Guillen Cruz — ${planM.razon}`);
+        }
+        for (const plan of planesF) {
+          const e = plan.entrada;
+          if (plan.estado !== 'listo') { saltados.push(`${e.nombre} — ${plan.razon}`); continue; }
+          db.prepare('UPDATE clients SET fecha_desembolso = ? WHERE id = ?').run(e.fechaNueva, plan.cli.id);
+          if (plan.desembolsoId) db.prepare('UPDATE disbursements SET fecha_desembolso = ? WHERE id = ?').run(e.fechaNueva, plan.desembolsoId);
+          const detalleF = `Corrección de fecha de desembolso (orden de Víctor, 2026-12-21): en la app traía ${plan.fechaVieja} y la hoja del empleador «Gestión de cobranza 18-12» dice ${e.fechaNueva}; con la fecha anterior la app le contaba 1 pago de atraso (${dineroA(e.cuota)}) y con la de la hoja queda al corriente (${e.hechos} pagos programados al 18/12 = ${e.hechos} pagos hechos). Se ajustó SOLO la fecha de desembolso del crédito${plan.desembolsoId ? ' y la de su renglón de desembolso (su day_key no cambió)' : ''}${plan.notaDesembolso ? `; ${plan.notaDesembolso}` : ''}. No se tocó ningún pago ni su saldo (${dineroA(e.saldoBase)}${plan.pagosHoy ? `, menos ${dineroA(plan.pagosHoy)} pagados hoy` : ''}).`;
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidA, 'victor', PID_A, plan.cli.id, 'Corrigió fecha de desembolso', detalleF);
+          aplicados.push(`${e.nombre}: fecha de desembolso ${plan.fechaVieja} → ${e.fechaNueva} (queda al corriente; saldo sin cambio en ${dineroA(e.saldoBase)})`);
+        }
+        const despuesA = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_A);
+        const detalleA = [
+          'Orden de Víctor (2026-12-21): ajustes en la cartera 6 (Jorge Borvonio) tras la conciliación contra la hoja: retirar de la app el crédito especial de Manuela Guillen Cruz (condonación total) y corregir la fecha de desembolso de Jorge Luria Villaseca (a 2026-12-11), Ivan Salinas Cruz (a 2026-12-15) y Martin Zamudio Chagala (a 2026-12-11), que no tienen atraso — la app les contaba 1 pago porque su fecha quedó un día hábil antes que la de la hoja.',
+          `Aplicados (${aplicados.length}): ${aplicados.length ? aplicados.join(' · ') : 'ninguno'}.`,
+          saltados.length ? `Saltados (${saltados.length}): ${saltados.join(' · ')}.` : 'Sin casos saltados.',
+          `Cartera 6 antes: ${antesA.n} créditos activos, ${dineroA(antesA.s)} de saldo. Después: ${despuesA.n} créditos activos, ${dineroA(despuesA.s)} de saldo.`,
+          `Caja de la cartera 6 al aplicar: ${cajaA ? `abierta con día ${cajaA.day_key}` : 'sin caja abierta'} (no se abrió ni se cerró ninguna caja).`,
+          'No se tocó el otro crédito de Manuela Guillen Cruz en la cartera 7, ni a ningún otro cliente, ni otra cartera, ni ningún pago, ni la cobranza de hoy.',
+        ].join(' ');
+        asentarA(aplicados.length ? 'Aplicó ajustes de la cartera de Jorge (Manuela y fechas)' : 'No aplicó los ajustes de la cartera de Jorge',
+          detalleA,
+          `aplicado 2026-12-21: ${aplicados.length} de 4 casos; saltados: ${saltados.length}; cartera 6 queda con ${despuesA.n} activos y ${dineroA(despuesA.s)} de saldo`);
+        console.log(`[fix-ajustes-jorge] Aplicados ${aplicados.length} de 4; saltados ${saltados.length}. Cartera 6: ${despuesA.n} activos, ${dineroA(despuesA.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-ajustes-jorge] Error al verificar/aplicar los ajustes:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_AJUSTES)) {
+          db.tx(() => {
+            asentarA('No aplicó los ajustes de la cartera de Jorge',
+              `Motivo: error interno al verificar/aplicar los ajustes (${e && e.message}). La transacción se revirtió completa: no se condonó a Manuela Guillen Cruz ni se corrigió ninguna fecha, y la cartera 6 sigue como estaba.`,
+              `no aplicado 2026-12-21: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-ajustes-jorge] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
