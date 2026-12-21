@@ -2745,3 +2745,46 @@ en el reporte, pero Víctor NO lo incluyó en la orden y no se tocó.)
   aplican; sin caja abierta no aplica ninguno y el veredicto lo
   dice. **Sin cambio de SW (sigue v56)**: el cambio es solo de
   servidor/datos.
+
+## Cobranza de Jorge pasada del 21/12 al 18/12 (corrección única, 2026-12-21)
+
+La cobranza del **viernes 2026-12-18** de Jorge Borvonio nunca se
+capturó en la app ese día: el viernes solo quedó asentado el egreso
+manual «Corte» de **$7,810.00** (registrado por Víctor) y el día se
+cerró con 0 pagos. Hoy lunes 2026-12-21 por la mañana Jorge registró
+esa cobranza del viernes en la caja de hoy; Víctor cerró la caja de
+hoy, detuvo la captura y ordenó pasarle la fecha al viernes, para
+que el 21/12 quede limpio y se puedan ingresar los pagos de hoy.
+Bloque único protegido `fix_cobranza_jorge_20261221` al final de
+`src/db.js`, con el patrón de la v2 del 2026-12-16:
+
+- **Qué mueve** (cartera 6, `day_key` 2026-12-21 → 2026-12-18; solo
+  cambia el día: montos, horas, autores, GPS y saldos de clientes
+  intactos): TODOS los **pagos** del día, los **«No dio pago»**
+  (`sin_pago`) y los **adelantos**. Referencia verificada en vivo
+  hoy ~10:28: 37 pagaron, 4 «No dio pago», 1 sin registrar, con un
+  total que ronda los **$7,810.00**.
+- **Qué NO mueve**: el egreso «Corte» del viernes (ya está en el
+  18/12), ni ningún movimiento manual, desembolso, condonación o
+  marca «nuevo_desembolso» del 21/12: lo que haya de eso se queda en
+  su día y se lista en el veredicto.
+- **Guardas** (si algo no cuadra, aborta sin tocar nada): que exista
+  al menos un registro que mover en el 21/12; que ningún cliente de
+  los que se mueven traiga ya un pago, una marca o un adelanto el
+  18/12 (se duplicaría el cobro); y que no haya una caja ABIERTA con
+  día 18/12 ni con día 21/12. El ajuste **no depende de que haya caja
+  abierta** (la de hoy está cerrada) y **no abre ni cierra ninguna**.
+  Aplique o aborte, el veredicto (conteos, total movido y registros
+  no movidos) queda en la bitácora de la cartera 6 y la marca en
+  config, en la misma transacción. Sin cambio de SW.
+- **Probado en local** con bases sintéticas por escenario: (A) el
+  caso real aplica y el viernes queda cuadrado (recaudado $7,810.00
+  contra su egreso «Corte» de $7,810.00) y el lunes en ceros, con el
+  ingreso y el desembolso del 21 intactos y listados en el veredicto;
+  segundo arranque sin cambios (idempotente). (B) un cliente con pago
+  ya el 18/12: aborta. (C) origen vacío: aborta y lo asienta. (D)
+  caja del 21/12 abierta: aborta. (E) caja del 18/12 abierta:
+  aborta. La app completa arranca con el bloque (login 200).
+  La confirmación en vivo (Corte del 18/12 con la cobranza contra su
+  egreso «Corte», el 21/12 en ceros y el veredicto en la bitácora de
+  la cartera 6) se hace tras el redespliegue.

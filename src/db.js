@@ -1691,3 +1691,140 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// Corrección única de datos (Víctor, 2026-12-21): la cobranza que
+// Jorge Borvonio (cartera 6) registró HOY lunes 2026-12-21 por la
+// mañana es en realidad la cobranza del VIERNES 2026-12-18 (ese día
+// la cartera no capturó en la app: solo quedó asentado el egreso
+// manual «Corte» de $7,810.00, que YA está en el 18/12 y NO se toca).
+// Víctor ordenó pasarle la fecha a los registros de hoy para que el
+// viernes quede con su cobranza y el lunes 21/12 quede limpio para
+// ingresar los pagos de hoy. Víctor ya cerró la caja de hoy y la
+// captura está detenida: el conjunto del 21/12 no va a crecer.
+//
+// Qué mueve (cartera 6, `day_key` 2026-12-21 → 2026-12-18; solo
+// cambia el día: montos, horas, autores, GPS y saldos de clientes
+// intactos): TODOS los pagos del día, los «No dio pago»
+// (reason 'sin_pago') y los adelantos. Referencia verificada en vivo
+// hoy ~10:28: 37 pagaron, 4 «No dio pago», 1 sin registrar; el total
+// de pagos ronda los $7,810.00 (el monto del egreso «Corte» del
+// viernes, contra el que el Corte del 18/12 debe cuadrar).
+//
+// Qué NO mueve: ningún movimiento manual (ingresos/egresos), ningún
+// desembolso, ninguna condonación ni las marcas «nuevo_desembolso»
+// del 21/12: lo que haya de eso queda en su día y se lista en el
+// veredicto. No se abre ni se cierra ninguna caja y el ajuste NO
+// depende de que haya caja abierta (la de hoy está cerrada).
+//
+// Guardas (si algo no cuadra, aborta sin tocar nada): que exista al
+// menos un registro que mover en el 21/12; que ningún cliente de los
+// que se mueven traiga ya un pago, una marca o un adelanto el 18/12
+// (en CF los registros del mismo cliente y día se fusionan en las
+// vistas y el «No dio pago» además es UNIQUE por cliente y día: se
+// duplicaría el cobro); que no haya una caja ABIERTA con día 18/12
+// (día destino vivo) ni con día 21/12 (la captura podría seguir).
+// Aplique o aborte, el veredicto (conteos y total movido, y los
+// registros NO movidos) queda asentado en la bitácora de la
+// cartera 6, en la misma transacción que la marca de idempotencia,
+// porque los logs de Render no son accesibles. Sin cambio de SW:
+// es corrección de servidor/datos, como la v2 del 2026-12-16.
+{
+  const MARCA_FIX_J3 = 'fix_cobranza_jorge_20261221';
+  const yaJ3 = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_J3);
+  if (!yaJ3) {
+    const PID_J3 = 6, DIA_MAL_J3 = '2026-12-21', DIA_BIEN_J3 = '2026-12-18';
+    const victorJ3 = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidJ3 = victorJ3 ? victorJ3.id : null;
+    const dineroJ3 = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pagosEnJ3 = (dia) => db.prepare('SELECT * FROM payments WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_J3, dia);
+    const nopagosEnJ3 = (dia) => db.prepare("SELECT * FROM no_payments WHERE portfolio_id = ? AND day_key = ? AND reason = 'sin_pago' ORDER BY id ASC").all(PID_J3, dia);
+    const adelantosEnJ3 = (dia) => db.prepare('SELECT * FROM adelantos WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_J3, dia);
+    const veredictoJ3 = (accion, detalle, marcaValor) => {
+      db.tx(() => {
+        db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(uidJ3, 'victor', PID_J3, null, accion, detalle);
+        db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+          .run(MARCA_FIX_J3, marcaValor);
+      });
+    };
+    try {
+      const pagosJ3 = pagosEnJ3(DIA_MAL_J3);
+      const nopagosJ3 = nopagosEnJ3(DIA_MAL_J3);
+      const adelantosJ3 = adelantosEnJ3(DIA_MAL_J3);
+      const totalJ3 = pagosJ3.reduce((t, p) => t + p.amount_cents, 0);
+      // Registros del día origen que NO se mueven (para el veredicto).
+      const movsJ3 = db.prepare('SELECT * FROM movimientos WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_J3, DIA_MAL_J3);
+      const desmJ3 = db.prepare('SELECT * FROM disbursements WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_J3, DIA_MAL_J3);
+      const condsJ3 = db.prepare('SELECT * FROM condonaciones WHERE portfolio_id = ? AND day_key = ? ORDER BY id ASC').all(PID_J3, DIA_MAL_J3);
+      const marcasDesmJ3 = db.prepare("SELECT * FROM no_payments WHERE portfolio_id = ? AND day_key = ? AND reason = 'nuevo_desembolso' ORDER BY id ASC").all(PID_J3, DIA_MAL_J3);
+      const noMovidosJ3 = [];
+      for (const m of movsJ3) noMovidosJ3.push(`${m.tipo} «${m.descripcion}» de ${dineroJ3(m.monto_cents)}`);
+      if (desmJ3.length) noMovidosJ3.push(`${desmJ3.length} desembolso(s) por ${dineroJ3(desmJ3.reduce((t, d) => t + d.monto_cents, 0))}`);
+      if (condsJ3.length) noMovidosJ3.push(`${condsJ3.length} condonación(es) por ${dineroJ3(condsJ3.reduce((t, c) => t + c.amount_cents, 0))}`);
+      if (marcasDesmJ3.length) noMovidosJ3.push(`${marcasDesmJ3.length} marca(s) de «nuevo_desembolso»`);
+      const txtNoMovidosJ3 = noMovidosJ3.length
+        ? ` Registros del 21/12 que NO se movieron y quedan en el 21/12: ${noMovidosJ3.join('; ')}.`
+        : ' En el 21/12 no había movimientos manuales, desembolsos, condonaciones ni marcas de desembolso que dejar.';
+      const resumenOrigenJ3 = `${pagosJ3.length} pagos por ${dineroJ3(totalJ3)}, ${nopagosJ3.length} «No dio pago» y ${adelantosJ3.length} adelanto(s)`;
+
+      const motivosJ3 = [];
+      if (pagosJ3.length === 0 && nopagosJ3.length === 0 && adelantosJ3.length === 0) {
+        motivosJ3.push('no hay ningún pago, «No dio pago» ni adelanto con fecha 2026-12-21 en la cartera 6 (nada que mover)');
+      } else {
+        let choqueJ3 = false;
+        for (const p of pagosJ3) {
+          if (db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND day_key = ?').get(p.client_id, DIA_BIEN_J3).n > 0) { choqueJ3 = true; break; }
+        }
+        if (choqueJ3) motivosJ3.push('alguno de los clientes ya tiene un pago registrado el 18/12 (se duplicaría el cobro)');
+        choqueJ3 = false;
+        for (const r of nopagosJ3) {
+          if (db.prepare('SELECT COUNT(*) AS n FROM no_payments WHERE client_id = ? AND day_key = ?').get(r.client_id, DIA_BIEN_J3).n > 0) { choqueJ3 = true; break; }
+        }
+        if (choqueJ3) motivosJ3.push('alguno de los clientes ya trae una marca en «No dio pago» el 18/12');
+        choqueJ3 = false;
+        for (const a of adelantosJ3) {
+          if (db.prepare('SELECT COUNT(*) AS n FROM adelantos WHERE client_id = ? AND day_key = ?').get(a.client_id, DIA_BIEN_J3).n > 0) { choqueJ3 = true; break; }
+        }
+        if (choqueJ3) motivosJ3.push('alguno de los clientes ya trae un adelanto el 18/12');
+        const cajaAbiertaBienJ3 = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND day_key = ? AND closed_at IS NULL').all(PID_J3, DIA_BIEN_J3);
+        if (cajaAbiertaBienJ3.length > 0) motivosJ3.push('hay una caja ABIERTA con día 18/12 en la cartera: ese día está vivo y no se le mueve nada');
+        const cajaAbiertaMalJ3 = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND day_key = ? AND closed_at IS NULL').all(PID_J3, DIA_MAL_J3);
+        if (cajaAbiertaMalJ3.length > 0) motivosJ3.push('la caja del 21/12 está ABIERTA en la cartera: es un día vivo y la captura podría seguir');
+      }
+
+      if (motivosJ3.length === 0) {
+        db.tx(() => {
+          const updPagoJ3 = db.prepare('UPDATE payments SET day_key = ? WHERE id = ?');
+          for (const p of pagosJ3) updPagoJ3.run(DIA_BIEN_J3, p.id);
+          const updNopagoJ3 = db.prepare('UPDATE no_payments SET day_key = ? WHERE id = ?');
+          for (const r of nopagosJ3) updNopagoJ3.run(DIA_BIEN_J3, r.id);
+          const updAdelJ3 = db.prepare('UPDATE adelantos SET day_key = ? WHERE id = ?');
+          for (const a of adelantosJ3) updAdelJ3.run(DIA_BIEN_J3, a.id);
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidJ3, 'victor', PID_J3, null, 'Aplicó la corrección de fecha de la cobranza',
+              `Por instrucción de Víctor, la cobranza de la cartera de Jorge Borvonio capturada hoy lunes 2026-12-21 se pasó al viernes 2026-12-18, que es el día al que corresponde: ${resumenOrigenJ3}. El egreso manual «Corte» de $7,810.00 del 18/12 NO se tocó (ya estaba en su día): con la cobranza movida, el Corte del viernes queda con su recaudado contra ese egreso.${txtNoMovidosJ3} El 21/12 queda sin pagos, sin «No dio pago» y sin adelantos, listo para la cobranza de hoy. Los saldos de los clientes no cambian; solo el día de los registros (se conservan montos, horas, autores y GPS). No se abrió ni se cerró ninguna caja.`);
+          db.prepare('INSERT INTO config (key, value) VALUES (?, ?)')
+            .run(MARCA_FIX_J3, `aplicado 2026-12-21: cobranza de Jorge (cartera 6) del 21/12 pasada al 18/12: ${pagosJ3.length} pagos ${dineroJ3(totalJ3)} + ${nopagosJ3.length} no pago + ${adelantosJ3.length} adelantos`);
+        });
+        console.log(`[fix-cobranza-jorge-20261221] Corrección aplicada: cobranza de Jorge Borvonio del 21/12/2026 pasada al 18/12/2026 (${resumenOrigenJ3}).`);
+      } else {
+        veredictoJ3('No aplicó la corrección de fecha de la cobranza',
+          `Motivo: ${motivosJ3.join('; ')}. No se tocó nada: la cobranza de Jorge Borvonio sigue completa en el 21/12/2026 (${resumenOrigenJ3}).${txtNoMovidosJ3}`,
+          `no aplicado 2026-12-21: ${motivosJ3.join('; ')}`);
+        console.warn('[fix-cobranza-jorge-20261221] No se aplicó la corrección:', motivosJ3.join('; '));
+      }
+    } catch (e) {
+      console.error('[fix-cobranza-jorge-20261221] Error al verificar la corrección:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_J3)) {
+          veredictoJ3('No aplicó la corrección de fecha de la cobranza',
+            `Motivo: error interno al verificar la corrección (${e && e.message}). No se tocó nada: la cobranza de Jorge Borvonio sigue completa en el 21/12/2026.`,
+            `no aplicado 2026-12-21: error interno al verificar (${e && e.message})`);
+        }
+      } catch (e2) {
+        console.error('[fix-cobranza-jorge-20261221] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
