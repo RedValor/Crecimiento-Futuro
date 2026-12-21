@@ -4783,11 +4783,16 @@ function cortesAnterioresHtml(portfolios) {
       <td class="num">${c.nNoPagos}</td>
       <td class="num">${fmtMoney(c.desembolsado)}</td>
     </tr>`).join('');
-    return `<h3 class="rc-semana-tit">${esc(p.name)}</h3>
-    <table class="tabla">
-      <tr><th>Día</th><th class="num">Se cobró</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Pagos</th><th class="num">No pagos</th><th class="num">Desembolsado</th></tr>
-      ${filas}
-    </table>`;
+    // Plegado por cartera (Víctor, 2026-12-21): solo se ve el nombre y
+    // hay que tocarlo para desplegar sus cortes, para que el apartado
+    // no sea tan largo.
+    return `<details class="rc-cortes-det">
+      <summary class="rc-cortes-sum"><span>${esc(p.name)} <small class="rc-cortes-n">${cortes.length} ${cortes.length === 1 ? 'corte' : 'cortes'}</small></span><span class="rc-cortes-flecha">▾</span></summary>
+      <table class="tabla">
+        <tr><th>Día</th><th class="num">Se cobró</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Pagos</th><th class="num">No pagos</th><th class="num">Desembolsado</th></tr>
+        ${filas}
+      </table>
+    </details>`;
   }).join('');
   if (!bloques) return '';
   return `<div class="card" id="rc-cortes">

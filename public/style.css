@@ -1150,3 +1150,13 @@ body.con-lista-viva { overscroll-behavior-y: none; }
 .term-cred + .term-cred { border-top: 1px solid rgba(122,30,44,.10); }
 .term-cred-main { display: block; font-weight: 600; color: var(--vino, #7a1e2c); font-size: .92rem; }
 .term-cred-det { display: block; color: #6b7280; font-size: .82rem; margin-top: 1px; }
+
+/* Cortes de días anteriores plegados por cartera (Víctor, 2026-12-21):
+   solo se ve el nombre; al tocarlo se despliegan sus cortes. */
+.rc-cortes-det { border-top: 1px solid var(--border); }
+.rc-cortes-det:first-of-type { border-top: 0; }
+.rc-cortes-sum { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; padding: 11px 2px; font-weight: 700; font-size: 1.02rem; list-style: none; -webkit-tap-highlight-color: transparent; }
+.rc-cortes-sum::-webkit-details-marker { display: none; }
+.rc-cortes-n { color: var(--muted); font-weight: 400; font-size: .85rem; }
+.rc-cortes-flecha { color: var(--muted); transition: transform .15s ease; }
+.rc-cortes-det[open ] .rc-cortes-flecha { transform: rotate(180deg); }
