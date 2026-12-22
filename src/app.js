@@ -4462,6 +4462,11 @@ app.get('/cliente/:id/estado', auth.requireLogin, (req, res) => {
       <div class="venta-row"><span>Fecha de desembolso</span><b>${fmtFechaCorta(c.fecha_desembolso)}</b></div>
       ${totalCondonado ? `<div class="venta-row"><span>Deuda condonada</span><b>${fmtMoney(totalCondonado)}</b></div>` : ''}
       ${c.termino_day_key ? `<div class="venta-row"><span>${c.termino_motivo === 'condonacion' ? 'Crédito condonado' : 'Crédito terminado'}</span><b>${fmtFechaCorta(c.termino_day_key)}</b></div>` : ''}
+      ${'' /* Datos del cliente en su estado de cuenta (Víctor, 2026-12-22): al abrir al cliente se ven aquí su dirección, teléfono y referencia, para que Antonio (coordinador) y quien supervisa las rutas los tengan a la mano sin volver a Ventas o al Directorio. Solo se muestra el dato que el cliente tenga registrado. */}
+      ${c.direccion ? `<div class="venta-row"><span>Dirección</span><b>${c.lat ? `<a target="_blank" rel="noopener" href="${mapaLink(c.lat, c.lng)}">${esc(c.direccion)}</a>` : esc(c.direccion)}</b></div>` : ''}
+      ${c.phone ? `<div class="venta-row"><span>Teléfono</span><b>${esc(c.phone)}</b></div>` : ''}
+      ${(c.referencia_nombre || c.referencia_telefono) ? `<div class="venta-row"><span>Referencia</span><b>${[c.referencia_nombre, c.referencia_telefono].filter(Boolean).map(esc).join(' · ')}</b></div>` : ''}
+      ${c.referencia ? `<div class="venta-row"><span>Referencia (nota)</span><b>${esc(c.referencia)}</b></div>` : ''}
       <div class="sem-chip ${sem.cls}"><span class="sem-dot"></span>${sem.label} · ${sem.detalle}</div>
       <div class="venta-btns">
         <a class="btn primary" href="/cliente/${c.id}/estado.pdf">Descargar estado PDF</a>
@@ -5083,7 +5088,7 @@ app.get('/admin', auth.requireAdmin, (req, res) => {
     const checks = portfolios.map(p => `<label class="check"><input type="checkbox" name="portfolio_${p.id}" ${asignadas.has(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('');
     return `<div class="card">
       <h3>${esc(u.display_name)} <span class="muted">(${esc(u.username)})</span> ${u.role === 'admin' ? '<span class="chip warn">Maestra</span>' : u.role === 'coordinador' ? '<span class="chip warn">Coordinador</span>' : '<span class="chip neutral">Asesor</span>'} ${u.active ? '' : '<span class="chip bad">Desactivado</span>'}</h3>
-      ${u.role === 'asesor' ? `<form method="post" action="/admin/usuarios/${u.id}/carteras">${csrfField(req)}<div class="checks">${checks}</div><button class="btn small" type="submit">Guardar carteras</button></form>` : u.role === 'coordinador' ? '<p class="muted">El coordinador ve todas las carteras y puede registrar pagos en cualquiera; no abre ni cierra cajas, no condona, no desembolsa ni administra.</p>' : '<p class="muted">La cuenta maestra ve todas las carteras.</p>'}
+      ${u.role === 'asesor' ? `<form method="post" action="/admin/usuarios/${u.id}/carteras">${csrfField(req)}<div class="checks">${checks}</div><button class="btn small" type="submit">Guardar carteras</button></form>` : u.role === 'coordinador' ? '<p class="muted">El coordinador ve todas las carteras, puede registrar pagos en cualquiera y ver los datos y direcciones de los clientes; no abre ni cierra cajas, no condona, no desembolsa ni administra.</p>' : '<p class="muted">La cuenta maestra ve todas las carteras.</p>'}
       <div class="actions-row">
         <form method="post" action="/admin/usuarios/${u.id}/clave" class="inline">${csrfField(req)}<input type="text" name="password" placeholder="Nueva contraseña" required minlength="6"><button class="btn small" type="submit">Restablecer contraseña</button></form>
         <form method="post" action="/admin/usuarios/${u.id}/activar" class="inline">${csrfField(req)}<button class="btn small ${u.active ? 'danger' : 'primary'}" type="submit">${u.active ? 'Desactivar' : 'Activar'}</button></form>
