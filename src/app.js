@@ -921,7 +921,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         </div>
         <div class="sheet-view sheet-view-opciones">
         ${soloLectura ? `<p class="muted">🔒 Caja cerrada: esta cartera está en modo de consulta. Víctor debe abrir la caja para registrar pagos o marcas.</p>`
-        : condonadaHoy ? `<p class="muted">💙 Venta condonada hoy por ${fmtMoney(condonadoHoyCents)}. Después del corte del día ya no aparecerá en la lista.</p>` : saldadaHoy ? (esCoordinador ? `<p class="muted">✅ <b>Venta saldada</b>: liquidó hoy con ${fmtMoney(totalPagadoHoy)} y su saldo quedó en $0. Después del corte del día ya no aparecerá en esta lista.</p>` : `<p class="muted">✅ <b>Venta saldada</b>: liquidó hoy con ${fmtMoney(totalPagadoHoy)} y su saldo quedó en $0. Si fue un error, quita el pago de hoy aquí abajo y el cliente vuelve a estar activo con su saldo. Después del corte del día ya no aparecerá en esta lista.</p>`) : `<button type="button" class="btn primary big abrir-pago">💵 Registrar pago</button>
+        : condonadaHoy ? `<p class="muted">💙 Venta condonada hoy por ${fmtMoney(condonadoHoyCents)}. Después del corte del día ya no aparecerá en la lista.</p>` : saldadaHoy ? (esCoordinador ? `<p class="muted">✅ <b>Venta saldada</b>: liquidó hoy con ${fmtMoney(totalPagadoHoy)} y su saldo quedó en $0. Después del corte del día ya no aparecerá en esta lista.</p>` : `<p class="muted">✅ <b>Venta saldada</b>: liquidó hoy con ${fmtMoney(totalPagadoHoy)} y su saldo quedó en $0. Si fue un error, quita el pago de hoy aquí abajo y el cliente vuelve a estar activo con su saldo. Después del corte del día ya no aparecerá en esta lista.</p>`) : pagosHoy.length ? `<p class="muted">✅ <b>Ya pagó hoy: ${fmtMoney(totalPagadoHoy)}</b>. Ya no se puede registrar otro pago; para corregirlo, usa «Editar pago» aquí abajo.</p>` : `<button type="button" class="btn primary big abrir-pago">💵 Registrar pago</button>
         ${esCoordinador ? '' : tocaHoy ? '<button type="button" class="btn adelanto big abrir-adelanto">🟠 Adelanto</button>' : ''}
         ${esCoordinador ? ''
           : marca ? `<form method="post" action="/cliente/${c.id}/quitar-nopago">${csrfField(req)}<button class="btn big danger" type="submit">Quitar marca</button></form>`
@@ -2573,6 +2573,15 @@ app.post('/cliente/:id/pago', auth.requireLogin, (req, res) => {
       'Ese pago ya estaba registrado; no se duplicó.');
   }
   if (c.termino_day_key) return fail('Este cliente ya terminó de pagar.');
+  // Un solo pago por cliente y día (Víctor, 2026-12-21): si el cliente
+  // ya tiene un pago aplicado hoy, NO se registra otro. Antes la
+  // segunda captura se sumaba al registro del día y así nacían los
+  // «pagos dobles» cuando al asesor no le cargaba la pantalla y volvía
+  // a capturar. La corrección es con «Editar pago», que reemplaza el
+  // monto. El reenvío del MISMO formulario ya quedó atendido arriba
+  // (reg_id); esto frena la captura nueva.
+  const pagoYaHoy = db.prepare('SELECT * FROM payments WHERE client_id = ? AND day_key = ? AND applied = 1 ORDER BY id DESC LIMIT 1').get(c.id, day);
+  if (pagoYaHoy) return fail(`Este cliente ya tiene un pago hoy (${fmtMoney(pagoYaHoy.amount_cents)}). Para corregirlo usa «Editar pago».`);
   let amount;
   if (req.body.modo === 'cuota') amount = Math.min(c.cuota_cents, c.saldo_cents);
   else amount = parsePesosToCents(req.body.monto);
@@ -2977,13 +2986,14 @@ app.post('/sync-offline', auth.requireLogin, (req, res) => {
         const createdAt = fecha.toISOString().slice(0, 19).replace('T', ' ');
         const metodoSync = op.metodo === 'transferencia' ? 'transferencia' : 'efectivo';
         const descripcionSync = String(op.descripcion || '').trim().slice(0, 200) || null;
-        // El pago sincronizado entra al registro único del día del
-        // cliente, igual que el pago en línea: si el cliente ya tenía un
-        // pago hoy, esta captura se suma al mismo renglón (ver
-        // registrarPagoDelDia). La anti-duplicación del reenvío sigue
-        // siendo el opId en sync_ops (marcarAplicada, en esta misma
-        // transacción): un lote reenviado se reporta «duplicado» y no
-        // se aplica dos veces.
+        // Un solo pago por cliente y día (Víctor, 2026-12-21): si el
+        // cliente ya tiene un pago aplicado en el día de la caja, esta
+        // captura sin conexión se RECHAZA; ya no se suma al registro
+        // del día como antes. La corrección es con «Editar pago». El
+        // reenvío del mismo lote sigue reportándose «duplicado» por el
+        // opId en sync_ops (revisión de arriba) y no llega hasta aquí.
+        const pagoYaSync = db.prepare('SELECT 1 AS ok FROM payments WHERE client_id = ? AND day_key = ? AND applied = 1').get(c.id, dayKey);
+        if (pagoYaSync) throw new Error('Este cliente ya tiene un pago ese día; para corregirlo usa «Editar pago».');
         let regSync;
         db.tx(() => {
           regSync = registrarPagoDelDia(c, dayKey, amount, metodoSync, coords, descripcionSync, createdAt, req.user.id);
