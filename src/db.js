@@ -5403,3 +5403,332 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// FIX ÚNICO 2026-12-24 — Cartera 3 (Virginia Sanchez): los pagos de
+// NUEVE clientas quedan EXACTAMENTE como trae el grid del empleador
+// (hoja de Excel, corte 2026-12-24), cada uno con la fecha del
+// propio grid (orden de Víctor, 2026-12-24: «ponlos con las fechas
+// del dato de excel donde falten»). Al capturar hoy por la pantalla
+// entraron dos pagos con la fecha de hoy que NO iban ahí (Yahaira
+// $550 y Nayeli $165, day_key 2026-12-24): se retiran y cada pago
+// queda en su fecha real del grid. Operaciones por clienta (estado
+// verificado en vivo el 2026-12-24 contra su estado de cuenta y el
+// grid):
+//
+//  1. Yahaira Acosta Rasgado (151, saldo $275.00): se BORRA su pago
+//     de $550 del 2026-12-24 (captura errónea de hoy), se INSERTA
+//     su pago faltante de $275 del 2026-11-23 y se EDITA su pago
+//     del 2026-12-23 de $275 a $550 (el grid trae $550 ese día).
+//     Saldo final: $275.00 (no cambia).
+//  2. Nayeli Hernandez Martinez (153, saldo $165.00): se BORRA su
+//     pago de $165 del 2026-12-24 (captura errónea de hoy) y se
+//     INSERTA su pago faltante de $165 del 2026-12-23. Saldo
+//     final: $165.00 (no cambia).
+//  3. Victoria Fernandez Gonzalez (157, saldo $1,925.00): se
+//     INSERTA su pago faltante de $770 del 2026-12-08. Su marca
+//     «Cubierto por adelanto» de ese día NO se toca (vive en la
+//     tabla de adelantos y no es dinero) y tampoco su pago del
+//     2026-12-18. Saldo final: $1,155.00.
+//  4. Dulce Maria Loya Alvarado (168, saldo $2,670.00): se INSERTA
+//     su pago faltante de $330 del 2026-12-22. Saldo final:
+//     $2,340.00.
+//  5. Guadalupe Lopez Martinez (170, saldo $2,475.00): se EDITA su
+//     pago del 2026-12-23 de $275 a $550. Saldo final: $2,200.00.
+//  6. Maricela Coronado Hernandez (437, saldo $3,850.00): se EDITA
+//     su pago del 2026-12-23 de $275 a $550. Saldo final: $3,575.00.
+//  7. Felicitas Chiguil Bustamante (522, saldo $3,630.00): se EDITA
+//     su pago del 2026-12-23 de $165 a $330. Saldo final: $3,465.00.
+//  8. Felipa Gonzalez Linares (531, saldo $3,630.00): se EDITA su
+//     pago del 2026-12-23 de $165 a $330. Saldo final: $3,465.00.
+//  9. Beatriz Francisco Hernandez (529, saldo $3,630.00): se EDITA
+//     su pago del 2026-12-23 de $165 a $330. Saldo final: $3,465.00.
+//
+// Mecánica (la de los fixes anteriores): UNA sola transacción y,
+// dentro de ella, un punto de guardado (SAVEPOINT) por clienta: si
+// la verificación final de una clienta no cuadra, se revierte SOLO
+// esa clienta y el motivo exacto queda asentado; las demás siguen.
+// Los pagos insertados van directos con la convención del fix de
+// Jorge (applied=1, metodo='efectivo', sin saldo de antes) y se
+// quita la marca «No dio pago» del día insertado si la hubiera (la
+// marca de adelanto de Victoria NO es de esa tabla y no se toca).
+// Las ediciones reemplazan el monto como «Editar pago» (nunca
+// suman) y ajustan el desglose efectivo/transferencia con la regla
+// del fix de Jennifer v2 (se ajusta la parte que trae el monto
+// completo; si el desglose no cuadra, no se toca). Al final de
+// cada clienta tocada se RECALCULA su cadena de
+// saldo_antes_cents/cuotas_antes en orden cronológico (day_key,
+// id) —como hizo el fix de Karina con la suya— solo en los
+// renglones que ya traen cadena (los del historial importado
+// quedan en NULL, como siempre) y se verifica que la cadena
+// cierre exacto en el saldo final esperado.
+//
+// Guardias por clienta (si una falla, esa clienta NO se toca y el
+// motivo exacto queda en el veredicto): el renglón es el cliente
+// indicado, de la cartera 3, con su nombre (se tolera una errata
+// de captura de hasta 2 letras en el nombre asentado: en la app
+// Felicitas quedó como «Chiguel»), crédito activo (sin término) y
+// saldo vivo EXACTAMENTE el verificado; los pagos ancla existen
+// tal cual (para borrar: un solo pago aplicado con esa fecha y
+// monto; para editar: un solo pago aplicado ese día, por el monto
+// original y con desglose que cuadre; para insertar: ningún pago
+// con dinero aplicado en esa fecha); y su cadena de «saldo de
+// antes» actual es continua (cada saldo de antes cuadra con el
+// saldo inicial menos los pagos anteriores, y el cierre cuadra
+// con su saldo vivo): si trae una discontinuidad (p. ej. una
+// condonación intermedia), la cadena no se puede recalcular
+// segura y no se toca.
+//
+// NO se toca a ningún otro cliente (en especial NO a Jose Luis
+// Marquez Martinez ni a Jorge Castañeda Lopez, cuyos saldos quedan
+// como están por orden de Víctor), ni cajas, ni movimientos, ni
+// desembolsos, ni condonaciones, ni marcas de adelanto. No se abre
+// ni se cierra ninguna caja: la app está EN USO. El veredicto
+// completo (por clienta, con razones, y los totales de la cartera
+// antes y después) queda asentado en la bitácora de la cartera 3
+// en la misma transacción que la marca de idempotencia, porque
+// los logs de Render no son accesibles. Corre UNA sola vez
+// (marca en config). SW a v68.
+{
+  const MARCA_FIX_VG = 'fix_pagos_virginia_20261224';
+  const yaVG = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_VG);
+  if (!yaVG) {
+    const PID_VG = 3;
+    const CASOS_VG = [
+      { id: 151, nombre: 'Yahaira Acosta Rasgado', saldoActual: 27500, saldoFinal: 27500,
+        ops: [
+          { tipo: 'borrar', day_key: '2026-12-24', monto: 55000 },
+          { tipo: 'insertar', day_key: '2026-11-23', monto: 27500 },
+          { tipo: 'editar', day_key: '2026-12-23', montoAntes: 27500, montoDespues: 55000 },
+        ] },
+      { id: 153, nombre: 'Nayeli Hernandez Martinez', saldoActual: 16500, saldoFinal: 16500,
+        ops: [
+          { tipo: 'borrar', day_key: '2026-12-24', monto: 16500 },
+          { tipo: 'insertar', day_key: '2026-12-23', monto: 16500 },
+        ] },
+      { id: 157, nombre: 'Victoria Fernandez Gonzalez', saldoActual: 192500, saldoFinal: 115500,
+        ops: [
+          { tipo: 'insertar', day_key: '2026-12-08', monto: 77000 },
+        ] },
+      { id: 168, nombre: 'Dulce Maria Loya Alvarado', saldoActual: 267000, saldoFinal: 234000,
+        ops: [
+          { tipo: 'insertar', day_key: '2026-12-22', monto: 33000 },
+        ] },
+      { id: 170, nombre: 'Guadalupe Lopez Martinez', saldoActual: 247500, saldoFinal: 220000,
+        ops: [
+          { tipo: 'editar', day_key: '2026-12-23', montoAntes: 27500, montoDespues: 55000 },
+        ] },
+      { id: 437, nombre: 'Maricela Coronado Hernandez', saldoActual: 385000, saldoFinal: 357500,
+        ops: [
+          { tipo: 'editar', day_key: '2026-12-23', montoAntes: 27500, montoDespues: 55000 },
+        ] },
+      { id: 522, nombre: 'Felicitas Chiguil Bustamante', saldoActual: 363000, saldoFinal: 346500,
+        ops: [
+          { tipo: 'editar', day_key: '2026-12-23', montoAntes: 16500, montoDespues: 33000 },
+        ] },
+      { id: 531, nombre: 'Felipa Gonzalez Linares', saldoActual: 363000, saldoFinal: 346500,
+        ops: [
+          { tipo: 'editar', day_key: '2026-12-23', montoAntes: 16500, montoDespues: 33000 },
+        ] },
+      { id: 529, nombre: 'Beatriz Francisco Hernandez', saldoActual: 363000, saldoFinal: 346500,
+        ops: [
+          { tipo: 'editar', day_key: '2026-12-23', montoAntes: 16500, montoDespues: 33000 },
+        ] },
+    ];
+    const victorVG = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidVG = victorVG ? victorVG.id : null;
+    const dineroVG = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normVG = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    // Distancia de Levenshtein, solo para tolerar una errata de
+    // captura en el nombre asentado en la app (caso «Chiguel»).
+    const distVG = (a, b) => {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+        prev = cur;
+      }
+      return prev[n];
+    };
+    const asentarVG = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidVG, 'victor', PID_VG, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_VG, marcaValor);
+    };
+    // Camina los pagos aplicados del cliente en orden cronológico
+    // (day_key, id) y devuelve, por pago, el «saldo de antes» que
+    // le corresponde si la cadena es solo de pagos, anclada en
+    // (saldoFinal + suma de pagos). Sirve para verificar la cadena
+    // actual y para recalcularla después del ajuste.
+    const cadenaVG = (cliId, saldoFinal) => {
+      const rows = db.prepare('SELECT id, day_key, amount_cents, saldo_antes_cents FROM payments WHERE client_id = ? AND applied = 1 ORDER BY day_key, id').all(cliId);
+      const suma = rows.reduce((s, p) => s + p.amount_cents, 0);
+      let corre = saldoFinal + suma;
+      const esperado = new Map();
+      for (const p of rows) { esperado.set(p.id, corre); corre -= p.amount_cents; }
+      return { rows, esperado, cierra: corre };
+    };
+    const descOpVG = (op) => op.tipo === 'borrar'
+      ? `se eliminó su pago de ${dineroVG(op.monto)} del ${op.day_key} (captura errónea de hoy)`
+      : op.tipo === 'insertar'
+        ? `se registró su pago faltante de ${dineroVG(op.monto)} con fecha ${op.day_key} (la del grid)`
+        : `su pago del ${op.day_key} se editó de ${dineroVG(op.montoAntes)} a ${dineroVG(op.montoDespues)} (el monto se reemplaza, como «Editar pago»)`;
+    try {
+      const antesVG = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_VG);
+      const cajaVG = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_VG);
+      const aplicadosVG = [], saltadosVG = [];
+      const porDiaVG = new Map();
+      db.tx(() => {
+        const insPagoVG = db.prepare("INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, metodo) VALUES (?, ?, ?, ?, 1, 'efectivo')");
+        const delMarcaVG = db.prepare("DELETE FROM no_payments WHERE client_id = ? AND day_key = ? AND reason = 'sin_pago'");
+        const updCadenaVG = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+        for (const caso of CASOS_VG) {
+          // ---------- Guardias (estado vivo, ya en la transacción) ----------
+          let razonVG = '';
+          let planVG = null;
+          const cliVG = db.prepare('SELECT * FROM clients WHERE id = ?').get(caso.id);
+          if (!cliVG) razonVG = `no existe el cliente ${caso.id}`;
+          else if (cliVG.portfolio_id !== PID_VG) razonVG = `el cliente ${caso.id} está en la cartera ${cliVG.portfolio_id} y no en la 3: no es el caso verificado`;
+          else if (!(normVG(cliVG.name) === normVG(caso.nombre) || distVG(normVG(cliVG.name), normVG(caso.nombre)) <= 2)) razonVG = `el cliente ${caso.id} se llama «${cliVG.name}» y no «${caso.nombre}»: no es el caso verificado`;
+          else if (cliVG.termino_day_key) razonVG = `su crédito ya terminó (el ${cliVG.termino_day_key}) y no se toca`;
+          else if (cliVG.saldo_cents !== caso.saldoActual) razonVG = `su saldo vivo es ${dineroVG(cliVG.saldo_cents)} y no ${dineroVG(caso.saldoActual)} (el verificado): algo cambió después de la verificación`;
+          else {
+            planVG = { anclas: [] };
+            for (const op of caso.ops) {
+              if (op.tipo === 'borrar') {
+                const filas = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ? ORDER BY id').all(cliVG.id, op.day_key, op.monto);
+                if (filas.length !== 1) { razonVG = `sus pagos aplicados de ${dineroVG(op.monto)} del ${op.day_key} son ${filas.length} y el caso verificado es exactamente uno: no se toca`; break; }
+                planVG.anclas.push({ op, pago: filas[0] });
+              } else if (op.tipo === 'editar') {
+                const filas = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? ORDER BY id').all(cliVG.id, op.day_key);
+                if (filas.length !== 1 || filas[0].amount_cents !== op.montoAntes) {
+                  razonVG = `su(s) pago(s) aplicado(s) del ${op.day_key} en la app son ${filas.length ? filas.map((p) => dineroVG(p.amount_cents)).join(' + ') : 'ninguno'}: no es el caso verificado de un solo pago de ${dineroVG(op.montoAntes)} y no se toca`;
+                  break;
+                }
+                const pagoE = filas[0];
+                const efE = pagoE.efectivo_cents, trE = pagoE.transferencia_cents;
+                let modo = null;
+                if (efE == null && trE == null) modo = 'simple';
+                else if (((efE || 0) + (trE || 0)) === pagoE.amount_cents && (efE || 0) > 0 && !(trE || 0)) modo = 'efectivo';
+                else if (((efE || 0) + (trE || 0)) === pagoE.amount_cents && (trE || 0) > 0 && !(efE || 0)) modo = 'transferencia';
+                if (!modo) { razonVG = `el pago del ${op.day_key} trae un desglose efectivo/transferencia (${dineroVG(efE || 0)} / ${dineroVG(trE || 0)}) que no cuadra con su monto de ${dineroVG(pagoE.amount_cents)}: no se toca`; break; }
+                planVG.anclas.push({ op, pago: pagoE, modo });
+              } else {
+                const n = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(cliVG.id, op.day_key).n;
+                if (n > 0) { razonVG = `ya trae ${n} pago(s) con dinero aplicado(s) el ${op.day_key} y el caso verificado es que ese día no trae ninguno: no se duplica`; break; }
+                planVG.anclas.push({ op, pago: null });
+              }
+            }
+            if (!razonVG) {
+              // Su cadena actual debe ser continua: si trae una
+              // discontinuidad, recalcularla no es seguro.
+              const { rows, esperado } = cadenaVG(cliVG.id, cliVG.saldo_cents);
+              const roto = rows.find((p) => p.saldo_antes_cents != null && p.saldo_antes_cents !== esperado.get(p.id));
+              if (roto) razonVG = `su cadena de «saldo de antes» no es continua (el pago #${roto.id} del ${roto.day_key} trae ${dineroVG(roto.saldo_antes_cents)} y por sus pagos correspondería ${dineroVG(esperado.get(roto.id))}): su historial no es solo de pagos y el ajuste seguro no aplica directo; no se toca`;
+            }
+          }
+          if (razonVG) { saltadosVG.push(`${caso.nombre} — ${razonVG}`); continue; }
+          // ---------- Aplicación (punto de guardado propio) ----------
+          const spVG = `sp_vg_${caso.id}`;
+          db.exec(`SAVEPOINT ${spVG}`);
+          try {
+            const porDiaCliVG = new Map();
+            let marcasQuitadasVG = 0;
+            for (const anc of planVG.anclas) {
+              const op = anc.op;
+              if (op.tipo === 'borrar') {
+                db.prepare('DELETE FROM payments WHERE id = ?').run(anc.pago.id);
+                porDiaCliVG.set(op.day_key, (porDiaCliVG.get(op.day_key) || 0) - op.monto);
+              } else if (op.tipo === 'insertar') {
+                insPagoVG.run(cliVG.id, PID_VG, op.day_key, op.monto);
+                marcasQuitadasVG += delMarcaVG.run(cliVG.id, op.day_key).changes;
+                porDiaCliVG.set(op.day_key, (porDiaCliVG.get(op.day_key) || 0) + op.monto);
+              } else {
+                db.prepare('UPDATE payments SET amount_cents = ? WHERE id = ?').run(op.montoDespues, anc.pago.id);
+                if (anc.modo === 'efectivo') db.prepare('UPDATE payments SET efectivo_cents = ? WHERE id = ?').run(op.montoDespues, anc.pago.id);
+                if (anc.modo === 'transferencia') db.prepare('UPDATE payments SET transferencia_cents = ? WHERE id = ?').run(op.montoDespues, anc.pago.id);
+                porDiaCliVG.set(op.day_key, (porDiaCliVG.get(op.day_key) || 0) + (op.montoDespues - op.montoAntes));
+              }
+            }
+            // Recálculo de la cadena en orden cronológico (day_key,
+            // id), solo en los renglones que ya traen cadena.
+            const cuotaVG = cliVG.cuota_cents;
+            const recVG = cadenaVG(cliVG.id, caso.saldoFinal);
+            let reparadosVG = 0;
+            for (const p of recVG.rows) {
+              if (p.saldo_antes_cents != null) {
+                const nuevoAntesVG = recVG.esperado.get(p.id);
+                updCadenaVG.run(nuevoAntesVG, Math.round((nuevoAntesVG / cuotaVG) * 100) / 100, p.id);
+                reparadosVG += 1;
+              }
+            }
+            const cuotasFinalVG = caso.saldoFinal === 0 ? 0 : Math.round((caso.saldoFinal / cuotaVG) * 100) / 100;
+            db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(caso.saldoFinal, cuotasFinalVG, cliVG.id);
+            // ---------- Reverificación (si algo no cuadra, se
+            // revierte SOLO esta clienta) ----------
+            const cliNVG = db.prepare('SELECT * FROM clients WHERE id = ?').get(cliVG.id);
+            if (cliNVG.saldo_cents !== caso.saldoFinal) throw new Error(`su saldo quedó en ${dineroVG(cliNVG.saldo_cents)} y no en ${dineroVG(caso.saldoFinal)}`);
+            for (const anc of planVG.anclas) {
+              const op = anc.op;
+              if (op.tipo === 'borrar') {
+                if (db.prepare('SELECT id FROM payments WHERE id = ?').get(anc.pago.id)) throw new Error(`el pago #${anc.pago.id} del ${op.day_key} no se eliminó`);
+              } else if (op.tipo === 'insertar') {
+                const ins = db.prepare("SELECT id FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ? AND metodo = 'efectivo'").get(cliVG.id, op.day_key, op.monto);
+                if (!ins) throw new Error(`el pago insertado de ${dineroVG(op.monto)} del ${op.day_key} no quedó registrado`);
+              } else {
+                const ed = db.prepare('SELECT amount_cents FROM payments WHERE id = ?').get(anc.pago.id);
+                if (!ed || ed.amount_cents !== op.montoDespues) throw new Error(`su pago del ${op.day_key} no quedó en ${dineroVG(op.montoDespues)}`);
+              }
+            }
+            const verVG = cadenaVG(cliVG.id, caso.saldoFinal);
+            const rotoNVG = verVG.rows.find((p) => p.saldo_antes_cents != null && p.saldo_antes_cents !== verVG.esperado.get(p.id));
+            if (rotoNVG) throw new Error(`su cadena recalculada no cierra (el pago #${rotoNVG.id} del ${rotoNVG.day_key} trae ${dineroVG(rotoNVG.saldo_antes_cents)} y correspondería ${dineroVG(verVG.esperado.get(rotoNVG.id))})`);
+            if (verVG.cierra !== caso.saldoFinal) throw new Error(`su cadena cierra en ${dineroVG(verVG.cierra)} y no en su saldo final ${dineroVG(caso.saldoFinal)}`);
+            const detalleCliVG = `Ajuste contra el grid del empleador «Gestión de cobranza» (orden de Víctor, 2026-12-24: los pagos quedan con las fechas del dato de Excel): ${caso.ops.map(descOpVG).join('; ')}. Saldo: de ${dineroVG(caso.saldoActual)} a ${dineroVG(caso.saldoFinal)} (el del grid al 2026-12-24).${marcasQuitadasVG ? ` Se quitaron ${marcasQuitadasVG} marca(s) «No dio pago» de los días registrados.` : ''}${reparadosVG ? ` Se recalculó el «saldo de antes» de ${reparadosVG} pago(s) para que su cadena quede continua.` : ''} No se tocó ningún otro pago suyo.`;
+            db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+              .run(uidVG, 'victor', PID_VG, cliVG.id, 'Ajustó pagos contra el grid del empleador', detalleCliVG);
+            db.exec(`RELEASE ${spVG}`);
+            for (const [f, m] of porDiaCliVG) porDiaVG.set(f, (porDiaVG.get(f) || 0) + m);
+            aplicadosVG.push(`${caso.nombre}: ${caso.ops.map(descOpVG).join('; ')} → saldo ${dineroVG(caso.saldoFinal)}`);
+          } catch (eCliVG) {
+            db.exec(`ROLLBACK TO ${spVG}`);
+            db.exec(`RELEASE ${spVG}`);
+            saltadosVG.push(`${caso.nombre} — la verificación final no cuadró y se revirtió solo este cliente: ${eCliVG && eCliVG.message}`);
+          }
+        }
+        const despuesVG = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_VG);
+        const diasVG = [...porDiaVG.entries()].sort().map(([f, m]) => `${f}: ${m >= 0 ? '+' : '−'}${dineroVG(Math.abs(m))}`).join('; ');
+        const detalleVG = [
+          'Orden de Víctor (2026-12-24): los pagos de nueve clientas de la cartera 3 (Virginia Sanchez) quedan EXACTAMENTE como trae el grid del empleador (corte 2026-12-24), cada uno con la fecha del propio grid; se retiran las dos capturas de hoy que entraron con la fecha equivocada (Yahaira Acosta Rasgado $550.00 y Nayeli Hernandez Martinez $165.00, day_key 2026-12-24) y se registran o editan los pagos que el grid trae y la app no (Yahaira: su primer pago de $275.00 del 2026-11-23 y su pago del 2026-12-23 en $550.00; Nayeli: $165.00 del 2026-12-23; Victoria Fernandez Gonzalez: $770.00 del 2026-12-08, sin tocar su marca de adelanto de ese día; Dulce Maria Loya Alvarado: $330.00 del 2026-12-22; y el pago del 2026-12-23 editado al monto del grid en Guadalupe Lopez Martinez $550.00, Maricela Coronado Hernandez $550.00, Felicitas Chiguil Bustamante $330.00, Felipa Gonzalez Linares $330.00 y Beatriz Francisco Hernandez $330.00).',
+          `Aplicadas (${aplicadosVG.length} de 9): ${aplicadosVG.length ? aplicadosVG.join(' · ') : 'ninguna'}.`,
+          saltadosVG.length ? `Saltadas (${saltadosVG.length}): ${saltadosVG.join(' · ')}.` : 'Sin clientas saltadas.',
+          diasVG ? `Recaudado que cambia en los Cortes por día: ${diasVG}.` : 'Ningún Corte cambió.',
+          `Cartera 3 antes: ${antesVG.n} créditos activos, ${dineroVG(antesVG.s)} de saldo. Después: ${despuesVG.n} créditos activos, ${dineroVG(despuesVG.s)} de saldo.`,
+          `Caja de la cartera 3 al aplicar: ${cajaVG ? `abierta con día ${cajaVG.day_key}` : 'sin caja abierta'} (no se abrió ni se cerró ninguna caja).`,
+          'No se tocó a Jose Luis Marquez Martinez ni a Jorge Castañeda Lopez ni a ningún otro cliente, ni otra cartera, ni cajas, ni movimientos, ni desembolsos, ni condonaciones, ni marcas de adelanto.',
+        ].join(' ');
+        asentarVG(aplicadosVG.length ? 'Ajustó los pagos de la cartera de Virginia contra el grid del empleador' : 'No aplicó el ajuste de pagos de la cartera de Virginia contra el grid',
+          detalleVG,
+          aplicadosVG.length
+            ? `aplicado 2026-12-24: ${aplicadosVG.length} de 9 clientas ajustadas al grid del empleador (pagos con sus fechas del grid; 2 capturas erróneas de hoy retiradas); saltadas: ${saltadosVG.length}; cartera 3 queda con ${despuesVG.n} activos y ${dineroVG(despuesVG.s)} de saldo`
+            : `no aplicado 2026-12-24: ninguna clienta cumplió las guardias (${saltadosVG.map((s) => s.split(' — ')[0]).join(', ')}); cartera 3 queda con ${despuesVG.n} activos y ${dineroVG(despuesVG.s)} de saldo`);
+        console.log(`[fix-pagos-virginia] Aplicadas ${aplicadosVG.length} de 9; saltadas ${saltadosVG.length}. Cartera 3: ${despuesVG.n} activos, ${dineroVG(despuesVG.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-pagos-virginia] Error al verificar/aplicar el ajuste:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_VG)) {
+          db.tx(() => {
+            asentarVG('No aplicó el ajuste de pagos de la cartera de Virginia contra el grid',
+              `Motivo: error interno al verificar/aplicar el ajuste (${e && e.message}). La transacción se revirtió completa: no se borró, editó ni registró ningún pago y la cartera 3 sigue como estaba.`,
+              `no aplicado 2026-12-24: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-pagos-virginia] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
