@@ -5732,3 +5732,232 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// FIX ÚNICO 2026-12-24 v2 — Cartera 3 (Virginia Sanchez): corrección
+// COMPLEMENTARIA del ajuste contra el grid del empleador
+// (fix_pagos_virginia_20261224). En la primera pasada Yahaira
+// Acosta Rasgado (151) quedó SALTADA con esta razón asentada: «ya
+// trae 1 pago(s) con dinero aplicado(s) el 2026-11-23 y el caso
+// verificado es que ese día no trae ninguno: no se duplica». Es
+// correcto: Yahaira SÍ tenía su pago del 2026-11-23 en la app (la
+// lectura de su historial con la que se diseñó el primer fix venía
+// corrida por un día), así que el inserto del 2026-11-23 y la
+// edición del 2026-12-23 de ese diseño no aplicaban. Su único
+// pendiente real es la FECHA de su pago de $550.00: el grid del
+// empleador lo trae el 2026-12-23 (doble ese día) y en la app
+// quedó capturado hoy con day_key 2026-12-24.
+//
+// Estado vivo verificado dos veces en su estado de cuenta
+// (2026-12-24): cliente 151, cartera 3, saldo $275.00, pagado
+// $6,600.00, 24/25; 22 pagos de $275.00 del 2026-11-23 al
+// 2026-12-22 (correctos, NO se tocan); NINGÚN pago el 2026-12-23;
+// UN pago aplicado de $550.00 con day_key 2026-12-24 (pago #7366,
+// captura errónea de hoy). Operaciones de este fix:
+//  1. BORRAR su pago aplicado de $550.00 del 2026-12-24.
+//  2. INSERTAR un pago de $550.00 con day_key 2026-12-23,
+//     metodo 'efectivo', applied=1, con la convención de inserto
+//     de los fixes anteriores (sin saldo de antes), quitando la
+//     marca «No dio pago» de ese día si la hubiera.
+// Su saldo NO cambia: queda en $275.00, con 1 cuota restante.
+//
+// Mecánica (la de los fixes anteriores): UNA sola transacción con
+// punto de guardado propio; si la reverificación no cuadra, se
+// revierte todo y el motivo exacto queda asentado. Al aplicar se
+// RECALCULA su cadena de saldo_antes_cents/cuotas_antes en orden
+// cronológico (day_key, id) solo en los renglones que ya traen
+// cadena (el pago insertado queda en NULL, como siempre) y se
+// verifica que la cadena cierre exacto en su saldo.
+//
+// Guardias (si una falla, NO se toca y el motivo exacto queda en
+// el veredicto): el renglón es el cliente 151, de la cartera 3,
+// con su nombre (se tolera una errata de captura de hasta 2
+// letras, como en el fix anterior), crédito activo (sin término)
+// y saldo vivo EXACTAMENTE $275.00; existe exactamente UN pago
+// aplicado con day_key 2026-12-24 y monto $550.00; NO existe pago
+// aplicado con day_key 2026-12-23; existe su pago aplicado de
+// $275.00 del 2026-11-23 (ese NO se toca); y su cadena de «saldo
+// de antes» actual es continua (si trae una discontinuidad, la
+// cadena no se puede recalcular segura y no se toca).
+//
+// NO se toca a ningún otro cliente ni cartera, ni cajas, ni
+// movimientos, ni desembolsos, ni condonaciones. No se abre ni se
+// cierra ninguna caja: la app está EN USO. El veredicto completo
+// queda asentado en la bitácora de la cartera 3 en la misma
+// transacción que la marca de idempotencia, porque los logs de
+// Render no son accesibles. Corre UNA sola vez (marca en
+// config). SW a v69.
+{
+  const MARCA_FIX_Y2 = 'fix_yahaira_20261224_v2';
+  const yaY2 = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_Y2);
+  if (!yaY2) {
+    const PID_Y2 = 3;
+    const CLI_Y2 = 151;
+    const NOMBRE_Y2 = 'Yahaira Acosta Rasgado';
+    const SALDO_Y2 = 27500;
+    const DIA_BORRAR_Y2 = '2026-12-24';
+    const DIA_INSERTAR_Y2 = '2026-12-23';
+    const DIA_ANCLA_Y2 = '2026-11-23';
+    const MONTO_Y2 = 55000;
+    const MONTO_ANCLA_Y2 = 27500;
+    const victorY2 = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidY2 = victorY2 ? victorY2.id : null;
+    const dineroY2 = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normY2 = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    // Distancia de Levenshtein, solo para tolerar una errata de
+    // captura en el nombre asentado en la app (como en el fix
+    // anterior).
+    const distY2 = (a, b) => {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+        prev = cur;
+      }
+      return prev[n];
+    };
+    const asentarY2 = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidY2, 'victor', PID_Y2, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_Y2, marcaValor);
+    };
+    // Camina los pagos aplicados del cliente en orden cronológico
+    // (day_key, id) y devuelve, por pago, el «saldo de antes» que
+    // le corresponde si la cadena es solo de pagos, anclada en
+    // (saldoFinal + suma de pagos). Sirve para verificar la cadena
+    // actual y para recalcularla después del ajuste.
+    const cadenaY2 = (cliId, saldoFinal) => {
+      const rows = db.prepare('SELECT id, day_key, amount_cents, saldo_antes_cents FROM payments WHERE client_id = ? AND applied = 1 ORDER BY day_key, id').all(cliId);
+      const suma = rows.reduce((s, p) => s + p.amount_cents, 0);
+      let corre = saldoFinal + suma;
+      const esperado = new Map();
+      for (const p of rows) { esperado.set(p.id, corre); corre -= p.amount_cents; }
+      return { rows, esperado, cierra: corre };
+    };
+    try {
+      const cajaY2 = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_Y2);
+      let aplicadoY2 = false;
+      let razonY2 = '';
+      let pagoBorradoIdY2 = null;
+      let marcasQuitadasY2 = 0;
+      let reparadosY2 = 0;
+      db.tx(() => {
+        // ---------- Guardias (estado vivo, ya en la transacción) ----------
+        const cliY2 = db.prepare('SELECT * FROM clients WHERE id = ?').get(CLI_Y2);
+        let pagoBorrarY2 = null;
+        if (!cliY2) razonY2 = `no existe el cliente ${CLI_Y2}`;
+        else if (cliY2.portfolio_id !== PID_Y2) razonY2 = `el cliente ${CLI_Y2} está en la cartera ${cliY2.portfolio_id} y no en la 3: no es el caso verificado`;
+        else if (!(normY2(cliY2.name) === normY2(NOMBRE_Y2) || distY2(normY2(cliY2.name), normY2(NOMBRE_Y2)) <= 2)) razonY2 = `el cliente ${CLI_Y2} se llama «${cliY2.name}» y no «${NOMBRE_Y2}»: no es el caso verificado`;
+        else if (cliY2.termino_day_key) razonY2 = `su crédito ya terminó (el ${cliY2.termino_day_key}) y no se toca`;
+        else if (cliY2.saldo_cents !== SALDO_Y2) razonY2 = `su saldo vivo es ${dineroY2(cliY2.saldo_cents)} y no ${dineroY2(SALDO_Y2)} (el verificado): algo cambió después de la verificación`;
+        else {
+          const filasBorrar = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ? ORDER BY id').all(CLI_Y2, DIA_BORRAR_Y2, MONTO_Y2);
+          if (filasBorrar.length !== 1) razonY2 = `sus pagos aplicados de ${dineroY2(MONTO_Y2)} del ${DIA_BORRAR_Y2} son ${filasBorrar.length} y el caso verificado es exactamente uno: no se toca`;
+          else {
+            pagoBorrarY2 = filasBorrar[0];
+            const nIns = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(CLI_Y2, DIA_INSERTAR_Y2).n;
+            if (nIns > 0) razonY2 = `ya trae ${nIns} pago(s) con dinero aplicado(s) el ${DIA_INSERTAR_Y2} y el caso verificado es que ese día no trae ninguno: no se duplica`;
+            else {
+              const ancla = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ? ORDER BY id').all(CLI_Y2, DIA_ANCLA_Y2, MONTO_ANCLA_Y2);
+              if (ancla.length !== 1) razonY2 = `sus pagos aplicados de ${dineroY2(MONTO_ANCLA_Y2)} del ${DIA_ANCLA_Y2} son ${ancla.length} y el caso verificado es exactamente uno (ese pago NO se toca): no se toca`;
+              else {
+                // Su cadena actual debe ser continua: si trae una
+                // discontinuidad, recalcularla no es seguro.
+                const { rows, esperado } = cadenaY2(CLI_Y2, cliY2.saldo_cents);
+                const roto = rows.find((p) => p.saldo_antes_cents != null && p.saldo_antes_cents !== esperado.get(p.id));
+                if (roto) razonY2 = `su cadena de «saldo de antes» no es continua (el pago #${roto.id} del ${roto.day_key} trae ${dineroY2(roto.saldo_antes_cents)} y por sus pagos correspondería ${dineroY2(esperado.get(roto.id))}): su historial no es solo de pagos y el ajuste seguro no aplica directo; no se toca`;
+              }
+            }
+          }
+        }
+        if (!razonY2) {
+          // ---------- Aplicación (punto de guardado propio) ----------
+          const spY2 = 'sp_yahaira_v2';
+          db.exec(`SAVEPOINT ${spY2}`);
+          try {
+            pagoBorradoIdY2 = pagoBorrarY2.id;
+            db.prepare('DELETE FROM payments WHERE id = ?').run(pagoBorrarY2.id);
+            db.prepare("INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, metodo) VALUES (?, ?, ?, ?, 1, 'efectivo')")
+              .run(CLI_Y2, PID_Y2, DIA_INSERTAR_Y2, MONTO_Y2);
+            marcasQuitadasY2 = db.prepare("DELETE FROM no_payments WHERE client_id = ? AND day_key = ? AND reason = 'sin_pago'").run(CLI_Y2, DIA_INSERTAR_Y2).changes;
+            // Recálculo de la cadena en orden cronológico (day_key,
+            // id), solo en los renglones que ya traen cadena.
+            const cuotaY2 = cliY2.cuota_cents;
+            const recY2 = cadenaY2(CLI_Y2, SALDO_Y2);
+            const updCadenaY2 = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+            for (const p of recY2.rows) {
+              if (p.saldo_antes_cents != null) {
+                const nuevoAntesY2 = recY2.esperado.get(p.id);
+                updCadenaY2.run(nuevoAntesY2, Math.round((nuevoAntesY2 / cuotaY2) * 100) / 100, p.id);
+                reparadosY2 += 1;
+              }
+            }
+            const cuotasFinalY2 = SALDO_Y2 === 0 ? 0 : Math.round((SALDO_Y2 / cuotaY2) * 100) / 100;
+            db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(SALDO_Y2, cuotasFinalY2, CLI_Y2);
+            // ---------- Reverificación (si algo no cuadra, se
+            // revierte TODO este fix) ----------
+            const cliNY2 = db.prepare('SELECT * FROM clients WHERE id = ?').get(CLI_Y2);
+            if (cliNY2.saldo_cents !== SALDO_Y2) throw new Error(`su saldo quedó en ${dineroY2(cliNY2.saldo_cents)} y no en ${dineroY2(SALDO_Y2)}`);
+            if (db.prepare('SELECT id FROM payments WHERE id = ?').get(pagoBorrarY2.id)) throw new Error(`el pago #${pagoBorrarY2.id} del ${DIA_BORRAR_Y2} no se eliminó`);
+            const n24Y2 = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(CLI_Y2, DIA_BORRAR_Y2).n;
+            if (n24Y2 !== 0) throw new Error(`siguen existiendo ${n24Y2} pago(s) aplicado(s) suyos el ${DIA_BORRAR_Y2}`);
+            const insY2 = db.prepare("SELECT id FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ? AND metodo = 'efectivo'").get(CLI_Y2, DIA_INSERTAR_Y2, MONTO_Y2);
+            if (!insY2) throw new Error(`el pago insertado de ${dineroY2(MONTO_Y2)} del ${DIA_INSERTAR_Y2} no quedó registrado`);
+            const anclaNY2 = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ?').get(CLI_Y2, DIA_ANCLA_Y2, MONTO_ANCLA_Y2).n;
+            if (anclaNY2 !== 1) throw new Error(`su pago de ${dineroY2(MONTO_ANCLA_Y2)} del ${DIA_ANCLA_Y2} ya no está intacto (hay ${anclaNY2})`);
+            const verY2 = cadenaY2(CLI_Y2, SALDO_Y2);
+            const rotoNY2 = verY2.rows.find((p) => p.saldo_antes_cents != null && p.saldo_antes_cents !== verY2.esperado.get(p.id));
+            if (rotoNY2) throw new Error(`su cadena recalculada no cierra (el pago #${rotoNY2.id} del ${rotoNY2.day_key} trae ${dineroY2(rotoNY2.saldo_antes_cents)} y correspondería ${dineroY2(verY2.esperado.get(rotoNY2.id))})`);
+            if (verY2.cierra !== SALDO_Y2) throw new Error(`su cadena cierra en ${dineroY2(verY2.cierra)} y no en su saldo final ${dineroY2(SALDO_Y2)}`);
+            db.exec(`RELEASE ${spY2}`);
+            aplicadoY2 = true;
+          } catch (eAplY2) {
+            db.exec(`ROLLBACK TO ${spY2}`);
+            db.exec(`RELEASE ${spY2}`);
+            razonY2 = `la verificación final no cuadró y se revirtió todo: ${eAplY2 && eAplY2.message}`;
+          }
+        }
+        // ---------- Veredicto (siempre, en la misma transacción
+        // que la marca) ----------
+        if (aplicadoY2) {
+          const detalleCliY2 = `Corrección complementaria del ajuste contra el grid del empleador «Gestión de cobranza» (orden de Víctor, 2026-12-24): se eliminó su pago aplicado de ${dineroY2(MONTO_Y2)} con fecha ${DIA_BORRAR_Y2} (pago #${pagoBorradoIdY2}, la captura errónea de hoy) y se registró ese mismo pago de ${dineroY2(MONTO_Y2)} con fecha ${DIA_INSERTAR_Y2}, como lo trae el grid (doble ese día), en efectivo y con la convención de inserto de los fixes anteriores (sin saldo de antes). Su saldo NO cambia: queda en ${dineroY2(SALDO_Y2)}, con 1 cuota restante (24/25), igual que el grid.${marcasQuitadasY2 ? ` Se quitó ${marcasQuitadasY2} marca «No dio pago» del ${DIA_INSERTAR_Y2}.` : ''}${reparadosY2 ? ` Se recalculó el «saldo de antes» de ${reparadosY2} pago(s) para que su cadena quede continua.` : ''} No se tocó ningún otro pago suyo.`;
+          db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(uidY2, 'victor', PID_Y2, CLI_Y2, 'Corrigió la fecha del pago de Yahaira contra el grid del empleador', detalleCliY2);
+          asentarY2('Aplicó la corrección complementaria de Yahaira contra el grid del empleador',
+            [
+              'Corrección complementaria del ajuste de pagos de la cartera 3 (Virginia Sanchez) contra el grid del empleador «Gestión de cobranza» (fix_pagos_virginia_20261224, orden de Víctor, 2026-12-24): en la primera pasada Yahaira Acosta Rasgado quedó saltada porque su pago del 2026-11-23 SÍ existía en la app (la lectura de su historial con la que se diseñó el primer fix venía corrida por un día) y el inserto de ese día no aplicaba; su único pendiente era la fecha de su pago de $550.00.',
+              `Aplicado: se eliminó su pago aplicado de ${dineroY2(MONTO_Y2)} con day_key ${DIA_BORRAR_Y2} (pago #${pagoBorradoIdY2}, captura errónea de hoy) y ese pago de ${dineroY2(MONTO_Y2)} quedó registrado con fecha ${DIA_INSERTAR_Y2}, como lo trae el grid (doble ese día), en efectivo. Su pago de ${dineroY2(MONTO_ANCLA_Y2)} del ${DIA_ANCLA_Y2} y sus demás pagos quedaron intactos.`,
+              `Su saldo NO cambia: queda en ${dineroY2(SALDO_Y2)}, con 1 cuota restante (24/25). El recaudado del Corte del ${DIA_INSERTAR_Y2} de la cartera 3 sube ${dineroY2(MONTO_Y2)} y el del ${DIA_BORRAR_Y2} baja ${dineroY2(MONTO_Y2)}.`,
+              `Caja de la cartera 3 al aplicar: ${cajaY2 ? `abierta con día ${cajaY2.day_key}` : 'sin caja abierta'} (no se abrió ni se cerró ninguna caja).`,
+              'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni movimientos, ni desembolsos, ni condonaciones.',
+            ].join(' '),
+            `aplicado 2026-12-24: corrección complementaria del ajuste contra el grid; el pago de ${dineroY2(MONTO_Y2)} de Yahaira Acosta Rasgado (cartera 3) quedó con fecha ${DIA_INSERTAR_Y2} como trae el grid y se retiró la captura errónea del ${DIA_BORRAR_Y2}; su saldo no cambia (${dineroY2(SALDO_Y2)}, 1 cuota restante)`);
+        } else {
+          asentarY2('No aplicó la corrección complementaria de Yahaira contra el grid del empleador',
+            [
+              'Corrección complementaria del ajuste de pagos de la cartera 3 (Virginia Sanchez) contra el grid del empleador «Gestión de cobranza» (fix_pagos_virginia_20261224, orden de Víctor, 2026-12-24): en la primera pasada Yahaira Acosta Rasgado quedó saltada porque su pago del 2026-11-23 SÍ existía en la app; su único pendiente era la fecha de su pago de $550.00 (el grid lo trae el 2026-12-23 y la captura errónea de hoy lo dejó el 2026-12-24).',
+              `No aplicado: ${razonY2}. Su pago de ${dineroY2(MONTO_Y2)} sigue con fecha ${DIA_BORRAR_Y2} y su saldo sigue en ${dineroY2(SALDO_Y2)}: no se borró ni se registró ningún pago suyo.`,
+              'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni movimientos, ni desembolsos, ni condonaciones.',
+            ].join(' '),
+            `no aplicado 2026-12-24: ${razonY2}`);
+        }
+        console.log(`[fix-yahaira-v2] ${aplicadoY2 ? 'Aplicado' : 'No aplicado'}: ${aplicadoY2 ? `el pago de ${dineroY2(MONTO_Y2)} de Yahaira quedó con fecha ${DIA_INSERTAR_Y2}; saldo sin cambio en ${dineroY2(SALDO_Y2)}` : razonY2}.`);
+      });
+    } catch (e) {
+      console.error('[fix-yahaira-v2] Error al verificar/aplicar la corrección:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_Y2)) {
+          db.tx(() => {
+            asentarY2('No aplicó la corrección complementaria de Yahaira contra el grid del empleador',
+              `Motivo: error interno al verificar/aplicar la corrección complementaria de Yahaira Acosta Rasgado (${e && e.message}). La transacción se revirtió completa: no se borró ni se registró ningún pago y la cartera 3 sigue como estaba.`,
+              `no aplicado 2026-12-24: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-yahaira-v2] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
