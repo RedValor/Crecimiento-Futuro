@@ -4920,6 +4920,7 @@ app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
         <div class="drow"><span>Asesor</span><b>${esc(asesorDeCartera(p.id))}</b></div>
         <div class="drow"><span>Día de cobranza</span><b>${diaCobranzaNombre(p)}</b></div>
         <div class="drow"><span>Clientes activos</span><b>${s.conteos.activos}</b></div>
+        <div class="drow"><span>Pagos hoy</span><b>${s.conteos.pagaronClientes} de ${s.conteos.esperados}</b></div>
         ${abierta ? `<div class="drow"><span>🟢 Apertura</span><b>${esc(fmtFechaHora(s.caja.opened_at))} · por ${esc(stats.nombreUsuario(s.caja.opened_by) || '')}</b></div>` : ''}
         <div class="drow"><span>💰 Saldo de caja</span><b class="${cuadre.saldo < 0 ? 'rc-neg' : 'rc-pos'}">${fmtMoney(cuadre.saldo)}</b></div>
       </div>
@@ -4943,7 +4944,7 @@ app.get('/resumen-carteras', auth.requireSupervision, (req, res) => {
     <div class="grid stats-grid" id="rc-totales">
       ${req.user.role === 'admin' ? `<div class="card stat"><span>Saldo por recaudar (todas)</span><b>${fmtMoney(global.saldoPorRecaudar)}</b><small>Capital ${fmtMoney(global.capitalPorRecaudar)} · Interés ${fmtMoney(global.interesPorRecaudar)}</small></div>` : ''}
       <div class="card stat"><span>Esperado (todas)</span><b>${fmtMoney(global.esperado)}</b><small>del día de trabajo de cada cartera</small></div>
-      <div class="card stat"><span>Recaudo del día (todas)</span><b>${fmtMoney(global.recaudado)}</b><small>${global.pctCobrado.toFixed(1)}% de lo esperado</small><small>Capital ${fmtMoney(global.capitalCobrado)} · Interés ${fmtMoney(global.interesCobrado)}</small></div>
+      <div class="card stat"><span>Recaudo del día (todas)</span><b>${fmtMoney(global.recaudado)}</b><small>${global.pctCobrado.toFixed(1)}% de lo esperado</small><small>Pagos: ${global.conteos.pagaronClientes} de ${global.conteos.esperados}</small><small>Capital ${fmtMoney(global.capitalCobrado)} · Interés ${fmtMoney(global.interesCobrado)}</small></div>
       <div class="card stat"><span>Mora del día (todas)</span><b>${fmtMoney(global.moraCents)}</b><small>${global.pctMora.toFixed(1)}% · ${global.conteos.noDieronPago} no dieron pago</small></div>
     </div>`;
   const comoSeCalcula = `
@@ -4994,6 +4995,7 @@ app.get('/resumen-carteras/:id', auth.requireSupervision, (req, res) => {
         <div class="dband entra"><span class="dband-ico">💵</span><span class="dband-txt">+ Recaudo del día</span><b>${fmtMoney(s.recaudado)}</b></div>
         <div class="dband det"><span class="dband-ico">🏛️</span><span class="dband-txt">Del recaudo: capital</span><b>${fmtMoney(s.capitalCobrado)}</b></div>
         <div class="dband det"><span class="dband-ico">📈</span><span class="dband-txt">Del recaudo: interés</span><b>${fmtMoney(s.interesCobrado)}</b></div>
+        <div class="dband det"><span class="dband-ico">🧾</span><span class="dband-txt">Pagos hoy</span><b>${s.conteos.pagaronClientes} de ${s.conteos.esperados}</b></div>
         <div class="dband det"><span class="dband-ico">💵</span><span class="dband-txt">En efectivo</span><b>${fmtMoney(s.recaudadoEfectivo)}</b></div>
         <div class="dband det"><span class="dband-ico">🏦</span><span class="dband-txt">Por transferencia</span><b>${fmtMoney(s.recaudadoTransferencia)}</b></div>
         <div class="dband sale"><span class="dband-ico">💸</span><span class="dband-txt">− Desembolsado</span><b>${fmtMoney(s.desembolsado)}</b></div>
@@ -5059,6 +5061,7 @@ app.get('/resumen-carteras/:id', auth.requireSupervision, (req, res) => {
       <h3>Operativo</h3>
       <div class="rc-rows">
         <div class="drow"><span>Clientes activos</span><b>${s.conteos.activos}</b></div>
+        <div class="drow"><span>Pagos hoy</span><b>${s.conteos.pagaronClientes} de ${s.conteos.esperados}</b></div>
         <div class="drow"><span>Clientes nuevos de la caja</span><b>${s.conteos.desembolsaron}</b></div>
         <div class="drow"><span>Pagaron</span><b>${s.conteos.pagaron}</b></div>
         <div class="drow"><span>No pagos</span><b>${s.conteos.noDieronPago}</b></div>

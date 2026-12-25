@@ -368,6 +368,16 @@ function statsCartera(portfolio, dayKey) {
       // «Pagaron» incluye a los pagados con adelanto que no registraron
       // además un pago normal (esos ya cuentan en pagos.length).
       pagaron: pagos.length + pagadosConAdelanto.filter(id => !pagoPorCliente[id]).length,
+      // Clientes con pago real hoy y clientes que tocaban hoy según la
+      // conciliación (para el «Pagos: X de Y» del Resumen de carteras,
+      // Víctor 2026-12-25): el denominador descuenta a quienes hoy
+      // desembolsaron, quedaron condonados por completo o cubiertos
+      // por adelanto, igual que el esperado en dinero.
+      pagaronClientes: conPago.size,
+      esperados: queTocanInicio.length
+        - queTocanInicio.filter(c => conDesembolso.has(c.id)).length
+        - condonadosTotalHoy.filter(c => idsQueTocan.has(c.id) && !idsConPagoAjuste.has(c.id) && !idsConDesembolsoAjuste.has(c.id)).length
+        - queTocanInicio.filter(c => idsCubiertos.has(c.id) && !idsConPagoAjuste.has(c.id) && !idsConDesembolsoAjuste.has(c.id) && !idsCondonadosTotal.has(c.id)).length,
       noDieronPago: sinPago.length,
       sinRegistrar: sinRegistrar.length,
       desembolsaron: desembolsos.length,
@@ -389,7 +399,7 @@ function resumenGeneral(dayKey) {
     seIbaARecuperar: 0, ajusteDesembolsos: 0, ajusteCondonaciones: 0, ajusteAdelantos: 0, esperado: 0, recaudado: 0, capitalCobrado: 0, interesCobrado: 0,
     desembolsado: 0, moraCents: 0, sinRegistrarCents: 0,
     recuperado: 0,
-    conteos: { total: 0, activos: 0, aVisitar: 0, visitados: 0, terminados: 0, terminadosHoy: 0, pagaron: 0, noDieronPago: 0, sinRegistrar: 0, desembolsaron: 0, condonadosHoy: 0, conAdelanto: 0 },
+    conteos: { total: 0, activos: 0, aVisitar: 0, visitados: 0, terminados: 0, terminadosHoy: 0, pagaron: 0, pagaronClientes: 0, esperados: 0, noDieronPago: 0, sinRegistrar: 0, desembolsaron: 0, condonadosHoy: 0, conAdelanto: 0 },
   };
   for (const s of porCartera) {
     for (const k of ['saldoPorRecaudar', 'capitalPorRecaudar', 'interesPorRecaudar', 'seIbaARecuperar', 'ajusteDesembolsos', 'ajusteCondonaciones', 'ajusteAdelantos', 'esperado', 'recaudado', 'capitalCobrado', 'interesCobrado', 'desembolsado', 'moraCents', 'sinRegistrarCents', 'recuperado']) {
