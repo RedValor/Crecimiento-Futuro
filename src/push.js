@@ -167,8 +167,8 @@ async function revisarResumenesAyer() {
 // Cuando el % de mora de una cartera SUBE 3.0 puntos o más contra la
 // semana anterior —diferencia entre porcentajes, en PUNTOS, como pide
 // Víctor; nunca el cambio relativo—, la cuenta maestra y el coordinador
-// reciben UNA push por esa cartera y semana, que abre la pantalla
-// «Mora de la semana» (/mora-semana). Se apoya en los cortes que ya
+// reciben UNA push por esa cartera y semana, que abre la mora DE ESA
+// CARTERA (/cartera/:id/mora). Se apoya en los cortes que ya
 // guarda mora_semanal (ensureWeeklySnapshots los crea al cierre de
 // cada semana), sin recalcular nada. La revisión corre con el ciclo de
 // cada 10 minutos, en la mañana (8:00–12:00, hora de Chihuahua), y la
@@ -182,7 +182,10 @@ function payloadAlertaMora(portfolio, pctMora, difPuntos, clientesMora) {
   return {
     title: `📈 Mora en aumento · ${portfolio.name}`,
     body: `Su mora subió a ${pctMora.toFixed(1)}% (+${difPuntos.toFixed(1)} puntos esta semana). ${clientesMora} cliente${clientesMora === 1 ? '' : 's'} en mora. Toca para ver el detalle.`,
-    url: '/mora-semana',
+    // Al tocarla abre la mora DE ESA CARTERA (la del asesor), no la
+    // pantalla general de mora de la semana (Víctor, 2026-12-26: «que
+    // cuando toque la notificación me lleve a la cartera del asesor»).
+    url: `/cartera/${portfolio.id}/mora`,
   };
 }
 

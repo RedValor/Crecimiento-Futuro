@@ -16,8 +16,8 @@
 //   «sin conexión» de la app, nunca la página gris del navegador.
 // - Notificaciones push: muestra los avisos que manda el servidor (cierre
 //   del día y recordatorio de cobranza) y al tocarlos abre la página.
-const CACHE = 'crecimientofuturo-estaticos-v71';
-const PAGINAS = 'crecimientofuturo-paginas-v71';
+const CACHE = 'crecimientofuturo-estaticos-v72';
+const PAGINAS = 'crecimientofuturo-paginas-v72';
 // Último recurso cuando no hay red ni ninguna página guardada: una
 // pantalla propia y breve de la app (con su logo y el aviso de que los
 // registros del celular se envían solos al volver el internet), en vez
@@ -135,13 +135,28 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const destino = (event.notification.data && event.notification.data.url) || '/';
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
-      for (const v of ventanas) {
-        if ('focus' in v) { if ('navigate' in v) v.navigate(destino); return v.focus(); }
+  // Al tocar un aviso se abre LA CARTERA de ese aviso (la url la pone el
+  // servidor según la cartera del asesor). La dirección va absoluta y la
+  // navegación se espera: con la dirección relativa y sin esperar, en
+  // iPhone el toque abría la app pero se quedaba en la pantalla anterior
+  // en vez de cambiar a la cartera (Víctor, 2026-12-26).
+  const ruta = (event.notification.data && event.notification.data.url) || '/';
+  const destino = new URL(ruta, self.location.origin).href;
+  event.waitUntil((async () => {
+    const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const v of ventanas) {
+      if (v.url === destino && 'focus' in v) return v.focus();
+    }
+    for (const v of ventanas) {
+      if ('focus' in v) {
+        if ('navigate' in v) {
+          try { await v.navigate(destino); return v.focus(); }
+          catch (e) { /* si no deja navegar, se abre ventana nueva abajo */ }
+        } else {
+          return v.focus();
+        }
       }
-      return self.clients.openWindow(destino);
-    })
-  );
+    }
+    return self.clients.openWindow(destino);
+  })());
 });
