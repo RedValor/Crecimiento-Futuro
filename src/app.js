@@ -4890,6 +4890,31 @@ function cortesAnterioresHtml(portfolios) {
   </div>`;
 }
 
+// Cortes anteriores de UNA cartera, desplegados, para el detalle del
+// Resumen de cartera (Víctor, 2026-12-27): al ir cerrando las cajas ve
+// ahí mismo los cortes de ese asesor por día, sin volver al panel.
+function cortesDeCarteraHtml(p) {
+  const cortes = stats.cortesAnteriores(p.id, 12);
+  if (!cortes.length) return '';
+  const filas = cortes.map(c => `<tr>
+      <td><a href="/cartera/${p.id}/corte?day=${c.day}">${esc(fmtFechaCorta(c.day))}</a>${c.abierta ? ' <span class="rc-chip abierta">abierta</span>' : ''}</td>
+      <td class="num">${fmtMoney(c.cobrado)}</td>
+      <td class="num">${fmtMoney(c.capital)}</td>
+      <td class="num">${fmtMoney(c.interes)}</td>
+      <td class="num">${c.nPagos}</td>
+      <td class="num">${c.nNoPagos}</td>
+      <td class="num">${fmtMoney(c.desembolsado)}</td>
+    </tr>`).join('');
+  return `<div class="card">
+    <h2>🗂️ Cortes anteriores</h2>
+    <p class="muted">Los días que tuvieron caja en esta cartera. Toca un día para ver su corte completo.</p>
+    <table class="tabla">
+      <tr><th>Día</th><th class="num">Se cobró</th><th class="num">Capital</th><th class="num">Interés</th><th class="num">Pagos</th><th class="num">No pagos</th><th class="num">Desembolsado</th></tr>
+      ${filas}
+    </table>
+  </div>`;
+}
+
 // Tarjeta de la semana de lunes a lunes (Víctor, 2026-12-20): el
 // concentrado de todas las carteras — recaudado, capital, interés y
 // desembolsado — arriba del Resumen de carteras, junto al recaudo del
@@ -5071,6 +5096,7 @@ app.get('/resumen-carteras/:id', auth.requireSupervision, (req, res) => {
       ${bandasTotales}
     </div>
     ${resumenGeneralCartera}
+    ${cortesDeCarteraHtml(portfolio)}
   `));
 });
 
