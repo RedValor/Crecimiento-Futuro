@@ -1,7 +1,7 @@
 'use strict';
 const path = require('path');
 const PDFDocument = require('pdfkit');
-const { fmtMoney, fmtCuotas, fmtFechaCorta, fmtFechaLarga, fmtFechaHora, tipoDe, totalPagosDe, etiquetaCredito, fmtAtrasoPesos, nivelAtraso, metodoPagoTexto } = require('./util');
+const { fmtMoney, fmtCuotas, fmtFechaCorta, fmtFechaLarga, fmtFechaHora, tipoDe, totalPagosDe, etiquetaCredito, fmtAtrasoPesos, nivelAtraso, metodoPagoTexto, addDaysKey, diasPagoLabel, factorDe, tocaPagar, pagosProgramados } = require('./util');
 
 // Logo oficial de Crecimiento Futuro (sin fondo, azul marino y vino):
 // en el encabezado va sobre una pastilla blanca, porque su azul marino
@@ -271,156 +271,330 @@ function resumenPDF({ portfolioName, dayKey, stats }) {
 }
 
 // ---------------- Estado de cuenta ----------------
-// PDF para el cliente: logo y colores de Crecimiento Futuro, gráfica de avance del
-// crédito, cuánto resta, el historial de días de pago y de no pago, y un
-// semáforo de comportamiento de pago. Las etiquetas del semáforo son
-// «Buen cliente», «En observación» y «Requiere atención» (nunca «malo»),
-// según el ATRASO ACUMULADO del cliente (regla de Crecimiento Futuro),
-// igual que el semáforo de las tarjetas en la aplicación.
-function semaforoEstado(atraso, cuotaCents) {
-  const nivel = nivelAtraso(atraso || 0);
-  if (nivel === 0) return { color: '#2e7d32', label: 'Buen cliente', detalle: 'Al corriente en sus pagos.' };
-  // El atraso se presenta en pesos (atraso × cuota), no en pagos
-  // fraccionarios (Víctor, 2026-12-03), igual que en la aplicación.
-  if (nivel === 1) return { color: '#e6a700', label: 'En observación', detalle: `${fmtAtrasoPesos(atraso, cuotaCents)} de atraso acumulado.` };
-  return { color: '#c62828', label: 'Requiere atención', detalle: `${fmtAtrasoPesos(atraso, cuotaCents)} de atraso acumulado.` };
+// Diseño aprobado por Víctor (2026-12-28): plantilla «minimalista con
+// toques vino», similar en idea al estado de Red Valor pero con detalles
+// propios de Crecimiento Futuro. Fondo blanco y mucho aire; el elemento
+// principal es la banda AZUL MARINO del saldo pendiente; el VINO va con
+// medida en el nombre de la clienta, los títulos de sección, el aviso de
+// atraso y el total pagado. Logo oficial a color, sin fondo ni tarjeta.
+// SIN «Sucursal Minatitlán» y sin mencionar la cartera en ninguna parte.
+// El estado actual no traía QR: el cierre deja el espacio del QR de la
+// maqueta VACÍO (sin imagen y sin la línea «Escanea el código QR») hasta
+// que Víctor decida el destino; no se inventó ninguno.
+const EC_VINO = '#6E1423';
+const EC_MARINO = '#16294d';
+const EC_MARINO_CLARO = '#aebdd6';
+const EC_MARINO_TEXTO = '#d7dfee';
+const EC_TEXTO = '#1c2430';
+const EC_GRIS = '#68727e';
+const EC_LINEA = '#d9dee5';
+const EC_LINEA_SUAVE = '#e8ebef';
+const EC_VERDE = '#177245';
+const EC_ROJO = '#c62828';
+const EC_MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const EC_MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function ecPartes(ymd) {
+  const [y, m, d] = String(ymd || '').split('-').map(Number);
+  return { y, m, d };
+}
+function ecFechaMesCorto(ymd) { // «19 oct 2026»
+  const p = ecPartes(ymd);
+  return `${p.d} ${EC_MESES_C[p.m - 1]} ${p.y}`;
+}
+function ecPeriodo(desde, hasta) { // «13 oct – 28 dic 2026»
+  const a = ecPartes(desde);
+  const b = ecPartes(hasta);
+  if (a.y === b.y) return `${a.d} ${EC_MESES_C[a.m - 1]} – ${b.d} ${EC_MESES_C[b.m - 1]} ${b.y}`;
+  return `${a.d} ${EC_MESES_C[a.m - 1]} ${a.y} – ${b.d} ${EC_MESES_C[b.m - 1]} ${b.y}`;
+}
+function ecEmision(ymd) { // «28 de diciembre de 2026»
+  const p = ecPartes(ymd);
+  return `${p.d} de ${EC_MESES_L[p.m - 1]} de ${p.y}`;
 }
 function estadoPDF({ c, portfolio, pagos, marcas, desembolsos, condonaciones = [], adelantos = [], totalPagado, totalCondonado = 0, atrasoActual, fechaEmision }) {
-  const doc = makeDoc();
-  const ancho = doc.page.width - 96;
-  header(doc, 'Estado de cuenta');
-  doc.font('Helvetica').fontSize(12).fillColor(GRAY).text('Cliente');
-  doc.font('Helvetica-Bold').fontSize(16).fillColor('#111').text(c.name);
-  doc.font('Helvetica').fontSize(11).fillColor(GRAY)
-    .text(`Cartera: ${portfolio.name} · Fecha de desembolso: ${fmtFechaCorta(c.fecha_desembolso)} · Emitido el ${fmtFechaLarga(fechaEmision)}`);
-  doc.fillColor('#111');
+  const doc = new PDFDocument({ size: 'A4', margin: 0, bufferPages: true });
+  const W = doc.page.width;
+  const H = doc.page.height;
+  const X0 = 54, X1 = W - 54, ANCHO = W - 108;
+  const LIMITE = H - 70; // el pie vive desde H-44: no bajar hasta ahí
+  const hairline = (yy, color = EC_LINEA, w = 0.8) => {
+    doc.save().moveTo(X0, yy).lineTo(X1, yy).strokeColor(color).lineWidth(w).stroke().restore();
+  };
 
-  // Semáforo del cliente
-  const sem = semaforoEstado(atrasoActual || 0, c.cuota_cents);
-  const ySem = doc.y + 10;
-  doc.save();
-  doc.roundedRect(48, ySem, ancho, 46).fill('#f2f6fb');
-  doc.circle(76, ySem + 23, 11).fill(sem.color);
-  doc.fillColor('#111').font('Helvetica-Bold').fontSize(12.5).text(sem.label, 98, ySem + 9);
-  doc.font('Helvetica').fontSize(10.5).fillColor(GRAY).text(sem.detalle, 98, ySem + 27);
-  doc.restore();
-  doc.y = ySem + 56;
-  doc.fillColor('#111');
-
-  // Resumen del crédito (el total incluye lo condonado: fue deuda real
-  // aunque ese dinero no se pagó ni entró a la caja).
+  // ---------- Datos derivados ----------
+  const tipo = tipoDe(c);
+  const tipoMin = tipo.label.toLowerCase();
   const totalCredito = totalPagado + totalCondonado + c.saldo_cents;
-  doc.x = 48;
-  seccion(doc, 'Resumen del crédito');
-  fila(doc, 'Total del crédito', fmtMoney(totalCredito));
-  fila(doc, 'Total pagado', fmtMoney(totalPagado));
-  if (totalCondonado) fila(doc, 'Deuda condonada', fmtMoney(totalCondonado));
-  fila(doc, 'Tipo de crédito', etiquetaCredito(c));
-  fila(doc, 'Pago', fmtMoney(c.cuota_cents));
-  fila(doc, 'Pagos que le restan', fmtCuotas(c.cuotas_restantes));
-  if (c.termino_day_key) fila(doc, c.termino_motivo === 'condonacion' ? 'Crédito condonado' : 'Crédito terminado', fmtFechaCorta(c.termino_day_key));
-  doc.moveDown(0.2);
-  doc.font('Helvetica-Bold').fontSize(15).fillColor(NAVY)
-    .text(`Cuánto resta: ${fmtMoney(c.saldo_cents)}`, 48, doc.y);
-  doc.fillColor('#111');
-
-  // Gráfica de avance: un bloque por pago del crédito (25, 8 o 15
-  // según su tipo) y barra de dinero.
-  doc.x = 48;
-  seccion(doc, 'Avance del crédito');
-  const pct = totalCredito > 0 ? (totalPagado / totalCredito) * 100 : 0;
-  const totalBloques = totalPagosDe(c);
-  const progreso = Math.max(0, Math.min(totalBloques, totalBloques - (Number(c.cuotas_restantes) || 0)));
-  const gap = 4;
-  const bw = (ancho - gap * (totalBloques - 1)) / totalBloques;
-  const bh = 24;
-  let y = doc.y + 2;
-  for (let i = 0; i < totalBloques; i++) {
-    const x = 48 + i * (bw + gap);
-    const frac = Math.max(0, Math.min(1, progreso - i));
-    doc.save();
-    doc.roundedRect(x, y, bw, bh, 4).fill('#e3eaf3');
-    if (frac > 0) {
-      doc.roundedRect(x, y, bw, bh, 4).clip();
-      doc.rect(x, y, bw * frac, bh).fill(NAVY2);
+  const montoOtorgado = c.monto_otorgado_cents != null
+    ? c.monto_otorgado_cents
+    : Math.round(totalCredito / factorDe(c));
+  const interesCents = totalCredito - montoOtorgado;
+  const tasaPct = Math.round((factorDe(c) - 1) * 10000) / 100;
+  const tasaTxt = Number.isInteger(tasaPct) ? String(tasaPct) : String(tasaPct);
+  const cuotaLabel = tipo.key === 'diario' ? 'Cuota diaria' : tipo.key === 'semanal' ? 'Cuota semanal' : 'Cuota';
+  const diaPagoTxt = tipo.key === 'diario'
+    ? 'Días de pago: lunes a viernes'
+    : `${tipo.key === '2x15' ? 'Días' : 'Día'} de pago: ${diasPagoLabel(c).toLowerCase()}`;
+  const folio = `EC-${c.id}/${ecPartes(fechaEmision).y}`;
+  const pctPagado = totalCredito > 0 ? Math.round((totalPagado / totalCredito) * 100) : 0;
+  const atraso = Number(atrasoActual) || 0;
+  const terminado = !!c.termino_day_key;
+  const conAtraso = !terminado && nivelAtraso(atraso) > 0;
+  const atrasoPesosCents = Math.round(atraso * (Number(c.cuota_cents) || 0));
+  // Próximo pago (solo al corriente y con saldo): el primer día que le
+  // toca pagar desde la emisión en el que aún le queden pagos por hacer.
+  let proximoPago = null;
+  if (!conAtraso && !terminado && c.saldo_cents > 0) {
+    for (let i = 0; i <= 45 && !proximoPago; i++) {
+      const d = addDaysKey(fechaEmision, i);
+      if (tocaPagar(c, d) && pagosProgramados(c, addDaysKey(d, -1)) < totalPagosDe(c)) proximoPago = d;
     }
-    doc.restore();
-    doc.roundedRect(x, y, bw, bh, 4).lineWidth(1).strokeColor('#b9c9dd').stroke();
-    if (totalBloques <= 15) doc.font('Helvetica').fontSize(8.5).fillColor(GRAY).text(String(i + 1), x, y + bh + 3, { width: bw, align: 'center' });
   }
-  y += bh + 18;
-  const bh2 = 18;
-  doc.save();
-  doc.roundedRect(48, y, ancho, bh2, 5).fill('#e3eaf3');
-  if (pct > 0) {
-    doc.roundedRect(48, y, ancho, bh2, 5).clip();
-    doc.rect(48, y, ancho * (pct / 100), bh2).fill('#2e7d32');
-  }
-  doc.restore();
-  doc.font('Helvetica-Bold').fontSize(12).fillColor(NAVY)
-    .text(`${pct.toFixed(0)}% pagado`, 48, y + bh2 + 6, { width: ancho, align: 'center' });
-  doc.font('Helvetica').fontSize(10.5).fillColor('#111')
-    .text(`Pagado: ${fmtMoney(totalPagado)}`, 48, y + bh2 + 24, { width: ancho / 2 });
-  doc.text(`Resta: ${fmtMoney(c.saldo_cents)}`, 48 + ancho / 2, y + bh2 + 24, { width: ancho / 2, align: 'right' });
-  doc.y = y + bh2 + 42;
 
-  // Historial: días de pago y días de no pago, en orden de fecha.
-  doc.x = 48;
-  seccion(doc, 'Historial de pagos y no pagos');
+  // ---------- Historial: pagos, no pagos, condonaciones, adelantos ----------
   const eventos = [];
-  for (const p of pagos) eventos.push({ fecha: p.day_key, concepto: `Pago · ${metodoPagoTexto(p)}`, monto: p.amount_cents, orden: 0, descripcion: p.descripcion || null });
+  for (const p of pagos) {
+    eventos.push({ fecha: p.day_key, concepto: `Pago ${tipoMin}`, monto: p.amount_cents, situacion: 'Pagado', color: EC_VERDE, orden: 0, descripcion: p.descripcion || null });
+  }
+  const diasDesembolso = new Set();
+  for (const d of (desembolsos || [])) {
+    // El desembolso con el que nació ESTE crédito ya va en los datos
+    // (fecha de desembolso); los demás son redesembolsos del historial.
+    if (d.fecha_desembolso === c.fecha_desembolso && d.monto_cents === c.monto_otorgado_cents) continue;
+    diasDesembolso.add(d.day_key);
+    eventos.push({ fecha: d.day_key, concepto: 'Desembolsó de nuevo', monto: d.monto_cents, situacion: 'Nuevo crédito', color: EC_MARINO, orden: 2 });
+  }
   for (const m of marcas) {
-    eventos.push({ fecha: m.day_key, concepto: m.reason === 'sin_pago' ? 'No dio pago' : 'Desembolsó de nuevo', monto: null, orden: 1 });
+    if (m.reason === 'sin_pago') {
+      eventos.push({ fecha: m.day_key, concepto: 'No dio pago', monto: null, situacion: 'Sin pago', color: EC_ROJO, orden: 1 });
+    } else if (!diasDesembolso.has(m.day_key)) {
+      // Marca de redesembolso sin su desembolso en la tabla: se muestra
+      // sin monto (si el desembolso existe, ya entró como renglón).
+      eventos.push({ fecha: m.day_key, concepto: 'Desembolsó de nuevo', monto: null, situacion: 'Nuevo crédito', color: EC_MARINO, orden: 2 });
+    }
   }
   for (const cd of condonaciones) {
-    eventos.push({ fecha: cd.day_key, concepto: 'Deuda condonada', monto: -cd.amount_cents, orden: 2, descripcion: cd.descripcion || null, notaLabel: 'Motivo' });
+    eventos.push({ fecha: cd.day_key, concepto: 'Deuda condonada', monto: -cd.amount_cents, situacion: 'Condonado', color: EC_MARINO, orden: 3, descripcion: cd.descripcion || null, notaLabel: 'Motivo' });
   }
   for (const a of adelantos) {
-    // El adelanto es una nota de control sin dinero: un solo evento, el
-    // día del registro, que es el mismo día en que el cliente quedó
-    // cubierto. Nunca lleva monto ni mueve el saldo.
-    eventos.push({ fecha: a.day_key, concepto: 'Cubierto por adelanto — hoy no le toca pagar', monto: null, orden: 3, naranja: true, descripcion: a.descripcion || null, notaLabel: 'Nota' });
+    // El adelanto es una nota de control sin dinero: nunca lleva monto
+    // ni mueve el saldo.
+    eventos.push({ fecha: a.day_key, concepto: 'Cubierto por adelanto', monto: null, situacion: 'Adelanto', color: NARANJA, orden: 4, descripcion: a.descripcion || null, notaLabel: 'Nota' });
   }
   eventos.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.orden - b.orden));
-  if (!eventos.length) nota(doc, 'Sin pagos ni marcas registrados en la aplicación.');
-  for (const ev of eventos) {
-    if (doc.y > doc.page.height - 90) doc.addPage();
-    const yFila = doc.y;
-    const esNoPago = ev.concepto === 'No dio pago';
-    const colorEv = ev.naranja ? NARANJA : esNoPago ? '#c62828' : '#111';
-    doc.font('Helvetica').fontSize(11).fillColor(colorEv)
-      .text(`${fmtFechaCorta(ev.fecha)} · ${ev.concepto}`, 48, yFila, { width: ancho - 130 });
-    doc.font('Helvetica-Bold').fillColor(colorEv)
-      .text(ev.monto !== null ? (ev.monto < 0 ? '−' + fmtMoney(-ev.monto) : fmtMoney(ev.monto)) : '—', doc.page.width - 168, yFila, { width: 120, align: 'right' });
-    doc.y = yFila + 17;
-    if (ev.descripcion) {
-      // Nota interna del asesor junto al pago («pagó la mitad…») o el
-      // motivo junto a la condonación.
-      if (doc.y > doc.page.height - 90) doc.addPage();
-      doc.font('Helvetica-Oblique').fontSize(10).fillColor('#555')
-        .text(`${ev.notaLabel || 'Nota'}: ${ev.descripcion}`, 48, doc.y, { width: ancho - 130 });
-      doc.y += 14;
-      doc.fillColor('#111');
-    }
-  }
-  doc.fillColor('#111');
-  if (eventos.length) fila(doc, 'Total pagado', fmtMoney(totalPagado));
+  const nPagos = eventos.filter(e => e.situacion === 'Pagado').length;
+  const nSinPago = eventos.filter(e => e.situacion === 'Sin pago').length;
+  const conteoTxt = eventos.length
+    ? (nPagos + nSinPago === eventos.length
+      ? `${eventos.length} movimientos · ${nPagos} pagos y ${nSinPago} sin pago`
+      : `${eventos.length} movimientos`)
+    : '';
 
-  if (desembolsos.length) {
-    doc.x = 48;
-    seccion(doc, 'Desembolsos');
-    for (const d of desembolsos) {
-      if (doc.y > doc.page.height - 90) doc.addPage();
-      doc.font('Helvetica').fontSize(11)
-        .text(`${fmtFechaCorta(d.fecha_desembolso)} — monto entregado ${fmtMoney(d.monto_cents)} · nuevo saldo ${fmtMoney(d.saldo_cents)} · ${fmtCuotas(d.cuotas)} pagos de ${fmtMoney(d.cuota_cents)}`);
-      doc.moveDown(0.3);
-    }
+  // ============ 1. ENCABEZADO LIMPIO: logo a color sin fondo ===============
+  let y = 42;
+  try { doc.image(LOGO, X0, y, { fit: [96, 70], align: 'center', valign: 'center' }); } catch { /* sin logo */ }
+  const tx = X0 + 114;
+  doc.fillColor(EC_MARINO).font('Helvetica-Bold').fontSize(19)
+    .text('Estado de cuenta', tx, y + 8, { lineBreak: false });
+  doc.font('Helvetica').fontSize(9.5).fillColor(EC_GRIS)
+    .text('Crecimiento Futuro · Créditos financieros', tx, y + 34, { lineBreak: false });
+  doc.fontSize(9).fillColor(EC_GRIS)
+    .text('Resumen de tu crédito y tus pagos', tx, y + 48, { lineBreak: false });
+  doc.fillColor(EC_GRIS).font('Helvetica-Bold').fontSize(7.5)
+    .text('FOLIO', 0, y + 10, { width: X1, align: 'right', lineBreak: false });
+  doc.fillColor(EC_MARINO).font('Helvetica-Bold').fontSize(11.5)
+    .text(folio, 0, y + 20, { width: X1, align: 'right', lineBreak: false });
+  doc.fillColor(EC_GRIS).font('Helvetica-Bold').fontSize(7.5)
+    .text('PERIODO', 0, y + 42, { width: X1, align: 'right', lineBreak: false });
+  doc.fillColor(EC_TEXTO).font('Helvetica').fontSize(9.5)
+    .text(ecPeriodo(c.fecha_desembolso, fechaEmision), 0, y + 52, { width: X1, align: 'right', lineBreak: false });
+  y += 84;
+  hairline(y, EC_MARINO, 1.4);
+
+  // ============ 2. DATOS DE LA CLIENTA =====================================
+  y += 16;
+  doc.fillColor(EC_GRIS).font('Helvetica-Bold').fontSize(8)
+    .text('CLIENTE', X0, y, { lineBreak: false });
+  doc.font('Helvetica').fontSize(9).fillColor(EC_GRIS)
+    .text(`Emitido el ${ecEmision(fechaEmision)}`, 0, y, { width: X1, align: 'right', lineBreak: false });
+  y += 13;
+  // Nombre en vino; si es muy largo se reduce la letra hasta que quepa
+  // en un solo renglón (nunca se parte sobre la línea de datos).
+  let fsNombre = 15.5;
+  doc.font('Helvetica-Bold').fontSize(fsNombre);
+  while (fsNombre > 10 && doc.widthOfString(c.name) > ANCHO) { fsNombre -= 0.5; doc.fontSize(fsNombre); }
+  doc.fillColor(EC_VINO)
+    .text(c.name, X0, y, { width: ANCHO, lineBreak: false });
+  y += 20;
+  doc.font('Helvetica').fontSize(10).fillColor(EC_GRIS)
+    .text(`No. de cliente ${c.id} · Crédito ${tipoMin} · ${diaPagoTxt} · Desembolso: ${fmtFechaCorta(c.fecha_desembolso)}`, X0, y, { width: ANCHO, lineBreak: false, ellipsis: true });
+  y += 24;
+
+  // ============ 3. SALDO PENDIENTE — AZUL MARINO (elemento principal) =======
+  const hSaldo = 80;
+  doc.roundedRect(X0, y, ANCHO, hSaldo, 8).fill(EC_MARINO);
+  doc.fillColor(EC_MARINO_CLARO).font('Helvetica-Bold').fontSize(8.5)
+    .text('SALDO PENDIENTE POR PAGAR', X0 + 22, y + 15, { lineBreak: false });
+  doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(32)
+    .text(fmtMoney(c.saldo_cents), X0 + 22, y + 28, { lineBreak: false });
+  const avX = 322, avW = X1 - avX - 22;
+  doc.fillColor(EC_MARINO_TEXTO).font('Helvetica').fontSize(9.5)
+    .text(`Has pagado ${fmtMoney(totalPagado)} de ${fmtMoney(totalCredito)}`, avX, y + 17, { width: avW, lineBreak: false });
+  doc.save();
+  doc.roundedRect(avX, y + 36, avW, 5, 2.5).fill('#3d5578');
+  doc.roundedRect(avX, y + 36, avW, 5, 2.5).clip();
+  doc.rect(avX, y + 36, avW * pctPagado / 100, 5).fill('#ffffff');
+  doc.restore();
+  doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(10)
+    .text(`${pctPagado}% de tu crédito ya está pagado`, avX, y + 50, { width: avW, lineBreak: false });
+  y += hSaldo + 16;
+
+  // ============ 4. RESUMEN DEL CRÉDITO (solo cifras, entre líneas) ==========
+  const resumen = [
+    ['Monto otorgado', fmtMoney(montoOtorgado)],
+    [`Interés (${tasaTxt}%)`, fmtMoney(interesCents)],
+    ['Total del crédito', fmtMoney(totalCredito)],
+    [cuotaLabel, fmtMoney(c.cuota_cents)],
+  ];
+  const colW = ANCHO / 4;
+  hairline(y);
+  y += 10;
+  resumen.forEach((r, i) => {
+    const cx = X0 + i * colW;
+    doc.fillColor(EC_GRIS).font('Helvetica').fontSize(8.8)
+      .text(r[0], cx, y, { width: colW - 8, lineBreak: false });
+    doc.fillColor(EC_MARINO).font('Helvetica-Bold').fontSize(12.5)
+      .text(r[1], cx, y + 12, { width: colW - 8, lineBreak: false });
+  });
+  y += 29;
+  hairline(y);
+  y += 18;
+
+  // ============ 5. AVISO: atraso (vino) o próximo pago / término ============
+  if (conAtraso) {
+    doc.save().rect(X0, y, 3, 34).fill(EC_VINO).restore();
+    doc.fillColor(EC_VINO).font('Helvetica-Bold').fontSize(10.5)
+      .text('Tu crédito tiene un atraso', X0 + 14, y, { lineBreak: false });
+    doc.font('Helvetica').fontSize(10).fillColor(EC_TEXTO)
+      .text(`Debes ${fmtMoney(atrasoPesosCents)} de cuotas vencidas. Ponte al día cuanto antes para que el atraso no siga creciendo.`,
+        X0 + 14, y + 15, { width: ANCHO - 14, lineBreak: false });
+    y += 46;
+  } else if (terminado) {
+    doc.font('Helvetica-Bold').fontSize(10.5).fillColor(EC_MARINO)
+      .text(c.termino_motivo === 'condonacion' ? 'Crédito condonado' : 'Crédito terminado', X0, y, { lineBreak: false });
+    doc.font('Helvetica').fontSize(10).fillColor(EC_TEXTO)
+      .text(`Tu crédito quedó cerrado el ${fmtFechaLarga(c.termino_day_key)}.`, X0, y + 15, { width: ANCHO, lineBreak: false });
+    y += 46;
+  } else {
+    doc.font('Helvetica-Bold').fontSize(10.5).fillColor(EC_MARINO)
+      .text('Estás al corriente', X0, y, { lineBreak: false });
+    doc.font('Helvetica').fontSize(10).fillColor(EC_TEXTO)
+      .text(proximoPago
+        ? `Tu próximo pago es el ${fmtFechaLarga(proximoPago)} por ${fmtMoney(c.cuota_cents)}.`
+        : 'Vas al corriente con los pagos de tu crédito.',
+      X0, y + 15, { width: ANCHO, lineBreak: false });
+    y += 46;
   }
-  doc.moveDown(1);
-  nota(doc, 'Este estado de cuenta muestra los pagos y las marcas registrados en la aplicación de Crecimiento Futuro.');
-  pie(doc);
+
+  // ============ 6. HISTORIAL (líneas finas, sin encabezado pesado) ==========
+  const cN = X0 + 2, cF = X0 + 44, cC = X0 + 142, cM = X0 + 318, cS = X0 + 424;
+  const tituloHistorial = (continuacion) => {
+    doc.fillColor(EC_VINO).font('Helvetica-Bold').fontSize(12.5)
+      .text('Historial de movimientos', X0, y, { lineBreak: false });
+    if (!continuacion && conteoTxt) {
+      doc.fillColor(EC_GRIS).font('Helvetica').fontSize(9)
+        .text(conteoTxt, 0, y + 3, { width: X1, align: 'right', lineBreak: false });
+    }
+    y += 20;
+    doc.fillColor(EC_GRIS).font('Helvetica-Bold').fontSize(7.8);
+    doc.text('N°', cN, y, { lineBreak: false });
+    doc.text('FECHA', cF, y, { lineBreak: false });
+    doc.text('CONCEPTO', cC, y, { lineBreak: false });
+    doc.text('CANTIDAD', cM, y, { width: 90, align: 'right', lineBreak: false });
+    doc.text('SITUACIÓN', cS, y, { lineBreak: false });
+    y += 10;
+    hairline(y, '#c3cad3', 0.9);
+  };
+  const nuevaPagina = (continuarHistorial) => {
+    doc.addPage();
+    y = 54;
+    if (continuarHistorial) tituloHistorial(true);
+  };
+  tituloHistorial(false);
+  if (!eventos.length) {
+    y += 6;
+    doc.font('Helvetica').fontSize(10).fillColor(EC_GRIS)
+      .text('Sin pagos ni marcas registrados en la aplicación.', X0, y, { lineBreak: false });
+    y += 14;
+  }
+  eventos.forEach((ev, idx) => {
+    const altoFila = ev.descripcion ? 30 : 17;
+    if (y + altoFila > LIMITE) nuevaPagina(true);
+    const esPago = ev.monto !== null && ev.monto > 0;
+    y += 5;
+    doc.font('Helvetica').fontSize(9.8).fillColor(EC_GRIS)
+      .text(String(idx + 1).padStart(2, '0'), cN, y, { lineBreak: false });
+    doc.fillColor(EC_TEXTO).text(ecFechaMesCorto(ev.fecha), cF, y, { lineBreak: false });
+    doc.text(ev.concepto, cC, y, { width: cM - cC - 10, lineBreak: false, ellipsis: true });
+    doc.font(esPago || ev.monto !== null ? 'Helvetica-Bold' : 'Helvetica').fillColor(ev.monto !== null ? EC_TEXTO : EC_GRIS)
+      .text(ev.monto !== null ? (ev.monto < 0 ? '−' + fmtMoney(-ev.monto) : fmtMoney(ev.monto)) : '—', cM, y, { width: 90, align: 'right', lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(9.8).fillColor(ev.color)
+      .text(ev.situacion, cS, y, { lineBreak: false });
+    y += 12;
+    hairline(y, EC_LINEA_SUAVE, 0.6);
+    if (ev.descripcion) {
+      doc.font('Helvetica-Oblique').fontSize(8.8).fillColor(EC_GRIS)
+        .text(`${ev.notaLabel || 'Nota'}: ${ev.descripcion}`, cC, y + 3, { width: cS - cC - 8, lineBreak: false, ellipsis: true });
+      y += 13;
+    }
+  });
+  y += 8;
+  doc.fillColor(EC_GRIS).font('Helvetica').fontSize(10)
+    .text('Total pagado en el periodo:', 0, y, { width: X1 - 100, align: 'right', lineBreak: false });
+  doc.fillColor(EC_VINO).font('Helvetica-Bold').fontSize(11.5)
+    .text(fmtMoney(totalPagado), 0, y - 1, { width: X1, align: 'right', lineBreak: false });
+  y += 26;
+
+  // ============ 7. CIERRE SENCILLO: «Tu siguiente paso» + espacio del QR ====
+  if (y + 96 > LIMITE) nuevaPagina(false);
+  hairline(y);
+  y += 14;
+  // Espacio del QR (52×52) como en la maqueta, VACÍO: ver la nota al
+  // inicio de esta función. El texto arranca donde arrancaría con el QR.
+  const txtX = X0 + 52 + 16;
+  doc.fillColor(EC_VINO).font('Helvetica-Bold').fontSize(12)
+    .text('Tu siguiente paso', txtX, y + 2, { lineBreak: false });
+  const textoCierre = conAtraso
+    ? `Acude con tu asesor y acuerda cómo cubrir tu atraso de ${fmtMoney(atrasoPesosCents)}. Ponerte al corriente mantiene tu buen historial y tu opción de renovar tu crédito al terminarlo.`
+    : terminado
+      ? 'Gracias por haber formado parte de Crecimiento Futuro. Si quieres un nuevo crédito, acude con tu asesor.'
+      : `Sigue pagando puntualmente tu cuota de ${fmtMoney(c.cuota_cents)}${proximoPago ? `; tu próximo pago es el ${fmtFechaLarga(proximoPago)}` : ''}. Mantener tu buen historial te da la opción de renovar tu crédito al terminarlo.`;
+  doc.fillColor(EC_TEXTO).font('Helvetica').fontSize(10)
+    .text(textoCierre, txtX, y + 18, { width: X1 - txtX, lineGap: 2.5 });
+  y += 66;
+
+  // ============ 8. NOTA LEGAL ===============================================
+  if (y + 26 > H - 48) nuevaPagina(false);
+  doc.font('Helvetica').fontSize(8.2).fillColor(EC_GRIS)
+    .text('Este estado de cuenta es solo informativo y no sustituye tus recibos de pago. Si encuentras alguna diferencia, acude con tu asesor y presenta tus recibos: prevalece el registro oficial de CRECIMIENTO FUTURO.',
+      X0, y, { width: ANCHO });
+
+  // ============ 9. PIE SIMPLE (sin banda) ===================================
+  const rango = doc.bufferedPageRange();
+  for (let i = rango.start; i < rango.start + rango.count; i++) {
+    doc.switchToPage(i);
+    doc.save();
+    doc.page.margins.bottom = 0;
+    doc.moveTo(X0, H - 44).lineTo(X1, H - 44).strokeColor(EC_LINEA).lineWidth(0.8).stroke();
+    doc.fillColor(EC_MARINO).font('Helvetica-Bold').fontSize(8.5)
+      .text('CRECIMIENTO FUTURO', X0, H - 34, { width: 300, lineBreak: false });
+    doc.fillColor(EC_GRIS).font('Helvetica').fontSize(8.5)
+      .text(`Folio ${folio} · Página ${i - rango.start + 1} de ${rango.count}`, 0, H - 34, { width: X1, align: 'right', lineBreak: false });
+    doc.restore();
+  }
   return toBuffer(doc);
 }
+
 
 // ---------------- Lista de cobranza imprimible ----------------
 // La hoja de la cartera como las listas originales: una fila por cliente
