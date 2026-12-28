@@ -1182,3 +1182,10 @@ a.tdato:active { transform: scale(.97); }
 .topnav .td-mas { color: #177245; }
 .topnav .td-menos { color: #d33f2e; }
 .topnav .td-nom { color: var(--vino); }
+
+/* Fila «Ordenar por» de Ventas (Víctor, 2026-12-28): justo debajo de los
+   chips de estado, con el mismo estilo de pastilla. */
+.orden-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
+.orden-label { font-size: .88rem; font-weight: 700; color: var(--muted); }
+.ochip { flex: 0 0 auto; border: 1.5px solid var(--border); background: #eef3fa; color: var(--navy2); border-radius: 999px; padding: 6px 12px; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.ochip.active { background: var(--navy); border-color: var(--navy); color: #fff; }

@@ -703,7 +703,45 @@
         if (k in conteos) el.textContent = conteos[k];
       });
     }
-    refrescarListaClientes = function () { contarChips(); aplicarFiltro(); };
+    // ---------- Ordenar las tarjetas (Víctor, 2026-12-28) ----------
+    // Fila «Ordenar por» justo debajo de los chips de Ventas, con tres
+    // criterios: más pagos restantes, menos pagos restantes y hora en
+    // que se registró el pago del día (el más reciente primero; quien
+    // no ha pagado queda al final). El orden se reaplica tras cada
+    // refresco para que sobreviva a la actualización en vivo, y tocar
+    // el criterio activo lo quita (vuelve el orden normal).
+    var ordenRow = document.getElementById('orden-row');
+    var ordenActivo = '';
+    function aplicarOrden() {
+      var cards = Array.prototype.slice.call(lista.querySelectorAll('.client-card'));
+      cards.forEach(function (card, i) {
+        if (card.getAttribute('data-idx0') === null) card.setAttribute('data-idx0', i);
+      });
+      if (!ordenActivo) {
+        cards.sort(function (a, b) { return Number(a.getAttribute('data-idx0')) - Number(b.getAttribute('data-idx0')); });
+      } else if (ordenActivo === 'mas-restan') {
+        cards.sort(function (a, b) { return (Number(b.getAttribute('data-restan')) || 0) - (Number(a.getAttribute('data-restan')) || 0) || Number(a.getAttribute('data-idx0')) - Number(b.getAttribute('data-idx0')); });
+      } else if (ordenActivo === 'menos-restan') {
+        cards.sort(function (a, b) { return (Number(a.getAttribute('data-restan')) || 0) - (Number(b.getAttribute('data-restan')) || 0) || Number(a.getAttribute('data-idx0')) - Number(b.getAttribute('data-idx0')); });
+      } else if (ordenActivo === 'hora-pago') {
+        cards.sort(function (a, b) {
+          var ha = a.getAttribute('data-pagohora') || '';
+          var hb = b.getAttribute('data-pagohora') || '';
+          if (ha !== hb) return ha < hb ? 1 : -1;
+          return Number(a.getAttribute('data-idx0')) - Number(b.getAttribute('data-idx0'));
+        });
+      }
+      cards.forEach(function (card) { lista.appendChild(card); });
+    }
+    if (ordenRow) ordenRow.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-orden]');
+      if (!btn) return;
+      var nuevo = btn.getAttribute('data-orden');
+      ordenActivo = (ordenActivo === nuevo) ? '' : nuevo;
+      ordenRow.querySelectorAll('.ochip').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-orden') === ordenActivo); });
+      aplicarOrden();
+    });
+    refrescarListaClientes = function () { contarChips(); aplicarFiltro(); aplicarOrden(); };
     limpiarBusquedaVentas = function () {
       if (inputBuscar) inputBuscar.value = '';
       contarChips();
@@ -729,6 +767,7 @@
     } catch (e) {}
     contarChips();
     aplicarFiltro();
+    aplicarOrden();
   })();
 
   // ---------- Ubicación (GPS) para los pagos ----------
