@@ -7080,3 +7080,329 @@ db.tx = function (fn) {
     }
   }
 }
+
+// ============================================================
+// FIX ÚNICO 2026-12-28 (tarde) — Fernando David Albino Ortiz
+// (253, cartera 6, Jorge Borvonio): completar la partida 4 del
+// fix_ajustes_jorge_20261228, que en producción se OMITIÓ sola.
+// Causa exacta de la omisión (asentada en la bitácora de la
+// cartera 6 por ese fix): su guardia exigía que el registro de
+// DESEMBOLSO trajera saldo $2,970.00 (el total del crédito
+// especial) y el desembolso en vivo trae saldo $2,750.00 (el
+// total del crédito normal); el crédito en sí SÍ trae el total
+// $2,970 (saldo $0 + $2,970 pagados). Nada de su crédito se tocó
+// en ese fix. Su estado se RE-VERIFICÓ por lectura directa de su
+// estado de cuenta minutos después (28/12/2026): cliente 253,
+// TERMINADO el 2026-12-21, monto $2,000, cuota $110, total
+// $2,970, pagado $2,970, saldo $0, con 16 pagos: 25/11 $110,
+// 26/11 $110, 27/11 $110, 30/11 $220, 01/12 $110, 02/12 $220,
+// 03/12 $110, 04/12 $110, 07/12 $110, 08/12 $550, 10/12 $110,
+// 14/12 $220, 15/12 $220, 17/12 $220, 18/12 $110, 21/12 $330.
+//
+// Víctor ordenó que Fernando «es crédito normal» y debe quedar
+// como la hoja del empleador: Diario normal, monto $2,000,
+// desembolso 2026-11-24, cuota $110, TOTAL $2,750 (interés $750,
+// 37.5%, 25 pagos), con los 14 pagos de la hoja que suman
+// $2,530 y saldo $220, crédito ACTIVO. Operaciones: el crédito
+// queda en total $2,750 / factor 1.375 en todos los campos donde
+// hoy conste el especial (cliente y desembolso); se ELIMINAN sus
+// pagos del 03/12, 04/12 y 10/12 ($110 c/u, que la hoja no trae);
+// se EDITA el del 08/12 de $550 a $440 y el del 14/12 de $220 a
+// $110 (el monto se reemplaza, como «Editar pago», con su
+// desglose efectivo/transferencia); se REGISTRA el del 22/12 de
+// $110 que trae la hoja (inserto directo con la convención de los
+// fixes anteriores: applied=1, metodo 'efectivo', sin «saldo de
+// antes», quitando la marca «No dio pago» de ese día si la
+// hubiera); se revierte su término (termino_day_key y
+// termino_motivo en NULL) y la cadena de «saldo de antes» se
+// recalcula para que quede continua.
+//
+// GUARDIA CORREGIDA: acepta como estado válido la combinación
+// real verificada — crédito con total $2,970 (saldo $0 y $2,970
+// pagados en los 16 pagos exactos de la lista verificada),
+// terminado el 2026-12-21 sin condonación, y el registro de
+// desembolso con monto $2,000 y cuota $110 y saldo en $2,750 (el
+// que trae en vivo) o en $2,970 —; si algo más difiere, la
+// partida se OMITE y la causa exacta queda asentada en la
+// bitácora de la cartera 6. El veredicto queda en la bitácora en
+// la misma transacción que la marca de idempotencia, porque los
+// logs de Render no son accesibles. NO se toca a ningún otro
+// cliente ni cartera, ni cajas (no se abre ni se cierra ninguna:
+// la app está EN USO), ni movimientos, ni otros desembolsos, ni
+// condonaciones, ni marcas de adelanto. Corre UNA sola vez
+// (marca en config). SW a v81.
+{
+  const MARCA_FIX_FN = 'fix_fernando_normal_20261228';
+  const yaFN = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_FN);
+  if (!yaFN) {
+    const PID_FN = 6;
+    const F_FN = { id: 253, nombre: 'Fernando David Albino Ortiz', fecha: '2026-11-24', monto: 200000, cuota: 11000, pagadoActual: 297000, saldoActual: 0, nPagosActual: 16, terminoDia: '2026-12-21',
+      totalAntes: 297000, totalDespues: 275000, pagadoFinal: 253000, saldoFinal: 22000,
+      disbSaldosAceptados: [275000, 297000],
+      disbDespues: { saldo: 275000, cuotas: 25 },
+      pagosActuales: [
+        ['2026-11-25', 11000], ['2026-11-26', 11000], ['2026-11-27', 11000], ['2026-11-30', 22000],
+        ['2026-12-01', 11000], ['2026-12-02', 22000], ['2026-12-03', 11000], ['2026-12-04', 11000],
+        ['2026-12-07', 11000], ['2026-12-08', 55000], ['2026-12-10', 11000], ['2026-12-14', 22000],
+        ['2026-12-15', 22000], ['2026-12-17', 22000], ['2026-12-18', 11000], ['2026-12-21', 33000],
+      ],
+      eliminar: [
+        { day_key: '2026-12-03', monto: 11000 },
+        { day_key: '2026-12-04', monto: 11000 },
+        { day_key: '2026-12-10', monto: 11000 },
+      ],
+      ediciones: [
+        { day_key: '2026-12-08', montoAntes: 55000, montoDespues: 44000 },
+        { day_key: '2026-12-14', montoAntes: 22000, montoDespues: 11000 },
+      ],
+      insert: { day_key: '2026-12-22', monto: 11000 },
+      pagosFinales: [
+        ['2026-11-25', 11000], ['2026-11-26', 11000], ['2026-11-27', 11000], ['2026-11-30', 22000],
+        ['2026-12-01', 11000], ['2026-12-02', 22000], ['2026-12-07', 11000], ['2026-12-08', 44000],
+        ['2026-12-14', 11000], ['2026-12-15', 22000], ['2026-12-17', 22000], ['2026-12-18', 11000],
+        ['2026-12-21', 33000], ['2026-12-22', 11000],
+      ] };
+    const FACTOR_FN = 275000 / 200000;
+    const victorFN = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidFN = victorFN ? victorFN.id : null;
+    const dineroFN = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normFN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    // Distancia de Levenshtein, solo para tolerar una errata de
+    // captura en el nombre asentado en la app (como en los fixes
+    // anteriores).
+    const distFN = (a, b) => {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+        prev = cur;
+      }
+      return prev[n];
+    };
+    const nombreOkFN = (cli, nombre) => normFN(cli.name) === normFN(nombre) || distFN(normFN(cli.name), normFN(nombre)) <= 2;
+    const asentarFN = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidFN, 'victor', PID_FN, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_FN, marcaValor);
+    };
+    const asentarCliFN = (cliId, accion, detalle) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidFN, 'victor', PID_FN, cliId, accion, detalle);
+    };
+    // Camina los pagos aplicados del cliente en orden cronológico
+    // (day_key, id) y devuelve, por pago, el «saldo de antes» que
+    // le corresponde si la cadena es solo de pagos, anclada en
+    // (saldoFinal + suma de pagos). Sirve para verificar la cadena
+    // actual y para recalcularla después del ajuste.
+    const cadenaFN = (cliId, saldoFinal) => {
+      const rows = db.prepare('SELECT id, day_key, amount_cents, saldo_antes_cents FROM payments WHERE client_id = ? AND applied = 1 ORDER BY day_key, id').all(cliId);
+      const suma = rows.reduce((s, p) => s + p.amount_cents, 0);
+      let corre = saldoFinal + suma;
+      const esperado = new Map();
+      for (const p of rows) { esperado.set(p.id, corre); corre -= p.amount_cents; }
+      return { rows, esperado, cierra: corre };
+    };
+    const cadenaRotaFN = (cli) => {
+      const { rows, esperado } = cadenaFN(cli.id, cli.saldo_cents);
+      return rows.find((p) => p.saldo_antes_cents != null && p.saldo_antes_cents !== esperado.get(p.id)) || null;
+    };
+    // Modo de un pago según su desglose efectivo/transferencia:
+    // 'simple' si no trae desglose, 'efectivo' o 'transferencia'
+    // si el desglose suma el monto por un solo medio; null si no
+    // cuadra.
+    const modoPagoFN = (p) => {
+      const ef = p.efectivo_cents, tr = p.transferencia_cents;
+      if (ef == null && tr == null) return 'simple';
+      if (((ef || 0) + (tr || 0)) === p.amount_cents && (ef || 0) > 0 && !(tr || 0)) return 'efectivo';
+      if (((ef || 0) + (tr || 0)) === p.amount_cents && (tr || 0) > 0 && !(ef || 0)) return 'transferencia';
+      return null;
+    };
+    const recalcularCadenaFN = (cliId, saldoFinal, cuota) => {
+      const rec = cadenaFN(cliId, saldoFinal);
+      const upd = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+      let reparados = 0;
+      for (const p of rec.rows) {
+        if (p.saldo_antes_cents != null) {
+          const nuevoAntes = rec.esperado.get(p.id);
+          upd.run(nuevoAntes, Math.round((nuevoAntes / cuota) * 100) / 100, p.id);
+          reparados += 1;
+        }
+      }
+      return { reparados, rec };
+    };
+    const cuotasDeFN = (saldo, cuota) => (saldo === 0 ? 0 : Math.round((saldo / cuota) * 100) / 100);
+    const verificarCadenaFN = (cliId, saldoFinal) => {
+      const ver = cadenaFN(cliId, saldoFinal);
+      const rotoN = ver.rows.find((p) => p.saldo_antes_cents != null && p.saldo_antes_cents !== ver.esperado.get(p.id));
+      if (rotoN) throw new Error(`su cadena recalculada no cierra (el pago #${rotoN.id} del ${rotoN.day_key} trae ${dineroFN(rotoN.saldo_antes_cents)} y correspondería ${dineroFN(ver.esperado.get(rotoN.id))})`);
+      if (ver.cierra !== saldoFinal) throw new Error(`su cadena cierra en ${dineroFN(ver.cierra)} y no en su saldo final ${dineroFN(saldoFinal)}`);
+    };
+    const listaPagosFN = (cliId) => db.prepare('SELECT day_key, amount_cents FROM payments WHERE client_id = ? AND applied = 1 ORDER BY day_key, id').all(cliId)
+      .map((p) => `${p.day_key}:${p.amount_cents}`).join('|');
+    const listaEsperadaFN = (lista) => lista.map(([d, m]) => `${d}:${m}`).join('|');
+    try {
+      const antesFN = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_FN);
+      const cajaFN = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_FN);
+      const porDiaFN = new Map();
+      const sumarDiaFN = (dia, monto) => porDiaFN.set(dia, (porDiaFN.get(dia) || 0) + monto);
+      let aplicadaFN = false;
+      let razonFN = '';
+      let disbAntesFN = null;
+      db.tx(() => {
+        const insPagoFN = db.prepare("INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, metodo) VALUES (?, ?, ?, ?, 1, 'efectivo')");
+        const delMarcaFN = db.prepare("DELETE FROM no_payments WHERE client_id = ? AND day_key = ? AND reason = 'sin_pago'");
+        const F = F_FN;
+        let planF = null;
+        const cli = db.prepare('SELECT * FROM clients WHERE id = ?').get(F.id);
+        if (!cli) razonFN = `no existe el cliente ${F.id}`;
+        else if (cli.portfolio_id !== PID_FN) razonFN = `el cliente ${F.id} está en la cartera ${cli.portfolio_id} y no en la 6: no es el caso verificado`;
+        else if (!nombreOkFN(cli, F.nombre)) razonFN = `el cliente ${F.id} se llama «${cli.name}» y no «${F.nombre}»: no es el caso verificado`;
+        else if (cli.termino_day_key !== F.terminoDia) razonFN = `su crédito no está terminado el ${F.terminoDia} como el caso verificado (termino_day_key: ${cli.termino_day_key || 'sin término, sigue activo'}): no es el caso verificado`;
+        else if (cli.termino_motivo === 'condonacion') razonFN = 'su crédito terminó por condonación y el caso verificado es que liquidó su crédito especial: no se toca';
+        else if (cli.fecha_desembolso !== F.fecha) razonFN = `su fecha de desembolso es ${cli.fecha_desembolso} y no ${F.fecha} (la verificada): no es el caso verificado`;
+        else if (cli.monto_otorgado_cents !== F.monto) razonFN = `su monto otorgado es ${dineroFN(cli.monto_otorgado_cents)} y no ${dineroFN(F.monto)} (el verificado): no es el caso verificado`;
+        else if (cli.cuota_cents !== F.cuota) razonFN = `su cuota es ${dineroFN(cli.cuota_cents)} y no ${dineroFN(F.cuota)} (la verificada): no es el caso verificado`;
+        else if (cli.saldo_cents !== F.saldoActual) razonFN = `su saldo vivo es ${dineroFN(cli.saldo_cents)} y no ${dineroFN(F.saldoActual)} (el verificado): algo cambió después de la verificación`;
+        else {
+          const suma = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(cli.id);
+          if (suma.s !== F.pagadoActual || suma.n !== F.nPagosActual) razonFN = `sus pagos aplicados suman ${dineroFN(suma.s)} en ${suma.n} pago(s) y el caso verificado es ${dineroFN(F.pagadoActual)} en ${F.nPagosActual}: algo cambió después de la verificación`;
+          else if (listaPagosFN(cli.id) !== listaEsperadaFN(F.pagosActuales)) razonFN = 'su lista de pagos aplicados (fecha y monto, en orden) no es la verificada pago por pago en su estado de cuenta: algo cambió después de la verificación y no se toca';
+          else {
+            const nCond = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ?').get(cli.id).n;
+            if (nCond > 0) razonFN = `trae ${nCond} condonación(es) y el caso verificado es que no trae ninguna: su historial no es solo de pagos y no se toca`;
+            else {
+              planF = { eliminar: [], ediciones: [], disb: null };
+              for (const el of F.eliminar) {
+                const filas = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? ORDER BY id').all(cli.id, el.day_key);
+                if (filas.length !== 1 || filas[0].amount_cents !== el.monto) { razonFN = `su(s) pago(s) aplicado(s) del ${el.day_key} en la app son ${filas.length ? filas.map((p) => dineroFN(p.amount_cents)).join(' + ') : 'ninguno'}: no es el caso verificado de un solo pago de ${dineroFN(el.monto)} a eliminar y no se toca`; break; }
+                planF.eliminar.push({ spec: el, pago: filas[0] });
+              }
+              if (!razonFN) for (const ed of F.ediciones) {
+                const filas = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? ORDER BY id').all(cli.id, ed.day_key);
+                if (filas.length !== 1 || filas[0].amount_cents !== ed.montoAntes) { razonFN = `su(s) pago(s) aplicado(s) del ${ed.day_key} en la app son ${filas.length ? filas.map((p) => dineroFN(p.amount_cents)).join(' + ') : 'ninguno'}: no es el caso verificado de un solo pago de ${dineroFN(ed.montoAntes)} a editar y no se toca`; break; }
+                const modo = modoPagoFN(filas[0]);
+                if (!modo) { razonFN = `el pago del ${ed.day_key} trae un desglose efectivo/transferencia (${dineroFN(filas[0].efectivo_cents || 0)} / ${dineroFN(filas[0].transferencia_cents || 0)}) que no cuadra con su monto de ${dineroFN(filas[0].amount_cents)}: no se toca`; break; }
+                planF.ediciones.push({ spec: ed, pago: filas[0], modo });
+              }
+              if (!razonFN) {
+                const nIns = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(cli.id, F.insert.day_key).n;
+                if (nIns > 0) razonFN = `ya trae ${nIns} pago(s) con dinero aplicado(s) el ${F.insert.day_key} y el caso verificado es que ese día no trae ninguno: no se duplica`;
+                else {
+                  // GUARDIA CORREGIDA frente al fix anterior: el
+                  // desembolso en vivo trae saldo $2,750.00 (el
+                  // total normal), NO los $2,970.00 del crédito;
+                  // se acepta cualquiera de los dos saldos.
+                  const disbs = db.prepare('SELECT * FROM disbursements WHERE client_id = ? AND fecha_desembolso = ? ORDER BY id').all(cli.id, cli.fecha_desembolso);
+                  if (disbs.length !== 1) razonFN = `sus desembolsos con fecha ${cli.fecha_desembolso} son ${disbs.length} y el caso verificado es exactamente uno: no se toca`;
+                  else if (disbs[0].monto_cents !== F.monto || disbs[0].cuota_cents !== F.cuota) razonFN = `su desembolso trae monto ${dineroFN(disbs[0].monto_cents)} y cuota ${dineroFN(disbs[0].cuota_cents)} y el caso verificado es ${dineroFN(F.monto)} / ${dineroFN(F.cuota)}: no se toca`;
+                  else if (!F.disbSaldosAceptados.includes(disbs[0].saldo_cents)) razonFN = `su desembolso trae saldo ${dineroFN(disbs[0].saldo_cents)} y el caso verificado es ${dineroFN(275000)} (el que trae en vivo) o ${dineroFN(297000)}: no se toca`;
+                  else { planF.disb = disbs[0]; disbAntesFN = { saldo: disbs[0].saldo_cents, cuotas: disbs[0].cuotas, factor: disbs[0].factor }; }
+                }
+              }
+              if (!razonFN) {
+                const roto = cadenaRotaFN(cli);
+                if (roto) razonFN = `su cadena de «saldo de antes» no es continua (el pago #${roto.id} del ${roto.day_key} trae ${dineroFN(roto.saldo_antes_cents)} y por sus pagos correspondería ${dineroFN(cadenaFN(cli.id, cli.saldo_cents).esperado.get(roto.id))}): su historial no es solo de pagos y el ajuste seguro no aplica directo; no se toca`;
+              }
+            }
+          }
+        }
+        if (razonFN) {
+          asentarCliFN(cli ? cli.id : null, 'No aplicó la conversión de Fernando David Albino a crédito normal',
+            `Orden de Víctor (2026-12-28): Fernando David Albino Ortiz es crédito normal, como trae la hoja del empleador (monto ${dineroFN(F.monto)}, cuota ${dineroFN(F.cuota)}, total ${dineroFN(F.totalDespues)}), con sus 14 pagos de la hoja que suman ${dineroFN(F.pagadoFinal)} y saldo ${dineroFN(F.saldoFinal)}, activo. Esta partida ya se había omitido en el ajuste de cuatro partidas de la cartera de Jorge porque la guardia anterior exigía que su desembolso trajera saldo ${dineroFN(F.totalAntes)} y en vivo trae ${dineroFN(275000)}; este fix trae la guardia corregida. No aplicado: ${razonFN}. Su crédito y sus pagos siguen como estaban (crédito especial de total ${dineroFN(F.totalAntes)}, terminado el ${F.terminoDia}, saldo ${dineroFN(F.saldoActual)}).`);
+        } else {
+          const sp = 'sp_fn_fe';
+          db.exec(`SAVEPOINT ${sp}`);
+          try {
+            for (const item of planF.eliminar) {
+              db.prepare('DELETE FROM payments WHERE id = ?').run(item.pago.id);
+              sumarDiaFN(item.spec.day_key, -item.spec.monto);
+            }
+            for (const anc of planF.ediciones) {
+              db.prepare('UPDATE payments SET amount_cents = ? WHERE id = ?').run(anc.spec.montoDespues, anc.pago.id);
+              if (anc.modo === 'efectivo') db.prepare('UPDATE payments SET efectivo_cents = ?, transferencia_cents = 0 WHERE id = ?').run(anc.spec.montoDespues, anc.pago.id);
+              if (anc.modo === 'transferencia') db.prepare('UPDATE payments SET transferencia_cents = ?, efectivo_cents = 0 WHERE id = ?').run(anc.spec.montoDespues, anc.pago.id);
+              sumarDiaFN(anc.spec.day_key, anc.spec.montoDespues - anc.spec.montoAntes);
+            }
+            insPagoFN.run(cli.id, PID_FN, F.insert.day_key, F.insert.monto);
+            const marcasQuitadas = delMarcaFN.run(cli.id, F.insert.day_key).changes;
+            sumarDiaFN(F.insert.day_key, F.insert.monto);
+            db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ?, factor = ?, total_pagos = 25, termino_day_key = NULL, termino_motivo = NULL WHERE id = ?')
+              .run(F.saldoFinal, cuotasDeFN(F.saldoFinal, F.cuota), FACTOR_FN, cli.id);
+            db.prepare('UPDATE disbursements SET saldo_cents = ?, cuotas = 25, factor = ? WHERE id = ?')
+              .run(F.disbDespues.saldo, FACTOR_FN, planF.disb.id);
+            const { reparados } = recalcularCadenaFN(cli.id, F.saldoFinal, F.cuota);
+            // ---------- Reverificación ----------
+            const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+            if (cliN.saldo_cents !== F.saldoFinal) throw new Error(`su saldo quedó en ${dineroFN(cliN.saldo_cents)} y no en ${dineroFN(F.saldoFinal)}`);
+            if (cliN.termino_day_key) throw new Error(`su crédito sigue marcado como terminado el ${cliN.termino_day_key} y debía quedar activo`);
+            if (cliN.termino_motivo) throw new Error(`su crédito conserva motivo de término (${cliN.termino_motivo}) y debía quedar activo sin motivo`);
+            if (Math.abs(Number(cliN.factor) - FACTOR_FN) > 1e-9) throw new Error(`su factor quedó en ${cliN.factor} y no en el del crédito normal (1.375)`);
+            if (Number(cliN.total_pagos) !== 25) throw new Error(`su total de pagos quedó en ${cliN.total_pagos} y no en 25`);
+            const sumaN = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(cli.id);
+            if (sumaN.s !== F.pagadoFinal || sumaN.n !== 14) throw new Error(`sus pagos aplicados quedaron sumando ${dineroFN(sumaN.s)} en ${sumaN.n} pago(s) y debían quedar en ${dineroFN(F.pagadoFinal)} en 14 pagos, como trae la hoja`);
+            if (listaPagosFN(cli.id) !== listaEsperadaFN(F.pagosFinales)) throw new Error('su lista final de pagos (fecha y monto, en orden) no es la de la hoja del empleador');
+            for (const item of planF.eliminar) {
+              const queda = db.prepare('SELECT id FROM payments WHERE id = ?').get(item.pago.id);
+              if (queda) throw new Error(`su pago del ${item.spec.day_key} no se eliminó`);
+            }
+            for (const anc of planF.ediciones) {
+              const ed = db.prepare('SELECT * FROM payments WHERE id = ?').get(anc.pago.id);
+              if (!ed || ed.amount_cents !== anc.spec.montoDespues) throw new Error(`su pago del ${anc.spec.day_key} no quedó en ${dineroFN(anc.spec.montoDespues)}`);
+              if (anc.modo === 'efectivo' && ed.efectivo_cents !== anc.spec.montoDespues) throw new Error(`el desglose en efectivo de su pago del ${anc.spec.day_key} no quedó en ${dineroFN(anc.spec.montoDespues)}`);
+              if (anc.modo === 'transferencia' && ed.transferencia_cents !== anc.spec.montoDespues) throw new Error(`el desglose en transferencia de su pago del ${anc.spec.day_key} no quedó en ${dineroFN(anc.spec.montoDespues)}`);
+            }
+            const regI = db.prepare("SELECT id FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ? AND metodo = 'efectivo'").get(cli.id, F.insert.day_key, F.insert.monto);
+            if (!regI) throw new Error(`el pago insertado de ${dineroFN(F.insert.monto)} del ${F.insert.day_key} no quedó registrado`);
+            const disbN = db.prepare('SELECT * FROM disbursements WHERE id = ?').get(planF.disb.id);
+            if (disbN.saldo_cents !== F.disbDespues.saldo || Number(disbN.cuotas) !== 25 || Math.abs(Number(disbN.factor) - FACTOR_FN) > 1e-9) throw new Error('su desembolso no quedó con los valores del crédito normal');
+            verificarCadenaFN(cli.id, F.saldoFinal);
+            asentarCliFN(cli.id, 'Convirtió el crédito especial en crédito normal contra la hoja del empleador',
+              `Ajuste contra la hoja del empleador «Gestión de cobranza» (orden de Víctor, 2026-12-28: «es crédito normal»; completa la partida que el ajuste de cuatro partidas de la cartera de Jorge omitió porque su guardia exigía el saldo del desembolso en ${dineroFN(F.totalAntes)} y en vivo trae ${dineroFN(disbAntesFN.saldo)}): su crédito quedó como Diario normal, como trae la hoja: monto ${dineroFN(F.monto)}, cuota ${dineroFN(F.cuota)}, total ${dineroFN(F.totalAntes)} → ${dineroFN(F.totalDespues)} (interés ${dineroFN(F.totalDespues - F.monto)}, 37.5%, 25 pagos); su desembolso quedó con los mismos valores (traía saldo ${dineroFN(disbAntesFN.saldo)} y ${disbAntesFN.cuotas} pagos y queda en saldo ${dineroFN(F.disbDespues.saldo)} y 25 pagos). Se eliminaron sus pagos del ${planF.eliminar.map((i) => `${i.spec.day_key} (${dineroFN(i.spec.monto)})`).join(', ')} que la hoja no trae; se editó su pago del 2026-12-08 de ${dineroFN(F.ediciones[0].montoAntes)} a ${dineroFN(F.ediciones[0].montoDespues)} y el del 2026-12-14 de ${dineroFN(F.ediciones[1].montoAntes)} a ${dineroFN(F.ediciones[1].montoDespues)} (el monto se reemplaza, como «Editar pago»); y se registró su pago de ${dineroFN(F.insert.monto)} del ${F.insert.day_key} que trae la hoja, en efectivo, con la convención de inserto de los fixes anteriores (sin saldo de antes). Sus pagos quedan en los 14 de la hoja, que suman ${dineroFN(F.pagadoFinal)}. Se revirtió su término del ${F.terminoDia}: el crédito queda ACTIVO con saldo ${dineroFN(F.saldoFinal)} (el de la hoja).${marcasQuitadas ? ` Se quitaron ${marcasQuitadas} marca(s) «No dio pago» del día registrado.` : ''}${reparados ? ` Se recalculó el «saldo de antes» de ${reparados} pago(s) para que su cadena quede continua.` : ''} No se tocó ningún otro pago suyo.`);
+            db.exec(`RELEASE ${sp}`);
+            aplicadaFN = true;
+          } catch (eF) {
+            db.exec(`ROLLBACK TO ${sp}`);
+            db.exec(`RELEASE ${sp}`);
+            razonFN = `la verificación final no cuadró y se revirtió la partida: ${eF && eF.message}`;
+            asentarCliFN(cli.id, 'No aplicó la conversión de Fernando David Albino a crédito normal',
+              `Orden de Víctor (2026-12-28): Fernando David Albino Ortiz es crédito normal, como trae la hoja del empleador (total ${dineroFN(F.totalDespues)}, pagado ${dineroFN(F.pagadoFinal)}, saldo ${dineroFN(F.saldoFinal)}, activo). No aplicado: ${razonFN}. Su crédito y sus pagos siguen como estaban (crédito especial de total ${dineroFN(F.totalAntes)}, terminado el ${F.terminoDia}, saldo ${dineroFN(F.saldoActual)}).`);
+          }
+        }
+        // ---------- Veredicto general (siempre, en la misma
+        // transacción que la marca) ----------
+        const despuesFN = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_FN);
+        const diasFN = [...porDiaFN.entries()].sort().map(([f, m]) => `${f}: ${m >= 0 ? '+' : '−'}${dineroFN(Math.abs(m))}`).join('; ');
+        const detalleFN = [
+          'Orden de Víctor (2026-12-28), tras el cruce pago por pago contra la hoja del empleador «Gestión de cobranza» (corte 2026-12-24): Fernando David Albino Ortiz (cartera 6, Jorge Borvonio) «es crédito normal». Su partida se había omitido en el ajuste de cuatro partidas de la cartera de Jorge porque la guardia de ese fix exigía que su registro de desembolso trajera saldo $2,970.00 y en vivo trae $2,750.00; este fix trae la guardia corregida (acepta el desembolso en $2,750.00 o en $2,970.00 y verifica su lista completa de pagos). El crédito queda como Diario normal (monto $2,000.00, cuota $110.00, total $2,750.00, interés $750.00, 37.5%, 25 pagos): se eliminan sus pagos del 2026-12-03, 2026-12-04 y 2026-12-10 ($110.00 c/u), se edita el del 2026-12-08 de $550.00 a $440.00 y el del 2026-12-14 de $220.00 a $110.00, se registra el del 2026-12-22 de $110.00, y el crédito queda ACTIVO con los 14 pagos de la hoja que suman $2,530.00 y saldo $220.00 (se revierte su término del 2026-12-21).',
+          aplicadaFN ? `Aplicada: Fernando David Albino Ortiz convertido a crédito normal → saldo ${dineroFN(F.saldoFinal)}, activo.` : `Omitida: ${razonFN}.`,
+          aplicadaFN ? (diasFN ? `Recaudado que cambia en los Cortes por día: ${diasFN}.` : 'Ningún Corte cambió.') : 'Ningún Corte cambió.',
+          aplicadaFN ? `La cartera 6 gana un crédito activo: el de Fernando David Albino Ortiz, que estaba terminado y queda activo con saldo ${dineroFN(F.saldoFinal)}.` : 'El crédito de Fernando David Albino Ortiz no cambió.',
+          `Cartera 6 antes: ${antesFN.n} créditos activos, ${dineroFN(antesFN.s)} de saldo. Después: ${despuesFN.n} créditos activos, ${dineroFN(despuesFN.s)} de saldo.`,
+          `Caja de la cartera 6 al aplicar: ${cajaFN ? `abierta con día ${cajaFN.day_key}` : 'sin caja abierta'} (no se abrió ni se cerró ninguna caja).`,
+          'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni movimientos, ni otros desembolsos, ni condonaciones, ni marcas de adelanto.',
+        ].join(' ');
+        asentarFN(aplicadaFN ? 'Aplicó la conversión de Fernando David Albino a crédito normal contra la hoja del empleador' : 'No aplicó la conversión de Fernando David Albino a crédito normal contra la hoja del empleador',
+          detalleFN,
+          aplicadaFN
+            ? `aplicado 2026-12-28: Fernando David Albino Ortiz convertido a crédito normal (total $2,750.00), 3 pagos eliminados, 2 editados y el del 2026-12-22 registrado; queda ACTIVO con saldo $220.00; cartera 6 queda con ${despuesFN.n} activos y ${dineroFN(despuesFN.s)} de saldo`
+            : `no aplicado 2026-12-28: la partida no cumplió su guardia corregida (${razonFN}); cartera 6 queda con ${despuesFN.n} activos y ${dineroFN(despuesFN.s)} de saldo`);
+        console.log(`[fix-fernando-normal] ${aplicadaFN ? 'Aplicada' : 'Omitida'}. Cartera 6: ${despuesFN.n} activos, ${dineroFN(despuesFN.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-fernando-normal] Error al verificar/aplicar la conversión:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_FN)) {
+          db.tx(() => {
+            asentarFN('No aplicó la conversión de Fernando David Albino a crédito normal contra la hoja del empleador',
+              `Motivo: error interno al verificar/aplicar la conversión (${e && e.message}). La transacción se revirtió completa: no se registró, editó ni eliminó ningún pago ni se convirtió el crédito y la cartera 6 sigue como estaba.`,
+              `no aplicado 2026-12-28: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-fernando-normal] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
