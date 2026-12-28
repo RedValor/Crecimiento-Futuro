@@ -7786,3 +7786,250 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// FIX ÚNICO 2026-12-28 (tarde) — Gabriela Estefania Vargas Ramirez
+// (278, cartera 8, Rafaela Ficachi): su pago de HOY 2026-12-28 fue
+// de $250.00 y quedó registrado en $200.00; Víctor indica que la
+// app no le permite modificarlo ni quitarlo, así que la corrección
+// entra por este ajuste, con la misma mecánica de «Editar pago»
+// (el monto se reemplaza, nunca se suma).
+//
+// Estado vivo verificado (leído en vivo hoy 28/12/2026 por la
+// tarde, tras el fix_pago_gabriela_20261228 que le registró su
+// pago faltante del 2026-12-14): Semanal, monto $4,000.00,
+// desembolso 2026-10-13, total $6,080.00, cuota $760.00, pagado
+// $5,270.00 en 10 pagos aplicados, saldo $810.00, crédito activo,
+// 12 movimientos. Su ÚLTIMO pago es el #7482: day_key 2026-12-28,
+// $200.00, TRANSFERENCIA (así consta en su recibo verificado),
+// con «saldo de antes» $1,010.00; su pago anterior es el del
+// 2026-12-22 ($200.00, con «saldo de antes» $1,210.00 ya reparado
+// por el fix de hoy).
+//
+// Operación: se EDITA el pago #7482 de $200.00 a $250.00,
+// manteniéndolo como transferencia (su desglose queda en
+// transferencia $250.00 / efectivo $0.00), con el mismo day_key
+// 2026-12-28 y el mismo folio #7482 (el recibo se genera desde el
+// pago, así que queda con el monto corregido). Es su último pago:
+// ningún pago posterior necesita reparación de cadena y el
+// «saldo de antes» del propio #7482 NO cambia ($1,010.00, el de
+// antes de este pago). El saldo del crédito pasa de $810.00 a
+// $760.00 (= $1,010.00 − $250.00, la fórmula de «Editar pago») y
+// el pagado de $5,270.00 a $5,320.00; sus cuotas restantes quedan
+// en 1 ($760.00 ÷ $760.00). El recaudado del Corte de hoy
+// 2026-12-28 de la cartera 8 sube $50.00, en transferencia.
+//
+// GUARDIAS (si una falla, NO se toca nada y el motivo exacto
+// queda en el veredicto): el renglón es el cliente 278, de la
+// cartera 8, con su nombre (se tolera una errata de captura de
+// hasta 2 letras, como en los fixes anteriores), crédito activo
+// (sin término), fecha de desembolso 2026-10-13, monto otorgado
+// $4,000.00 y cuota $760.00; su saldo vivo es EXACTAMENTE
+// $810.00 y la suma de sus pagos aplicados es EXACTAMENTE
+// $5,270.00 en 10 pagos; NO trae condonaciones; el pago #7482
+// sigue siendo suyo, aplicado, del 2026-12-28, de $200.00, por
+// transferencia (método y desglose) y con «saldo de antes»
+// $1,010.00; es su ÚLTIMO pago (ningún pago con folio mayor ni
+// aplicado con fecha posterior); su pago del 2026-12-22 sigue
+// intacto ($200.00, «saldo de antes» $1,210.00); y su cadena de
+// «saldo de antes» es continua anclada en su total de $6,080.00
+// (los pagos sin cadena asentada, como el insertado del
+// 2026-12-14, no corroboran ni contradicen, pero su monto sí
+// corre en la cadena).
+//
+// EJECUCIÓN ÚNICA: la marca en config se RECLAMA con un INSERT
+// OR IGNORE atómico y confirmado ANTES de hacer cualquier otra
+// cosa: si la marca ya existe, el bloque no hace nada (ni la
+// operación ni el veredicto se repiten); si la reclama, el
+// veredicto y el texto final de la marca se escriben dentro de
+// la misma transacción del ajuste. NO se toca a ningún otro
+// cliente ni cartera, ni cajas (no se abre ni se cierra ninguna:
+// la app está EN USO), ni movimientos, ni desembolsos, ni
+// condonaciones, ni marcas de adelanto. El veredicto completo
+// queda asentado en la bitácora de la cartera 8 en la misma
+// transacción que la marca, porque los logs de Render no son
+// accesibles. SW a v83.
+{
+  const MARCA_FIX_GM = 'fix_monto_pago_gabriela_20261228';
+  const reclamoGM = db.prepare('INSERT OR IGNORE INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_GM,
+    'reclamado 2026-12-28: un arranque tomó este fix; el veredicto queda asentado en la bitácora de la cartera 8 y este fix no se reintenta solo');
+  if (reclamoGM.changes === 1) {
+    const PID_GM = 8;
+    const GM = { id: 278, nombre: 'Gabriela Estefania Vargas Ramirez', fecha: '2026-10-13',
+      monto: 400000, cuota: 76000, total: 608000,
+      pagadoActual: 527000, numPagos: 10, saldoActual: 81000,
+      pagadoFinal: 532000, saldoFinal: 76000,
+      pago: { id: 7482, day_key: '2026-12-28', montoAntes: 20000, montoDespues: 25000, saldoAntes: 101000 },
+      previo: { day_key: '2026-12-22', monto: 20000, saldoAntes: 121000 } };
+    const victorGM = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidGM = victorGM ? victorGM.id : null;
+    const dineroGM = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normGM = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const distGM = (a, b) => {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+        prev = cur;
+      }
+      return prev[n];
+    };
+    const nombreOkGM = (cli, nombre) => normGM(cli.name) === normGM(nombre) || distGM(normGM(cli.name), normGM(nombre)) <= 2;
+    const asentarGM = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidGM, 'victor', PID_GM, null, accion, detalle);
+      db.prepare('UPDATE config SET value = ? WHERE key = ?').run(marcaValor, MARCA_FIX_GM);
+    };
+    const asentarCliGM = (cliId, accion, detalle) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidGM, 'victor', PID_GM, cliId, accion, detalle);
+    };
+    const cuotasDeGM = (saldo, cuota) => (saldo === 0 ? 0 : Math.round((saldo / cuota) * 100) / 100);
+    // Modo de un pago según su desglose efectivo/transferencia
+    // (igual que en los fixes anteriores).
+    const modoPagoGM = (p) => {
+      const ef = p.efectivo_cents, tr = p.transferencia_cents;
+      if (ef == null && tr == null) return 'simple';
+      if (((ef || 0) + (tr || 0)) === p.amount_cents && (ef || 0) > 0 && !(tr || 0)) return 'efectivo';
+      if (((ef || 0) + (tr || 0)) === p.amount_cents && (tr || 0) > 0 && !(ef || 0)) return 'transferencia';
+      return null;
+    };
+    // Camina los pagos aplicados en orden cronológico (day_key,
+    // id) con la cadena anclada en el total del crédito y devuelve
+    // el primer pago cuyo «saldo de antes» asentado no sea el que
+    // le corresponde (los pagos sin cadena no corroboran ni
+    // contradicen, pero su monto sí corre), o en cuánto cierra.
+    const cadenaGM = (cliId) => {
+      const rows = db.prepare('SELECT id, day_key, amount_cents, saldo_antes_cents FROM payments WHERE client_id = ? AND applied = 1 ORDER BY day_key, id').all(cliId);
+      let corre = GM.total;
+      for (const p of rows) {
+        if (p.saldo_antes_cents != null && p.saldo_antes_cents !== corre) return { roto: p, esperado: corre };
+        corre -= p.amount_cents;
+      }
+      return { cierra: corre };
+    };
+    try {
+      const antesGM = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_GM);
+      const cajaGM = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_GM);
+      let aplicadoGM = false;
+      let razonGM = '';
+      db.tx(() => {
+        const G = GM;
+        let pagoGM = null;
+        const cli = db.prepare('SELECT * FROM clients WHERE id = ?').get(G.id);
+        if (!cli) razonGM = `no existe el cliente ${G.id}`;
+        else if (cli.portfolio_id !== PID_GM) razonGM = `el cliente ${G.id} está en la cartera ${cli.portfolio_id} y no en la 8: no es el caso verificado`;
+        else if (!nombreOkGM(cli, G.nombre)) razonGM = `el cliente ${G.id} se llama «${cli.name}» y no «${G.nombre}»: no es el caso verificado`;
+        else if (cli.termino_day_key) razonGM = `su crédito ya terminó (el ${cli.termino_day_key}) y el caso verificado es un crédito activo: no se toca`;
+        else if (cli.fecha_desembolso !== G.fecha) razonGM = `su fecha de desembolso es ${cli.fecha_desembolso} y no ${G.fecha} (la verificada): no es el caso verificado`;
+        else if (cli.monto_otorgado_cents !== G.monto) razonGM = `su monto otorgado es ${dineroGM(cli.monto_otorgado_cents)} y no ${dineroGM(G.monto)} (el verificado): no es el caso verificado`;
+        else if (cli.cuota_cents !== G.cuota) razonGM = `su cuota es ${dineroGM(cli.cuota_cents)} y no ${dineroGM(G.cuota)} (la verificada): no es el caso verificado`;
+        else if (cli.saldo_cents !== G.saldoActual) razonGM = `su saldo vivo es ${dineroGM(cli.saldo_cents)} y no ${dineroGM(G.saldoActual)} (el verificado): algo cambió después de la verificación`;
+        else {
+          const suma = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(cli.id);
+          if (suma.s !== G.pagadoActual || suma.n !== G.numPagos) razonGM = `sus pagos aplicados suman ${dineroGM(suma.s)} en ${suma.n} pago(s) y el caso verificado es ${dineroGM(G.pagadoActual)} en ${G.numPagos}: algo cambió después de la verificación`;
+          else {
+            const nCond = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ?').get(cli.id).n;
+            if (nCond > 0) razonGM = `trae ${nCond} condonación(es) y el caso verificado es que no trae ninguna: su historial no es solo de pagos y no se toca`;
+            else {
+              const p = db.prepare('SELECT * FROM payments WHERE id = ?').get(G.pago.id);
+              if (!p) razonGM = `no existe el pago #${G.pago.id}: no es el caso verificado`;
+              else if (p.client_id !== cli.id || p.portfolio_id !== PID_GM) razonGM = `el pago #${G.pago.id} no es de Gabriela (cliente ${p.client_id}, cartera ${p.portfolio_id}): no es el caso verificado`;
+              else if (p.day_key !== G.pago.day_key) razonGM = `su pago #${G.pago.id} es del ${p.day_key} y no del ${G.pago.day_key} (el verificado): no se toca`;
+              else if (p.amount_cents !== G.pago.montoAntes) razonGM = `su pago #${G.pago.id} del ${G.pago.day_key} es de ${dineroGM(p.amount_cents)} y no de ${dineroGM(G.pago.montoAntes)} (el verificado): algo cambió después de la verificación`;
+              else if (p.applied !== 1) razonGM = `su pago #${G.pago.id} del ${G.pago.day_key} no está aplicado: no es el caso verificado`;
+              else if (p.metodo !== 'transferencia') razonGM = `su pago #${G.pago.id} del ${G.pago.day_key} trae método «${p.metodo}» y el verificado es transferencia: no se toca`;
+              else if (modoPagoGM(p) !== 'transferencia') razonGM = `su pago #${G.pago.id} del ${G.pago.day_key} trae un desglose efectivo/transferencia (${dineroGM(p.efectivo_cents || 0)} / ${dineroGM(p.transferencia_cents || 0)}) que no cuadra como transferencia pura de su monto de ${dineroGM(p.amount_cents)}: no se toca`;
+              else if (p.saldo_antes_cents !== G.pago.saldoAntes) razonGM = `su pago #${G.pago.id} del ${G.pago.day_key} trae «saldo de antes» ${p.saldo_antes_cents == null ? 'sin asentar' : dineroGM(p.saldo_antes_cents)} y el verificado es ${dineroGM(G.pago.saldoAntes)}: no se toca`;
+              else {
+                const posterior = db.prepare('SELECT id, day_key, amount_cents, applied FROM payments WHERE client_id = ? AND id > ? ORDER BY id LIMIT 1').get(cli.id, G.pago.id);
+                if (posterior) razonGM = `trae un pago posterior al #${G.pago.id} (el #${posterior.id} del ${posterior.day_key} por ${dineroGM(posterior.amount_cents)}${posterior.applied === 1 ? '' : ', sin aplicar'}): el #${G.pago.id} ya no es su último pago y no se toca`;
+                else {
+                  const prev = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').all(cli.id, G.previo.day_key);
+                  if (prev.length !== 1 || prev[0].amount_cents !== G.previo.monto || prev[0].saldo_antes_cents !== G.previo.saldoAntes) razonGM = `su pago del ${G.previo.day_key} no está como el verificado (exactamente uno aplicado de ${dineroGM(G.previo.monto)} con «saldo de antes» ${dineroGM(G.previo.saldoAntes)}): no se toca`;
+                  else {
+                    const cad = cadenaGM(cli.id);
+                    if (cad.roto) razonGM = `su cadena de «saldo de antes» no es continua contra su total de ${dineroGM(G.total)} (el pago #${cad.roto.id} del ${cad.roto.day_key} trae ${dineroGM(cad.roto.saldo_antes_cents)} y por su cadena correspondería ${dineroGM(cad.esperado)}): su historial no es el verificado y no se toca`;
+                    else if (cad.cierra !== G.saldoActual) razonGM = `su cadena de pagos cierra en ${dineroGM(cad.cierra)} y no en su saldo verificado de ${dineroGM(G.saldoActual)}: su historial no es el verificado y no se toca`;
+                    else pagoGM = p;
+                  }
+                }
+              }
+            }
+          }
+        }
+        if (razonGM) {
+          asentarCliGM(cli ? cli.id : null, 'No aplicó la corrección del monto del pago de hoy de Gabriela Vargas',
+            `Orden de Víctor (2026-12-28): el pago de Gabriela Estefania Vargas Ramirez (cartera 8, Rafaela Ficachi) de hoy 2026-12-28 fue de $250.00 y quedó registrado en $200.00 (pago #7482, transferencia), y la app no le permite modificarlo ni quitarlo; se corrige con la mecánica de «Editar pago» (el monto se reemplaza). No aplicado: ${razonGM}. Su pago #7482 sigue en $200.00 y su saldo en $810.00.`);
+        } else {
+          const sp = 'sp_gm_pago';
+          db.exec(`SAVEPOINT ${sp}`);
+          try {
+            db.prepare('UPDATE payments SET amount_cents = ?, efectivo_cents = 0, transferencia_cents = ?, metodo = ? WHERE id = ?')
+              .run(G.pago.montoDespues, G.pago.montoDespues, 'transferencia', pagoGM.id);
+            db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?')
+              .run(G.saldoFinal, cuotasDeGM(G.saldoFinal, G.cuota), cli.id);
+            // ---------- Reverificación ----------
+            const pN = db.prepare('SELECT * FROM payments WHERE id = ?').get(G.pago.id);
+            if (!pN || pN.amount_cents !== G.pago.montoDespues) throw new Error(`su pago #${G.pago.id} no quedó en ${dineroGM(G.pago.montoDespues)}`);
+            if (pN.transferencia_cents !== G.pago.montoDespues || (pN.efectivo_cents || 0) !== 0) throw new Error(`el desglose de su pago #${G.pago.id} no quedó en transferencia ${dineroGM(G.pago.montoDespues)} / efectivo $0.00`);
+            if (pN.metodo !== 'transferencia') throw new Error(`el método de su pago #${G.pago.id} no quedó en transferencia`);
+            if (pN.day_key !== G.pago.day_key) throw new Error(`su pago #${G.pago.id} cambió de día (quedó el ${pN.day_key})`);
+            if (pN.saldo_antes_cents !== G.pago.saldoAntes) throw new Error(`el «saldo de antes» de su pago #${G.pago.id} cambió (quedó en ${dineroGM(pN.saldo_antes_cents)}) y debía conservarse en ${dineroGM(G.pago.saldoAntes)}`);
+            const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+            if (cliN.saldo_cents !== G.saldoFinal) throw new Error(`su saldo quedó en ${dineroGM(cliN.saldo_cents)} y no en ${dineroGM(G.saldoFinal)}`);
+            if (cliN.termino_day_key) throw new Error(`su crédito quedó marcado como terminado el ${cliN.termino_day_key} y debía seguir activo`);
+            const sumaN = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(cli.id);
+            if (sumaN.s !== G.pagadoFinal || sumaN.n !== G.numPagos) throw new Error(`sus pagos aplicados quedaron sumando ${dineroGM(sumaN.s)} en ${sumaN.n} pago(s) y debían quedar en ${dineroGM(G.pagadoFinal)} en ${G.numPagos}`);
+            const cadN = cadenaGM(cli.id);
+            if (cadN.roto) throw new Error(`su cadena de «saldo de antes» no cierra tras la edición (el pago #${cadN.roto.id} del ${cadN.roto.day_key} trae ${dineroGM(cadN.roto.saldo_antes_cents)} y correspondería ${dineroGM(cadN.esperado)})`);
+            if (cadN.cierra !== G.saldoFinal) throw new Error(`su cadena de pagos cierra en ${dineroGM(cadN.cierra)} y no en su saldo final ${dineroGM(G.saldoFinal)}`);
+            const prevN = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').all(cli.id, G.previo.day_key);
+            if (prevN.length !== 1 || prevN[0].amount_cents !== G.previo.monto || prevN[0].saldo_antes_cents !== G.previo.saldoAntes) throw new Error(`su pago del ${G.previo.day_key} no quedó intacto`);
+            asentarCliGM(cli.id, 'Corrigió el monto del pago de hoy de Gabriela Vargas a $250.00',
+              `Corrección del monto de su pago de hoy (orden de Víctor, 2026-12-28: su pago fue de ${dineroGM(G.pago.montoDespues)} y quedó registrado en ${dineroGM(G.pago.montoAntes)}; la app no le permitió modificarlo ni quitarlo): su pago #${G.pago.id} del ${G.pago.day_key} se editó de ${dineroGM(G.pago.montoAntes)} a ${dineroGM(G.pago.montoDespues)} con la mecánica de «Editar pago» (el monto se reemplaza, nunca se suma), manteniéndolo como transferencia (desglose: transferencia ${dineroGM(G.pago.montoDespues)} / efectivo $0.00), con el mismo folio y el mismo día; su recibo se genera desde el pago y queda con el monto corregido. Es su último pago: ningún pago posterior necesitó reparación de cadena y el «saldo de antes» del propio pago se conserva en ${dineroGM(G.pago.saldoAntes)}. Su saldo bajó de ${dineroGM(G.saldoActual)} a ${dineroGM(G.saldoFinal)} y su pagado subió de ${dineroGM(G.pagadoActual)} a ${dineroGM(G.pagadoFinal)}; le resta 1 cuota de ${dineroGM(G.cuota)}. El recaudado del Corte de hoy ${G.pago.day_key} de la cartera 8 sube ${dineroGM(G.pago.montoDespues - G.pago.montoAntes)}, en transferencia. No se tocó ningún otro pago suyo.`);
+            db.exec(`RELEASE ${sp}`);
+            aplicadoGM = true;
+          } catch (eG) {
+            db.exec(`ROLLBACK TO ${sp}`);
+            db.exec(`RELEASE ${sp}`);
+            razonGM = `la verificación final no cuadró y se revirtió la corrección: ${eG && eG.message}`;
+            asentarCliGM(cli.id, 'No aplicó la corrección del monto del pago de hoy de Gabriela Vargas',
+              `Orden de Víctor (2026-12-28): el pago de Gabriela Estefania Vargas Ramirez (cartera 8, Rafaela Ficachi) de hoy 2026-12-28 fue de $250.00 y quedó registrado en $200.00 (pago #7482, transferencia), y la app no le permite modificarlo ni quitarlo; se corrige con la mecánica de «Editar pago» (el monto se reemplaza). No aplicado: ${razonGM}. Su pago #7482 sigue en $200.00 y su saldo en $810.00.`);
+          }
+        }
+        // ---------- Veredicto general (una sola vez: la marca
+        // ya quedó reclamada atómicamente antes de la
+        // transacción y aquí solo se actualiza su texto) ----------
+        const despuesGM = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_GM);
+        const detalleGM = [
+          'Orden de Víctor (2026-12-28): el pago de Gabriela Estefania Vargas Ramirez (cartera 8, Rafaela Ficachi) de hoy 2026-12-28 fue de $250.00 y quedó registrado en $200.00 — su pago #7482, por transferencia, el último de su historial (Semanal de $4,000.00, desembolso 2026-10-13, total $6,080.00, cuota $760.00) — y la app no le permite modificarlo ni quitarlo. La corrección edita ese pago a $250.00 con la mecánica de «Editar pago» (el monto se reemplaza, nunca se suma), manteniéndolo como transferencia y con el mismo folio y día; su saldo pasa de $810.00 a $760.00 y su pagado de $5,270.00 a $5,320.00.',
+          aplicadoGM ? `Aplicada: su pago #7482 del 2026-12-28 quedó en ${dineroGM(GM.pago.montoDespues)} por transferencia; Gabriela queda con saldo ${dineroGM(GM.saldoFinal)} y pagado ${dineroGM(GM.pagadoFinal)}.` : `Omitida: ${razonGM}.`,
+          aplicadoGM ? `Recaudado que cambia en los Cortes por día: 2026-12-28: +${dineroGM(GM.pago.montoDespues - GM.pago.montoAntes)} (en transferencia, cartera 8).` : 'Ningún Corte cambió.',
+          `Cartera 8 antes: ${antesGM.n} créditos activos, ${dineroGM(antesGM.s)} de saldo. Después: ${despuesGM.n} créditos activos, ${dineroGM(despuesGM.s)} de saldo.`,
+          `Caja de la cartera 8 al aplicar: ${cajaGM ? `abierta con día ${cajaGM.day_key}` : 'sin caja abierta'} (no se abrió ni se cerró ninguna caja).`,
+          'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni movimientos, ni otros desembolsos, ni condonaciones, ni marcas de adelanto.',
+        ].join(' ');
+        asentarGM(aplicadoGM ? 'Aplicó la corrección del monto del pago de hoy de Gabriela Vargas ($200.00 → $250.00)' : 'No aplicó la corrección del monto del pago de hoy de Gabriela Vargas ($200.00 → $250.00)',
+          detalleGM,
+          aplicadoGM
+            ? `aplicado 2026-12-28: el pago #7482 de Gabriela Estefania Vargas Ramirez (cartera 8) del 2026-12-28 se editó de $200.00 a $250.00 (transferencia, mismo folio y día); su saldo bajó de $810.00 a $760.00 y su pagado subió a $5,320.00; cartera 8 queda con ${despuesGM.n} activos y ${dineroGM(despuesGM.s)} de saldo`
+            : `no aplicado 2026-12-28: la corrección del pago #7482 de Gabriela Estefania Vargas Ramirez no cumplió su guardia (${razonGM}); cartera 8 queda con ${despuesGM.n} activos y ${dineroGM(despuesGM.s)} de saldo`);
+        console.log(`[fix-monto-pago-gabriela] ${aplicadoGM ? 'Aplicada' : 'Omitida'}. Cartera 8: ${despuesGM.n} activos, ${dineroGM(despuesGM.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-monto-pago-gabriela] Error al verificar/aplicar la corrección:', e && e.message);
+      try {
+        db.tx(() => {
+          asentarGM('No aplicó la corrección del monto del pago de hoy de Gabriela Vargas ($200.00 → $250.00)',
+            `Motivo: error interno al verificar/aplicar la corrección (${e && e.message}). La transacción se revirtió completa: no se editó ningún pago y la cartera 8 sigue como estaba.`,
+            `no aplicado 2026-12-28: error interno (${e && e.message}); transacción revertida`);
+        });
+      } catch (e2) {
+        console.error('[fix-monto-pago-gabriela] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
