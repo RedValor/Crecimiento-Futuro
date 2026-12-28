@@ -6568,3 +6568,515 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// FIX ÚNICO 2026-12-28 — Cartera 6 (Jorge Borvonio): CUATRO partidas
+// ordenadas por Víctor tras el cruce pago por pago contra la hoja
+// del empleador «Gestión de cobranza» (corte 2026-12-24): la app
+// debe quedar como trae la hoja.
+// (1) Jose Luis Barragan Hernandez (230): la hoja trae su pago del
+// 2026-12-21 de $100.00 y la app trae ese día marca «No dio pago»:
+// se registra el pago con esa fecha y se quita la marca.
+// (2) Luis Angel San Juan Saldivar (225): la app trae un pago de
+// $220.00 el 2026-12-10 que la hoja NO trae; la hoja lo trae el
+// 2026-12-11 y además trae $200.00 el 2026-12-21 que la app no
+// trae: se MUEVE el pago del 10/12 al 11/12 (mismo folio y medio)
+// y se registra el de $200.00 del 21/12.
+// (3) Isidro Rodriguez Aguilar (484): el 2026-12-22 la app trae un
+// pago de $165.00 y la hoja trae $330.00: se EDITA el pago a
+// $330.00 (se reemplaza el monto, como «Editar pago», no se suma
+// un segundo pago).
+// (4) Fernando David Albino Ortiz (253): Víctor falló que «es
+// crédito normal». La app lo trae como crédito especial (monto
+// $2,000, cuota $110, total $2,970 = interés $970) y TERMINADO el
+// 2026-12-21 con $2,970 pagados; la hoja lo trae como Diario
+// normal (total $2,750 = interés $750, 37.5%) con 14 pagos que
+// suman $2,530 y saldo $220. Se convierte el crédito a normal
+// (total $2,750, factor 1.375, 25 pagos), se eliminan sus pagos
+// del 03/12, 04/12 y 10/12 ($110 c/u, que la hoja no trae), se
+// editan el del 08/12 ($550 → $440) y el del 14/12 ($220 → $110),
+// se registra el del 22/12 ($110, que la hoja trae y la app no), y
+// el crédito queda ACTIVO con saldo $220 (se revierte su término).
+//
+// Los insertos van directo con la convención del historial
+// importado y de los fixes anteriores (applied=1, metodo
+// 'efectivo', sin «saldo de antes»), sin pasar por la validación
+// de pago de caja, quitando la marca «No dio pago» del día si la
+// hubiera, y la cadena de «saldo de antes» de cada cliente se
+// recalcula para que quede continua. Las ediciones reemplazan el
+// monto (mecánica de «Editar pago», nunca se suma) y ajustan el
+// desglose efectivo/transferencia en el mismo monto.
+//
+// GUARDIAS por partida (el estado vivo debe coincidir EXACTO con
+// el verificado hoy, 2026-12-28, en los estados de cuenta): el
+// cliente existe, es de la cartera 6, su nombre coincide (se
+// tolera una errata de captura de hasta 2 letras), su fecha de
+// desembolso, monto otorgado, cuota y saldo vivo son los
+// verificados, la suma de sus pagos aplicados es la verificada,
+// los días a insertar NO traen ya ningún pago aplicado, los pagos
+// a editar/mover/eliminar son exactamente uno por día con el
+// monto verificado, Fernando sigue terminado el 2026-12-21 sin
+// condonación y su desembolso es el verificado, y la cadena de
+// «saldo de antes» actual de cada cliente es continua (si trae
+// una discontinuidad, la cadena no se puede recalcular segura y
+// no se toca).
+//
+// Cada partida corre con su propio SAVEPOINT: la que no cumpla
+// sus guardias se OMITE sola, con su causa exacta asentada en la
+// bitácora de la cartera 6, y las demás aplican. El veredicto
+// completo (las cuatro partidas) queda en la bitácora de la
+// cartera 6 en la misma transacción que la marca de
+// idempotencia, porque los logs de Render no son accesibles. NO
+// se toca a ningún otro cliente ni cartera, ni cajas (no se abre
+// ni se cierra ninguna: la app está EN USO), ni movimientos, ni
+// otros desembolsos, ni condonaciones, ni marcas de adelanto.
+// Corre UNA sola vez (marca en config). SW a v80.
+{
+  const MARCA_FIX_J6 = 'fix_ajustes_jorge_20261228';
+  const yaJ6 = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_J6);
+  if (!yaJ6) {
+    const PID_J6 = 6;
+    const JL_J6 = { id: 230, nombre: 'Jose Luis Barragan Hernandez', fecha: '2026-11-04', monto: 500000, cuota: 27500, pagadoActual: 279500, saldoActual: 408000, saldoFinal: 398000,
+      insert: { day_key: '2026-12-21', monto: 10000 } };
+    const LA_J6 = { id: 225, nombre: 'Luis Angel San Juan Saldivar', fecha: '2026-11-02', monto: 400000, cuota: 22000, pagadoActual: 381000, saldoActual: 169000, saldoFinal: 149000,
+      mover: { de: '2026-12-10', a: '2026-12-11', monto: 22000 },
+      insert: { day_key: '2026-12-21', monto: 20000 } };
+    const IS_J6 = { id: 484, nombre: 'Isidro Rodriguez Aguilar', fecha: '2026-12-14', monto: 300000, cuota: 16500, pagadoActual: 132000, saldoActual: 280500, saldoFinal: 264000, pagadoFinal: 148500,
+      edicion: { day_key: '2026-12-22', montoAntes: 16500, montoDespues: 33000 } };
+    const FE_J6 = { id: 253, nombre: 'Fernando David Albino Ortiz', fecha: '2026-11-24', monto: 200000, cuota: 11000, pagadoActual: 297000, saldoActual: 0, nPagosActual: 16, terminoDia: '2026-12-21',
+      totalAntes: 297000, totalDespues: 275000, pagadoFinal: 253000, saldoFinal: 22000,
+      disbAntes: { monto: 200000, saldo: 297000, cuota: 11000 },
+      disbDespues: { monto: 200000, saldo: 275000, cuota: 11000 },
+      eliminar: [
+        { day_key: '2026-12-03', monto: 11000 },
+        { day_key: '2026-12-04', monto: 11000 },
+        { day_key: '2026-12-10', monto: 11000 },
+      ],
+      ediciones: [
+        { day_key: '2026-12-08', montoAntes: 55000, montoDespues: 44000 },
+        { day_key: '2026-12-14', montoAntes: 22000, montoDespues: 11000 },
+      ],
+      insert: { day_key: '2026-12-22', monto: 11000 } };
+    const FACTOR_FE_J6 = 275000 / 200000;
+    const victorJ6 = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidJ6 = victorJ6 ? victorJ6.id : null;
+    const dineroJ6 = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normJ6 = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    // Distancia de Levenshtein, solo para tolerar una errata de
+    // captura en el nombre asentado en la app (como en los fixes
+    // anteriores).
+    const distJ6 = (a, b) => {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+        prev = cur;
+      }
+      return prev[n];
+    };
+    const nombreOkJ6 = (cli, nombre) => normJ6(cli.name) === normJ6(nombre) || distJ6(normJ6(cli.name), normJ6(nombre)) <= 2;
+    const asentarJ6 = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidJ6, 'victor', PID_J6, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_J6, marcaValor);
+    };
+    const asentarCliJ6 = (cliId, accion, detalle) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidJ6, 'victor', PID_J6, cliId, accion, detalle);
+    };
+    // Camina los pagos aplicados del cliente en orden cronológico
+    // (day_key, id) y devuelve, por pago, el «saldo de antes» que
+    // le corresponde si la cadena es solo de pagos, anclada en
+    // (saldoFinal + suma de pagos). Sirve para verificar la cadena
+    // actual y para recalcularla después del ajuste.
+    const cadenaJ6 = (cliId, saldoFinal) => {
+      const rows = db.prepare('SELECT id, day_key, amount_cents, saldo_antes_cents FROM payments WHERE client_id = ? AND applied = 1 ORDER BY day_key, id').all(cliId);
+      const suma = rows.reduce((s, p) => s + p.amount_cents, 0);
+      let corre = saldoFinal + suma;
+      const esperado = new Map();
+      for (const p of rows) { esperado.set(p.id, corre); corre -= p.amount_cents; }
+      return { rows, esperado, cierra: corre };
+    };
+    const cadenaRotaJ6 = (cli) => {
+      const { rows, esperado } = cadenaJ6(cli.id, cli.saldo_cents);
+      return rows.find((p) => p.saldo_antes_cents != null && p.saldo_antes_cents !== esperado.get(p.id)) || null;
+    };
+    // Modo de un pago según su desglose efectivo/transferencia:
+    // 'simple' si no trae desglose, 'efectivo' o 'transferencia'
+    // si el desglose suma el monto por un solo medio; null si no
+    // cuadra.
+    const modoPagoJ6 = (p) => {
+      const ef = p.efectivo_cents, tr = p.transferencia_cents;
+      if (ef == null && tr == null) return 'simple';
+      if (((ef || 0) + (tr || 0)) === p.amount_cents && (ef || 0) > 0 && !(tr || 0)) return 'efectivo';
+      if (((ef || 0) + (tr || 0)) === p.amount_cents && (tr || 0) > 0 && !(ef || 0)) return 'transferencia';
+      return null;
+    };
+    const recalcularCadenaJ6 = (cliId, saldoFinal, cuota) => {
+      const rec = cadenaJ6(cliId, saldoFinal);
+      const upd = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+      let reparados = 0;
+      for (const p of rec.rows) {
+        if (p.saldo_antes_cents != null) {
+          const nuevoAntes = rec.esperado.get(p.id);
+          upd.run(nuevoAntes, Math.round((nuevoAntes / cuota) * 100) / 100, p.id);
+          reparados += 1;
+        }
+      }
+      return { reparados, rec };
+    };
+    const cuotasDeJ6 = (saldo, cuota) => (saldo === 0 ? 0 : Math.round((saldo / cuota) * 100) / 100);
+    // Guardias comunes de las partidas de clientes ACTIVOS.
+    const guardiaActivoJ6 = (caso) => {
+      const cli = db.prepare('SELECT * FROM clients WHERE id = ?').get(caso.id);
+      if (!cli) return { cli, razon: `no existe el cliente ${caso.id}` };
+      if (cli.portfolio_id !== PID_J6) return { cli, razon: `el cliente ${caso.id} está en la cartera ${cli.portfolio_id} y no en la 6: no es el caso verificado` };
+      if (!nombreOkJ6(cli, caso.nombre)) return { cli, razon: `el cliente ${caso.id} se llama «${cli.name}» y no «${caso.nombre}»: no es el caso verificado` };
+      if (cli.termino_day_key) return { cli, razon: `su crédito ya terminó (el ${cli.termino_day_key}) y no se toca` };
+      if (cli.fecha_desembolso !== caso.fecha) return { cli, razon: `su fecha de desembolso es ${cli.fecha_desembolso} y no ${caso.fecha} (la verificada): no es el caso verificado` };
+      if (cli.monto_otorgado_cents !== caso.monto) return { cli, razon: `su monto otorgado es ${dineroJ6(cli.monto_otorgado_cents)} y no ${dineroJ6(caso.monto)} (el verificado): no es el caso verificado` };
+      if (cli.cuota_cents !== caso.cuota) return { cli, razon: `su cuota es ${dineroJ6(cli.cuota_cents)} y no ${dineroJ6(caso.cuota)} (la verificada): no es el caso verificado` };
+      if (cli.saldo_cents !== caso.saldoActual) return { cli, razon: `su saldo vivo es ${dineroJ6(cli.saldo_cents)} y no ${dineroJ6(caso.saldoActual)} (el verificado): algo cambió después de la verificación` };
+      const suma = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(cli.id);
+      if (suma.s !== caso.pagadoActual) return { cli, razon: `sus pagos aplicados suman ${dineroJ6(suma.s)} en ${suma.n} pago(s) y el caso verificado es ${dineroJ6(caso.pagadoActual)}: algo cambió después de la verificación` };
+      const roto = cadenaRotaJ6(cli);
+      if (roto) return { cli, razon: `su cadena de «saldo de antes» no es continua (el pago #${roto.id} del ${roto.day_key} trae ${dineroJ6(roto.saldo_antes_cents)} y por sus pagos correspondería ${dineroJ6(cadenaJ6(cli.id, cli.saldo_cents).esperado.get(roto.id))}): su historial no es solo de pagos y el ajuste seguro no aplica directo; no se toca` };
+      return { cli, razon: '' };
+    };
+    const verificarCadenaJ6 = (cliId, saldoFinal) => {
+      const ver = cadenaJ6(cliId, saldoFinal);
+      const rotoN = ver.rows.find((p) => p.saldo_antes_cents != null && p.saldo_antes_cents !== ver.esperado.get(p.id));
+      if (rotoN) throw new Error(`su cadena recalculada no cierra (el pago #${rotoN.id} del ${rotoN.day_key} trae ${dineroJ6(rotoN.saldo_antes_cents)} y correspondería ${dineroJ6(ver.esperado.get(rotoN.id))})`);
+      if (ver.cierra !== saldoFinal) throw new Error(`su cadena cierra en ${dineroJ6(ver.cierra)} y no en su saldo final ${dineroJ6(saldoFinal)}`);
+    };
+    try {
+      const antesJ6 = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_J6);
+      const cajaJ6 = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_J6);
+      const aplicadasJ6 = [], saltadasJ6 = [];
+      const porDiaJ6 = new Map();
+      let fernandoAplicadaJ6 = false;
+      const sumarDiaJ6 = (dia, monto) => porDiaJ6.set(dia, (porDiaJ6.get(dia) || 0) + monto);
+      db.tx(() => {
+        const insPagoJ6 = db.prepare("INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, metodo) VALUES (?, ?, ?, ?, 1, 'efectivo')");
+        const delMarcaJ6 = db.prepare("DELETE FROM no_payments WHERE client_id = ? AND day_key = ? AND reason = 'sin_pago'");
+        // ======== Partida 1: Jose Luis Barragan (insertar pago del 21/12 y quitar su marca) ========
+        {
+          const C = JL_J6;
+          let { cli, razon } = guardiaActivoJ6(C);
+          if (!razon) {
+            const n = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(cli.id, C.insert.day_key).n;
+            if (n > 0) razon = `ya trae ${n} pago(s) con dinero aplicado(s) el ${C.insert.day_key} y el caso verificado es que ese día trae marca «No dio pago» y ningún pago: no se duplica`;
+            else {
+              const marca = db.prepare("SELECT id FROM no_payments WHERE client_id = ? AND day_key = ? AND reason = 'sin_pago'").get(cli.id, C.insert.day_key);
+              if (!marca) razon = `no trae la marca «No dio pago» del ${C.insert.day_key} que el caso verificado trae: algo cambió después de la verificación`;
+            }
+          }
+          if (razon) {
+            saltadasJ6.push(`${C.nombre} — ${razon}`);
+            asentarCliJ6(cli ? cli.id : null, 'No aplicó una partida del ajuste de la cartera de Jorge contra la hoja del empleador',
+              `Orden de Víctor (2026-12-28): registrar el pago de ${C.nombre} de ${dineroJ6(C.insert.monto)} del ${C.insert.day_key} que trae la hoja del empleador y quitar su marca «No dio pago» de ese día. No aplicado: ${razon}. No se registró ningún pago suyo y su saldo sigue en ${dineroJ6(C.saldoActual)}.`);
+          } else {
+            const sp = 'sp_j6_jl';
+            db.exec(`SAVEPOINT ${sp}`);
+            try {
+              insPagoJ6.run(cli.id, PID_J6, C.insert.day_key, C.insert.monto);
+              const marcasQuitadas = delMarcaJ6.run(cli.id, C.insert.day_key).changes;
+              sumarDiaJ6(C.insert.day_key, C.insert.monto);
+              const { reparados } = recalcularCadenaJ6(cli.id, C.saldoFinal, C.cuota);
+              db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(C.saldoFinal, cuotasDeJ6(C.saldoFinal, C.cuota), cli.id);
+              // ---------- Reverificación ----------
+              const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+              if (cliN.saldo_cents !== C.saldoFinal) throw new Error(`su saldo quedó en ${dineroJ6(cliN.saldo_cents)} y no en ${dineroJ6(C.saldoFinal)}`);
+              const reg = db.prepare("SELECT id FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ? AND metodo = 'efectivo'").get(cli.id, C.insert.day_key, C.insert.monto);
+              if (!reg) throw new Error(`el pago insertado de ${dineroJ6(C.insert.monto)} del ${C.insert.day_key} no quedó registrado`);
+              const marcaN = db.prepare("SELECT id FROM no_payments WHERE client_id = ? AND day_key = ? AND reason = 'sin_pago'").get(cli.id, C.insert.day_key);
+              if (marcaN) throw new Error(`su marca «No dio pago» del ${C.insert.day_key} no se quitó`);
+              const sumaN = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(cli.id);
+              if (sumaN.s !== C.pagadoActual + C.insert.monto) throw new Error(`sus pagos aplicados quedaron sumando ${dineroJ6(sumaN.s)} y debían quedar en ${dineroJ6(C.pagadoActual + C.insert.monto)}`);
+              verificarCadenaJ6(cli.id, C.saldoFinal);
+              asentarCliJ6(cli.id, 'Registró el pago faltante contra la hoja del empleador',
+                `Ajuste contra la hoja del empleador «Gestión de cobranza» (orden de Víctor, 2026-12-28, cruce pago por pago al corte 2026-12-24): se registró su pago de ${dineroJ6(C.insert.monto)} con fecha ${C.insert.day_key} (la de la hoja), en efectivo, con la convención de inserto de los fixes anteriores (sin saldo de antes), y se quitó su marca «No dio pago» de ese día (${marcasQuitadas} marca(s)). Saldo: de ${dineroJ6(C.saldoActual)} a ${dineroJ6(C.saldoFinal)} (el de la hoja).${reparados ? ` Se recalculó el «saldo de antes» de ${reparados} pago(s) para que su cadena quede continua.` : ''} No se tocó ningún otro pago suyo.`);
+              db.exec(`RELEASE ${sp}`);
+              aplicadasJ6.push(`${C.nombre}: pago de ${dineroJ6(C.insert.monto)} del ${C.insert.day_key} registrado y marca «No dio pago» quitada → saldo ${dineroJ6(C.saldoFinal)}`);
+            } catch (eCli) {
+              db.exec(`ROLLBACK TO ${sp}`);
+              db.exec(`RELEASE ${sp}`);
+              const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eCli && eCli.message}`;
+              saltadasJ6.push(`${C.nombre} — ${causa}`);
+              asentarCliJ6(cli.id, 'No aplicó una partida del ajuste de la cartera de Jorge contra la hoja del empleador',
+                `Orden de Víctor (2026-12-28): registrar el pago de ${C.nombre} de ${dineroJ6(C.insert.monto)} del ${C.insert.day_key} que trae la hoja del empleador. No aplicado: ${causa}. No se registró ningún pago suyo y su saldo sigue en ${dineroJ6(C.saldoActual)}.`);
+            }
+          }
+        }
+        // ======== Partida 2: Luis Angel San Juan (mover pago 10/12 → 11/12 e insertar el del 21/12) ========
+        {
+          const C = LA_J6;
+          let { cli, razon } = guardiaActivoJ6(C);
+          let pagoMover = null;
+          if (!razon) {
+            const filas = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? ORDER BY id').all(cli.id, C.mover.de);
+            if (filas.length !== 1 || filas[0].amount_cents !== C.mover.monto) razon = `su(s) pago(s) aplicado(s) del ${C.mover.de} en la app son ${filas.length ? filas.map((p) => dineroJ6(p.amount_cents)).join(' + ') : 'ninguno'}: no es el caso verificado de un solo pago de ${dineroJ6(C.mover.monto)} y no se toca`;
+            else {
+              pagoMover = filas[0];
+              const nA = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(cli.id, C.mover.a).n;
+              if (nA > 0) razon = `ya trae ${nA} pago(s) con dinero aplicado(s) el ${C.mover.a} y el caso verificado es que ese día no trae ninguno: no se duplica`;
+              else {
+                const nI = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(cli.id, C.insert.day_key).n;
+                if (nI > 0) razon = `ya trae ${nI} pago(s) con dinero aplicado(s) el ${C.insert.day_key} y el caso verificado es que ese día no trae ninguno: no se duplica`;
+                else {
+                  const marcas = db.prepare('SELECT COUNT(*) AS n FROM no_payments WHERE client_id = ? AND day_key IN (?, ?)').get(cli.id, C.mover.a, C.insert.day_key).n;
+                  if (marcas > 0) razon = `trae marca(s) «No dio pago» el ${C.mover.a} y/o el ${C.insert.day_key} y el caso verificado es que no trae ninguna esos días: no se toca`;
+                }
+              }
+            }
+          }
+          if (razon) {
+            saltadasJ6.push(`${C.nombre} — ${razon}`);
+            asentarCliJ6(cli ? cli.id : null, 'No aplicó una partida del ajuste de la cartera de Jorge contra la hoja del empleador',
+              `Orden de Víctor (2026-12-28): mover el pago de ${C.nombre} de ${dineroJ6(C.mover.monto)} del ${C.mover.de} al ${C.mover.a} (como trae la hoja) y registrar su pago de ${dineroJ6(C.insert.monto)} del ${C.insert.day_key} que trae la hoja. No aplicado: ${razon}. Sus pagos siguen como estaban y su saldo sigue en ${dineroJ6(C.saldoActual)}.`);
+          } else {
+            const sp = 'sp_j6_la';
+            db.exec(`SAVEPOINT ${sp}`);
+            try {
+              db.prepare('UPDATE payments SET day_key = ? WHERE id = ?').run(C.mover.a, pagoMover.id);
+              sumarDiaJ6(C.mover.de, -C.mover.monto);
+              sumarDiaJ6(C.mover.a, C.mover.monto);
+              insPagoJ6.run(cli.id, PID_J6, C.insert.day_key, C.insert.monto);
+              const marcasQuitadas = delMarcaJ6.run(cli.id, C.insert.day_key).changes + delMarcaJ6.run(cli.id, C.mover.a).changes;
+              sumarDiaJ6(C.insert.day_key, C.insert.monto);
+              const { reparados } = recalcularCadenaJ6(cli.id, C.saldoFinal, C.cuota);
+              db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(C.saldoFinal, cuotasDeJ6(C.saldoFinal, C.cuota), cli.id);
+              // ---------- Reverificación ----------
+              const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+              if (cliN.saldo_cents !== C.saldoFinal) throw new Error(`su saldo quedó en ${dineroJ6(cliN.saldo_cents)} y no en ${dineroJ6(C.saldoFinal)}`);
+              const movN = db.prepare('SELECT * FROM payments WHERE id = ?').get(pagoMover.id);
+              if (!movN || movN.day_key !== C.mover.a || movN.amount_cents !== C.mover.monto) throw new Error(`su pago #${pagoMover.id} no quedó movido al ${C.mover.a} con ${dineroJ6(C.mover.monto)}`);
+              const nDe = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(cli.id, C.mover.de).n;
+              if (nDe > 0) throw new Error(`sigue trayendo ${nDe} pago(s) aplicado(s) el ${C.mover.de} y la hoja no trae ninguno ese día`);
+              const regI = db.prepare("SELECT id FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ? AND metodo = 'efectivo'").get(cli.id, C.insert.day_key, C.insert.monto);
+              if (!regI) throw new Error(`el pago insertado de ${dineroJ6(C.insert.monto)} del ${C.insert.day_key} no quedó registrado`);
+              const sumaN = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(cli.id);
+              if (sumaN.s !== C.pagadoActual + C.insert.monto) throw new Error(`sus pagos aplicados quedaron sumando ${dineroJ6(sumaN.s)} y debían quedar en ${dineroJ6(C.pagadoActual + C.insert.monto)}`);
+              verificarCadenaJ6(cli.id, C.saldoFinal);
+              asentarCliJ6(cli.id, 'Movió un pago y registró el faltante contra la hoja del empleador',
+                `Ajuste contra la hoja del empleador «Gestión de cobranza» (orden de Víctor, 2026-12-28, cruce pago por pago al corte 2026-12-24): su pago de ${dineroJ6(C.mover.monto)} se movió del ${C.mover.de} al ${C.mover.a} (conservando folio y medio, como trae la hoja; la app lo traía el ${C.mover.de} y la hoja no trae pago suyo ese día) y se registró su pago faltante de ${dineroJ6(C.insert.monto)} con fecha ${C.insert.day_key} (la de la hoja), en efectivo, con la convención de inserto de los fixes anteriores (sin saldo de antes). Saldo: de ${dineroJ6(C.saldoActual)} a ${dineroJ6(C.saldoFinal)} (el de la hoja).${marcasQuitadas ? ` Se quitaron ${marcasQuitadas} marca(s) «No dio pago» de los días ajustados.` : ''}${reparados ? ` Se recalculó el «saldo de antes» de ${reparados} pago(s) para que su cadena quede continua.` : ''} No se tocó ningún otro pago suyo.`);
+              db.exec(`RELEASE ${sp}`);
+              aplicadasJ6.push(`${C.nombre}: pago de ${dineroJ6(C.mover.monto)} movido del ${C.mover.de} al ${C.mover.a} y pago de ${dineroJ6(C.insert.monto)} del ${C.insert.day_key} registrado → saldo ${dineroJ6(C.saldoFinal)}`);
+            } catch (eCli) {
+              db.exec(`ROLLBACK TO ${sp}`);
+              db.exec(`RELEASE ${sp}`);
+              const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eCli && eCli.message}`;
+              saltadasJ6.push(`${C.nombre} — ${causa}`);
+              asentarCliJ6(cli.id, 'No aplicó una partida del ajuste de la cartera de Jorge contra la hoja del empleador',
+                `Orden de Víctor (2026-12-28): mover el pago de ${C.nombre} de ${dineroJ6(C.mover.monto)} del ${C.mover.de} al ${C.mover.a} y registrar su pago de ${dineroJ6(C.insert.monto)} del ${C.insert.day_key}. No aplicado: ${causa}. Sus pagos siguen como estaban y su saldo sigue en ${dineroJ6(C.saldoActual)}.`);
+            }
+          }
+        }
+        // ======== Partida 3: Isidro Rodriguez (editar pago del 22/12) ========
+        {
+          const C = IS_J6;
+          let { cli, razon } = guardiaActivoJ6(C);
+          let ancla = null;
+          if (!razon) {
+            const filas = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? ORDER BY id').all(cli.id, C.edicion.day_key);
+            if (filas.length !== 1 || filas[0].amount_cents !== C.edicion.montoAntes) razon = `su(s) pago(s) aplicado(s) del ${C.edicion.day_key} en la app son ${filas.length ? filas.map((p) => dineroJ6(p.amount_cents)).join(' + ') : 'ninguno'}: no es el caso verificado de un solo pago de ${dineroJ6(C.edicion.montoAntes)} y no se toca`;
+            else {
+              const modo = modoPagoJ6(filas[0]);
+              if (!modo) razon = `el pago del ${C.edicion.day_key} trae un desglose efectivo/transferencia (${dineroJ6(filas[0].efectivo_cents || 0)} / ${dineroJ6(filas[0].transferencia_cents || 0)}) que no cuadra con su monto de ${dineroJ6(filas[0].amount_cents)}: no se toca`;
+              else ancla = { pago: filas[0], modo };
+            }
+          }
+          if (razon) {
+            saltadasJ6.push(`${C.nombre} — ${razon}`);
+            asentarCliJ6(cli ? cli.id : null, 'No aplicó una partida del ajuste de la cartera de Jorge contra la hoja del empleador',
+              `Orden de Víctor (2026-12-28): el pago de ${C.nombre} del ${C.edicion.day_key} queda en ${dineroJ6(C.edicion.montoDespues)}, como trae la hoja del empleador (la app trae ${dineroJ6(C.edicion.montoAntes)}). No aplicado: ${razon}. Su pago sigue como estaba y su saldo sigue en ${dineroJ6(C.saldoActual)}.`);
+          } else {
+            const sp = 'sp_j6_is';
+            db.exec(`SAVEPOINT ${sp}`);
+            try {
+              db.prepare('UPDATE payments SET amount_cents = ? WHERE id = ?').run(C.edicion.montoDespues, ancla.pago.id);
+              if (ancla.modo === 'efectivo') db.prepare('UPDATE payments SET efectivo_cents = ?, transferencia_cents = 0 WHERE id = ?').run(C.edicion.montoDespues, ancla.pago.id);
+              if (ancla.modo === 'transferencia') db.prepare('UPDATE payments SET transferencia_cents = ?, efectivo_cents = 0 WHERE id = ?').run(C.edicion.montoDespues, ancla.pago.id);
+              sumarDiaJ6(C.edicion.day_key, C.edicion.montoDespues - C.edicion.montoAntes);
+              const { reparados } = recalcularCadenaJ6(cli.id, C.saldoFinal, C.cuota);
+              db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(C.saldoFinal, cuotasDeJ6(C.saldoFinal, C.cuota), cli.id);
+              // ---------- Reverificación ----------
+              const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+              if (cliN.saldo_cents !== C.saldoFinal) throw new Error(`su saldo quedó en ${dineroJ6(cliN.saldo_cents)} y no en ${dineroJ6(C.saldoFinal)}`);
+              const edN = db.prepare('SELECT * FROM payments WHERE id = ?').get(ancla.pago.id);
+              if (!edN || edN.amount_cents !== C.edicion.montoDespues) throw new Error(`su pago del ${C.edicion.day_key} no quedó en ${dineroJ6(C.edicion.montoDespues)}`);
+              if (ancla.modo === 'efectivo' && edN.efectivo_cents !== C.edicion.montoDespues) throw new Error(`el desglose en efectivo de su pago del ${C.edicion.day_key} no quedó en ${dineroJ6(C.edicion.montoDespues)}`);
+              if (ancla.modo === 'transferencia' && edN.transferencia_cents !== C.edicion.montoDespues) throw new Error(`el desglose en transferencia de su pago del ${C.edicion.day_key} no quedó en ${dineroJ6(C.edicion.montoDespues)}`);
+              const sumaN = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(cli.id);
+              if (sumaN.s !== C.pagadoFinal) throw new Error(`sus pagos aplicados quedaron sumando ${dineroJ6(sumaN.s)} y debían quedar en ${dineroJ6(C.pagadoFinal)}`);
+              verificarCadenaJ6(cli.id, C.saldoFinal);
+              asentarCliJ6(cli.id, 'Editó el pago contra la hoja del empleador',
+                `Ajuste contra la hoja del empleador «Gestión de cobranza» (orden de Víctor, 2026-12-28, cruce pago por pago al corte 2026-12-24): su pago del ${C.edicion.day_key} se editó de ${dineroJ6(C.edicion.montoAntes)} a ${dineroJ6(C.edicion.montoDespues)} (el monto se reemplaza, como «Editar pago»; no se sumó un segundo pago), como trae la hoja. Saldo: de ${dineroJ6(C.saldoActual)} a ${dineroJ6(C.saldoFinal)} (al corte 2026-12-24 queda en ${dineroJ6(297000)}, el de la hoja).${reparados ? ` Se recalculó el «saldo de antes» de ${reparados} pago(s) para que su cadena quede continua.` : ''} No se tocó ningún otro pago suyo.`);
+              db.exec(`RELEASE ${sp}`);
+              aplicadasJ6.push(`${C.nombre}: pago del ${C.edicion.day_key} editado de ${dineroJ6(C.edicion.montoAntes)} a ${dineroJ6(C.edicion.montoDespues)} → saldo ${dineroJ6(C.saldoFinal)}`);
+            } catch (eCli) {
+              db.exec(`ROLLBACK TO ${sp}`);
+              db.exec(`RELEASE ${sp}`);
+              const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eCli && eCli.message}`;
+              saltadasJ6.push(`${C.nombre} — ${causa}`);
+              asentarCliJ6(cli.id, 'No aplicó una partida del ajuste de la cartera de Jorge contra la hoja del empleador',
+                `Orden de Víctor (2026-12-28): el pago de ${C.nombre} del ${C.edicion.day_key} queda en ${dineroJ6(C.edicion.montoDespues)}, como trae la hoja del empleador. No aplicado: ${causa}. Su pago sigue como estaba y su saldo sigue en ${dineroJ6(C.saldoActual)}.`);
+            }
+          }
+        }
+        // ======== Partida 4: Fernando David Albino (convertir a crédito normal y reactivar) ========
+        {
+          const F = FE_J6;
+          let razon = '';
+          let planF = null;
+          const cli = db.prepare('SELECT * FROM clients WHERE id = ?').get(F.id);
+          if (!cli) razon = `no existe el cliente ${F.id}`;
+          else if (cli.portfolio_id !== PID_J6) razon = `el cliente ${F.id} está en la cartera ${cli.portfolio_id} y no en la 6: no es el caso verificado`;
+          else if (!nombreOkJ6(cli, F.nombre)) razon = `el cliente ${F.id} se llama «${cli.name}» y no «${F.nombre}»: no es el caso verificado`;
+          else if (cli.termino_day_key !== F.terminoDia) razon = `su crédito no está terminado el ${F.terminoDia} como el caso verificado (termino_day_key: ${cli.termino_day_key || 'sin término, sigue activo'}): no es el caso verificado`;
+          else if (cli.termino_motivo === 'condonacion') razon = 'su crédito terminó por condonación y el caso verificado es que liquidó su crédito especial: no se toca';
+          else if (cli.fecha_desembolso !== F.fecha) razon = `su fecha de desembolso es ${cli.fecha_desembolso} y no ${F.fecha} (la verificada): no es el caso verificado`;
+          else if (cli.monto_otorgado_cents !== F.monto) razon = `su monto otorgado es ${dineroJ6(cli.monto_otorgado_cents)} y no ${dineroJ6(F.monto)} (el verificado): no es el caso verificado`;
+          else if (cli.cuota_cents !== F.cuota) razon = `su cuota es ${dineroJ6(cli.cuota_cents)} y no ${dineroJ6(F.cuota)} (la verificada): no es el caso verificado`;
+          else if (cli.saldo_cents !== F.saldoActual) razon = `su saldo vivo es ${dineroJ6(cli.saldo_cents)} y no ${dineroJ6(F.saldoActual)} (el verificado): algo cambió después de la verificación`;
+          else {
+            const suma = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(cli.id);
+            if (suma.s !== F.pagadoActual || suma.n !== F.nPagosActual) razon = `sus pagos aplicados suman ${dineroJ6(suma.s)} en ${suma.n} pago(s) y el caso verificado es ${dineroJ6(F.pagadoActual)} en ${F.nPagosActual}: algo cambió después de la verificación`;
+            else {
+              const nCond = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ?').get(cli.id).n;
+              if (nCond > 0) razon = `trae ${nCond} condonación(es) y el caso verificado es que no trae ninguna: su historial no es solo de pagos y no se toca`;
+              else {
+                planF = { eliminar: [], ediciones: [], disb: null, cuotasAntes: null, totalPagosAntes: null };
+                for (const el of F.eliminar) {
+                  const filas = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? ORDER BY id').all(cli.id, el.day_key);
+                  if (filas.length !== 1 || filas[0].amount_cents !== el.monto) { razon = `su(s) pago(s) aplicado(s) del ${el.day_key} en la app son ${filas.length ? filas.map((p) => dineroJ6(p.amount_cents)).join(' + ') : 'ninguno'}: no es el caso verificado de un solo pago de ${dineroJ6(el.monto)} a eliminar y no se toca`; break; }
+                  planF.eliminar.push({ spec: el, pago: filas[0] });
+                }
+                if (!razon) for (const ed of F.ediciones) {
+                  const filas = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? ORDER BY id').all(cli.id, ed.day_key);
+                  if (filas.length !== 1 || filas[0].amount_cents !== ed.montoAntes) { razon = `su(s) pago(s) aplicado(s) del ${ed.day_key} en la app son ${filas.length ? filas.map((p) => dineroJ6(p.amount_cents)).join(' + ') : 'ninguno'}: no es el caso verificado de un solo pago de ${dineroJ6(ed.montoAntes)} a editar y no se toca`; break; }
+                  const modo = modoPagoJ6(filas[0]);
+                  if (!modo) { razon = `el pago del ${ed.day_key} trae un desglose efectivo/transferencia (${dineroJ6(filas[0].efectivo_cents || 0)} / ${dineroJ6(filas[0].transferencia_cents || 0)}) que no cuadra con su monto de ${dineroJ6(filas[0].amount_cents)}: no se toca`; break; }
+                  planF.ediciones.push({ spec: ed, pago: filas[0], modo });
+                }
+                if (!razon) {
+                  const nIns = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(cli.id, F.insert.day_key).n;
+                  if (nIns > 0) razon = `ya trae ${nIns} pago(s) con dinero aplicado(s) el ${F.insert.day_key} y el caso verificado es que ese día no trae ninguno: no se duplica`;
+                  else {
+                    const disbs = db.prepare('SELECT * FROM disbursements WHERE client_id = ? AND fecha_desembolso = ? ORDER BY id').all(cli.id, cli.fecha_desembolso);
+                    if (disbs.length !== 1) razon = `sus desembolsos con fecha ${cli.fecha_desembolso} son ${disbs.length} y el caso verificado es exactamente uno: no se toca`;
+                    else if (disbs[0].monto_cents !== F.disbAntes.monto || disbs[0].saldo_cents !== F.disbAntes.saldo || disbs[0].cuota_cents !== F.disbAntes.cuota) razon = `su desembolso trae monto ${dineroJ6(disbs[0].monto_cents)}, saldo ${dineroJ6(disbs[0].saldo_cents)} y cuota ${dineroJ6(disbs[0].cuota_cents)} y el caso verificado es ${dineroJ6(F.disbAntes.monto)} / ${dineroJ6(F.disbAntes.saldo)} / ${dineroJ6(F.disbAntes.cuota)}: no se toca`;
+                    else { planF.disb = disbs[0]; planF.cuotasAntes = disbs[0].cuotas; planF.totalPagosAntes = cli.total_pagos; }
+                  }
+                }
+                if (!razon) {
+                  const roto = cadenaRotaJ6(cli);
+                  if (roto) razon = `su cadena de «saldo de antes» no es continua (el pago #${roto.id} del ${roto.day_key} trae ${dineroJ6(roto.saldo_antes_cents)} y por sus pagos correspondería ${dineroJ6(cadenaJ6(cli.id, cli.saldo_cents).esperado.get(roto.id))}): su historial no es solo de pagos y el ajuste seguro no aplica directo; no se toca`;
+                }
+              }
+            }
+          }
+          if (razon) {
+            saltadasJ6.push(`${F.nombre} — ${razon}`);
+            asentarCliJ6(cli ? cli.id : null, 'No aplicó una partida del ajuste de la cartera de Jorge contra la hoja del empleador',
+              `Orden de Víctor (2026-12-28): ${F.nombre} es crédito normal, como trae la hoja del empleador (monto ${dineroJ6(F.monto)}, cuota ${dineroJ6(F.cuota)}, total ${dineroJ6(F.totalDespues)}), con sus 14 pagos de la hoja que suman ${dineroJ6(F.pagadoFinal)} y saldo ${dineroJ6(F.saldoFinal)}, activo. No aplicado: ${razon}. Su crédito y sus pagos siguen como estaban (crédito especial de total ${dineroJ6(F.totalAntes)}, terminado el ${F.terminoDia}, saldo ${dineroJ6(F.saldoActual)}).`);
+          } else {
+            const sp = 'sp_j6_fe';
+            db.exec(`SAVEPOINT ${sp}`);
+            try {
+              for (const item of planF.eliminar) {
+                db.prepare('DELETE FROM payments WHERE id = ?').run(item.pago.id);
+                sumarDiaJ6(item.spec.day_key, -item.spec.monto);
+              }
+              for (const anc of planF.ediciones) {
+                db.prepare('UPDATE payments SET amount_cents = ? WHERE id = ?').run(anc.spec.montoDespues, anc.pago.id);
+                if (anc.modo === 'efectivo') db.prepare('UPDATE payments SET efectivo_cents = ?, transferencia_cents = 0 WHERE id = ?').run(anc.spec.montoDespues, anc.pago.id);
+                if (anc.modo === 'transferencia') db.prepare('UPDATE payments SET transferencia_cents = ?, efectivo_cents = 0 WHERE id = ?').run(anc.spec.montoDespues, anc.pago.id);
+                sumarDiaJ6(anc.spec.day_key, anc.spec.montoDespues - anc.spec.montoAntes);
+              }
+              insPagoJ6.run(cli.id, PID_J6, F.insert.day_key, F.insert.monto);
+              const marcasQuitadas = delMarcaJ6.run(cli.id, F.insert.day_key).changes;
+              sumarDiaJ6(F.insert.day_key, F.insert.monto);
+              db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ?, factor = ?, total_pagos = 25, termino_day_key = NULL, termino_motivo = NULL WHERE id = ?')
+                .run(F.saldoFinal, cuotasDeJ6(F.saldoFinal, F.cuota), FACTOR_FE_J6, cli.id);
+              db.prepare('UPDATE disbursements SET saldo_cents = ?, cuotas = 25, factor = ? WHERE id = ?')
+                .run(F.disbDespues.saldo, FACTOR_FE_J6, planF.disb.id);
+              const { reparados } = recalcularCadenaJ6(cli.id, F.saldoFinal, F.cuota);
+              // ---------- Reverificación ----------
+              const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+              if (cliN.saldo_cents !== F.saldoFinal) throw new Error(`su saldo quedó en ${dineroJ6(cliN.saldo_cents)} y no en ${dineroJ6(F.saldoFinal)}`);
+              if (cliN.termino_day_key) throw new Error(`su crédito sigue marcado como terminado el ${cliN.termino_day_key} y debía quedar activo`);
+              if (cliN.termino_motivo) throw new Error(`su crédito conserva motivo de término (${cliN.termino_motivo}) y debía quedar activo sin motivo`);
+              if (Math.abs(Number(cliN.factor) - FACTOR_FE_J6) > 1e-9) throw new Error(`su factor quedó en ${cliN.factor} y no en el del crédito normal (1.375)`);
+              if (Number(cliN.total_pagos) !== 25) throw new Error(`su total de pagos quedó en ${cliN.total_pagos} y no en 25`);
+              const sumaN = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(cli.id);
+              if (sumaN.s !== F.pagadoFinal || sumaN.n !== 14) throw new Error(`sus pagos aplicados quedaron sumando ${dineroJ6(sumaN.s)} en ${sumaN.n} pago(s) y debían quedar en ${dineroJ6(F.pagadoFinal)} en 14 pagos, como trae la hoja`);
+              for (const item of planF.eliminar) {
+                const queda = db.prepare('SELECT id FROM payments WHERE id = ?').get(item.pago.id);
+                if (queda) throw new Error(`su pago del ${item.spec.day_key} no se eliminó`);
+              }
+              for (const anc of planF.ediciones) {
+                const ed = db.prepare('SELECT * FROM payments WHERE id = ?').get(anc.pago.id);
+                if (!ed || ed.amount_cents !== anc.spec.montoDespues) throw new Error(`su pago del ${anc.spec.day_key} no quedó en ${dineroJ6(anc.spec.montoDespues)}`);
+                if (anc.modo === 'efectivo' && ed.efectivo_cents !== anc.spec.montoDespues) throw new Error(`el desglose en efectivo de su pago del ${anc.spec.day_key} no quedó en ${dineroJ6(anc.spec.montoDespues)}`);
+                if (anc.modo === 'transferencia' && ed.transferencia_cents !== anc.spec.montoDespues) throw new Error(`el desglose en transferencia de su pago del ${anc.spec.day_key} no quedó en ${dineroJ6(anc.spec.montoDespues)}`);
+              }
+              const regI = db.prepare("SELECT id FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ? AND metodo = 'efectivo'").get(cli.id, F.insert.day_key, F.insert.monto);
+              if (!regI) throw new Error(`el pago insertado de ${dineroJ6(F.insert.monto)} del ${F.insert.day_key} no quedó registrado`);
+              const disbN = db.prepare('SELECT * FROM disbursements WHERE id = ?').get(planF.disb.id);
+              if (disbN.saldo_cents !== F.disbDespues.saldo || Number(disbN.cuotas) !== 25 || Math.abs(Number(disbN.factor) - FACTOR_FE_J6) > 1e-9) throw new Error('su desembolso no quedó con los valores del crédito normal');
+              verificarCadenaJ6(cli.id, F.saldoFinal);
+              asentarCliJ6(cli.id, 'Convirtió el crédito especial en crédito normal contra la hoja del empleador',
+                `Ajuste contra la hoja del empleador «Gestión de cobranza» (orden de Víctor, 2026-12-28: «es crédito normal»): su crédito quedó como Diario normal, como trae la hoja: monto ${dineroJ6(F.monto)}, cuota ${dineroJ6(F.cuota)}, total ${dineroJ6(F.totalAntes)} → ${dineroJ6(F.totalDespues)} (interés ${dineroJ6(F.totalDespues - F.monto)}, 37.5%, 25 pagos); su desembolso quedó con los mismos valores (traía ${planF.cuotasAntes} pagos y queda en 25). Se eliminaron sus pagos del ${planF.eliminar.map((i) => `${i.spec.day_key} (${dineroJ6(i.spec.monto)})`).join(', ')} que la hoja no trae; se editó su pago del 2026-12-08 de ${dineroJ6(F.ediciones[0].montoAntes)} a ${dineroJ6(F.ediciones[0].montoDespues)} y el del 2026-12-14 de ${dineroJ6(F.ediciones[1].montoAntes)} a ${dineroJ6(F.ediciones[1].montoDespues)} (el monto se reemplaza, como «Editar pago»); y se registró su pago de ${dineroJ6(F.insert.monto)} del ${F.insert.day_key} que trae la hoja, en efectivo, con la convención de inserto de los fixes anteriores (sin saldo de antes). Sus pagos quedan en los 14 de la hoja, que suman ${dineroJ6(F.pagadoFinal)}. Se revirtió su término del ${F.terminoDia}: el crédito queda ACTIVO con saldo ${dineroJ6(F.saldoFinal)} (el de la hoja).${marcasQuitadas ? ` Se quitaron ${marcasQuitadas} marca(s) «No dio pago» del día registrado.` : ''}${reparados ? ` Se recalculó el «saldo de antes» de ${reparados} pago(s) para que su cadena quede continua.` : ''} No se tocó ningún otro pago suyo.`);
+              db.exec(`RELEASE ${sp}`);
+              fernandoAplicadaJ6 = true;
+              aplicadasJ6.push(`${F.nombre}: crédito convertido a normal (total ${dineroJ6(F.totalDespues)}), 3 pagos eliminados, 2 editados y el del ${F.insert.day_key} registrado; queda ACTIVO → saldo ${dineroJ6(F.saldoFinal)}`);
+            } catch (eF) {
+              db.exec(`ROLLBACK TO ${sp}`);
+              db.exec(`RELEASE ${sp}`);
+              const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eF && eF.message}`;
+              saltadasJ6.push(`${F.nombre} — ${causa}`);
+              asentarCliJ6(cli.id, 'No aplicó una partida del ajuste de la cartera de Jorge contra la hoja del empleador',
+                `Orden de Víctor (2026-12-28): ${F.nombre} es crédito normal, como trae la hoja del empleador (total ${dineroJ6(F.totalDespues)}, pagado ${dineroJ6(F.pagadoFinal)}, saldo ${dineroJ6(F.saldoFinal)}, activo). No aplicado: ${causa}. Su crédito y sus pagos siguen como estaban (crédito especial de total ${dineroJ6(F.totalAntes)}, terminado el ${F.terminoDia}, saldo ${dineroJ6(F.saldoActual)}).`);
+            }
+          }
+        }
+        // ---------- Veredicto general (siempre, en la misma
+        // transacción que la marca) ----------
+        const despuesJ6 = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_J6);
+        const diasJ6 = [...porDiaJ6.entries()].sort().map(([f, m]) => `${f}: ${m >= 0 ? '+' : '−'}${dineroJ6(Math.abs(m))}`).join('; ');
+        const detalleJ6 = [
+          'Orden de Víctor (2026-12-28), tras el cruce pago por pago contra la hoja del empleador «Gestión de cobranza» (corte 2026-12-24): CUATRO partidas de la cartera 6 (Jorge Borvonio) para que la app quede como trae la hoja. Se registra el pago de Jose Luis Barragan Hernandez de $100.00 del 2026-12-21 (ese día traía marca «No dio pago», que se quita); a Luis Angel San Juan Saldivar se le mueve su pago de $220.00 del 2026-12-10 al 2026-12-11 y se le registra el de $200.00 del 2026-12-21; el pago de Isidro Rodriguez Aguilar del 2026-12-22 se edita de $165.00 a $330.00; y Fernando David Albino Ortiz queda como crédito normal (total $2,750.00), con los 14 pagos de la hoja que suman $2,530.00 y saldo $220.00, activo (se revierte su término del 2026-12-21).',
+          `Aplicadas (${aplicadasJ6.length} de 4): ${aplicadasJ6.length ? aplicadasJ6.join(' · ') : 'ninguna'}.`,
+          saltadasJ6.length ? `Omitidas (${saltadasJ6.length}): ${saltadasJ6.join(' · ')}.` : 'Sin partidas omitidas.',
+          diasJ6 ? `Recaudado que cambia en los Cortes por día: ${diasJ6}.` : 'Ningún Corte cambió.',
+          fernandoAplicadaJ6 ? `La cartera 6 gana un crédito activo: el de Fernando David Albino Ortiz, que estaba terminado y queda activo con saldo ${dineroJ6(FE_J6.saldoFinal)}.` : 'El crédito de Fernando David Albino Ortiz no cambió (su partida no aplicó).',
+          `Cartera 6 antes: ${antesJ6.n} créditos activos, ${dineroJ6(antesJ6.s)} de saldo. Después: ${despuesJ6.n} créditos activos, ${dineroJ6(despuesJ6.s)} de saldo.`,
+          `Caja de la cartera 6 al aplicar: ${cajaJ6 ? `abierta con día ${cajaJ6.day_key}` : 'sin caja abierta'} (no se abrió ni se cerró ninguna caja).`,
+          'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni movimientos, ni otros desembolsos, ni condonaciones, ni marcas de adelanto. Claudia Vazquez Leon y Tomasa Hernandez Hernnadez NO se tocaron (Víctor no las incluyó en esta orden).',
+        ].join(' ');
+        asentarJ6(aplicadasJ6.length ? 'Aplicó el ajuste de cuatro partidas de la cartera de Jorge contra la hoja del empleador' : 'No aplicó el ajuste de cuatro partidas de la cartera de Jorge contra la hoja del empleador',
+          detalleJ6,
+          aplicadasJ6.length
+            ? `aplicado 2026-12-28: ${aplicadasJ6.length} de 4 partidas ajustadas a la hoja del empleador (pago de Jose Luis del 2026-12-21 registrado, pago de Luis Angel movido al 2026-12-11 y su pago del 2026-12-21 registrado, pago de Isidro del 2026-12-22 editado a $330.00, y Fernando David Albino convertido a crédito normal activo con saldo $220.00); omitidas: ${saltadasJ6.length}; cartera 6 queda con ${despuesJ6.n} activos y ${dineroJ6(despuesJ6.s)} de saldo`
+            : `no aplicado 2026-12-28: ninguna partida cumplió sus guardias (${saltadasJ6.map((s) => s.split(' — ')[0]).join(', ')}); cartera 6 queda con ${despuesJ6.n} activos y ${dineroJ6(despuesJ6.s)} de saldo`);
+        console.log(`[fix-ajustes-jorge] Aplicadas ${aplicadasJ6.length} de 4; omitidas ${saltadasJ6.length}. Cartera 6: ${despuesJ6.n} activos, ${dineroJ6(despuesJ6.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-ajustes-jorge] Error al verificar/aplicar el ajuste:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_J6)) {
+          db.tx(() => {
+            asentarJ6('No aplicó el ajuste de cuatro partidas de la cartera de Jorge contra la hoja del empleador',
+              `Motivo: error interno al verificar/aplicar el ajuste (${e && e.message}). La transacción se revirtió completa: no se registró, movió, editó ni eliminó ningún pago ni se convirtió ningún crédito y la cartera 6 sigue como estaba.`,
+              `no aplicado 2026-12-28: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-ajustes-jorge] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
