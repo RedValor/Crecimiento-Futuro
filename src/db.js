@@ -5961,3 +5961,240 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// FIX ÚNICO 2026-12-28 — Cartera 8 (Rafaela Ficachi): pago faltante
+// de Gabriela Estefania Vargas Ramirez (278) con fecha 2026-12-14.
+//
+// Contexto: el grid del empleador «Gestión de cobranza» trae en el
+// renglón de Gabriela un pago de $200.00 con fecha 2026-12-14 que
+// la app NO tiene. Su historial en la app se leyó en vivo hoy
+// (2026-12-28): cliente 278, cartera 8, crédito Semanal de
+// $4,000.00 (total $6,080.00, cuota $760.00, desembolso
+// 2026-10-13, día de pago martes); saldo $1,010.00 y pagado
+// $5,070.00, con 9 pagos aplicados: $760.00 el 19/10, 26/10,
+// 03/11, 09/11 y 16/11/2026; $570.00 el 30/11; $300.00 el 09/12;
+// $200.00 el 22/12 (pago #6886) y $200.00 el 28/12 (pago #7482,
+// por transferencia). Trae además marcas «No dio pago» el 23/11 y
+// el 01/12 (NO se tocan). Víctor confirmó que el pago de hoy
+// 28/12 es un abono NUEVO y ordenó agregar APARTE el pago que
+// falta: $200.00 con day_key 2026-12-14. Operación de este fix:
+//  1. INSERTAR un pago de $200.00 con day_key 2026-12-14,
+//     metodo 'efectivo', applied=1, con la convención de inserto
+//     de los fixes anteriores (saldo de antes en NULL), quitando
+//     la marca «No dio pago» de ese día si la hubiera.
+// Su saldo baja de $1,010.00 a $810.00 y su pagado sube de
+// $5,070.00 a $5,270.00.
+//
+// Mecánica (la de los fixes anteriores): UNA sola transacción con
+// punto de guardado propio; si la reverificación no cuadra, se
+// revierte todo y el motivo exacto queda asentado. Al aplicar se
+// RECALCULA su cadena de saldo_antes_cents/cuotas_antes en orden
+// cronológico (day_key, id) solo en los renglones que ya traen
+// cadena (el pago insertado queda en NULL, como siempre); los
+// pagos posteriores al inserto son los del 22/12 y 28/12, que NO
+// se tocan en monto ni fecha, solo se les repara la cadena si la
+// traen.
+//
+// Guardias (si una falla, NO se toca y el motivo exacto queda en
+// el veredicto): el renglón es el cliente 278, de la cartera 8,
+// con su nombre (se tolera una errata de captura de hasta 2
+// letras, como en los fixes anteriores), crédito activo (sin
+// término) y cuota $760.00; su saldo vivo es EXACTAMENTE
+// $1,010.00 y la suma de sus pagos aplicados es EXACTAMENTE
+// $5,070.00 en 9 pagos; NO existe ya ningún pago aplicado suyo
+// con day_key 2026-12-14; existen exactamente un pago aplicado
+// de $200.00 el 2026-12-22 y uno de $200.00 el 2026-12-28 (esos
+// NO se tocan); y su cadena de «saldo de antes» actual es
+// continua (si trae una discontinuidad, la cadena no se puede
+// recalcular segura y no se toca).
+//
+// NO se toca a ningún otro cliente ni cartera, ni cajas, ni
+// movimientos, ni desembolsos, ni condonaciones, ni el pago de
+// hoy 28/12. No se abre ni se cierra ninguna caja: la app está EN
+// USO. El veredicto completo queda asentado en la bitácora de la
+// cartera 8 en la misma transacción que la marca de
+// idempotencia, porque los logs de Render no son accesibles.
+// Corre UNA sola vez (marca en config). SW a v75.
+{
+  const MARCA_FIX_GV = 'fix_pago_gabriela_20261228';
+  const yaGV = db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_GV);
+  if (!yaGV) {
+    const PID_GV = 8;
+    const CLI_GV = 278;
+    const NOMBRE_GV = 'Gabriela Estefania Vargas Ramirez';
+    const CUOTA_GV = 76000;
+    const SALDO_ACTUAL_GV = 101000;
+    const SALDO_FINAL_GV = 81000;
+    const PAGADO_ACTUAL_GV = 507000;
+    const NUM_PAGOS_GV = 9;
+    const DIA_INSERTAR_GV = '2026-12-14';
+    const MONTO_GV = 20000;
+    const ANCLAS_GV = [
+      { day_key: '2026-12-22', monto: 20000 },
+      { day_key: '2026-12-28', monto: 20000 },
+    ];
+    const victorGV = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidGV = victorGV ? victorGV.id : null;
+    const dineroGV = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normGV = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    // Distancia de Levenshtein, solo para tolerar una errata de
+    // captura en el nombre asentado en la app (como en los fixes
+    // anteriores).
+    const distGV = (a, b) => {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+        prev = cur;
+      }
+      return prev[n];
+    };
+    const asentarGV = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidGV, 'victor', PID_GV, null, accion, detalle);
+      db.prepare('INSERT INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_GV, marcaValor);
+    };
+    // Camina los pagos aplicados del cliente en orden cronológico
+    // (day_key, id) y devuelve, por pago, el «saldo de antes» que
+    // le corresponde si la cadena es solo de pagos, anclada en
+    // (saldoFinal + suma de pagos). Sirve para verificar la cadena
+    // actual y para recalcularla después del ajuste.
+    const cadenaGV = (cliId, saldoFinal) => {
+      const rows = db.prepare('SELECT id, day_key, amount_cents, saldo_antes_cents FROM payments WHERE client_id = ? AND applied = 1 ORDER BY day_key, id').all(cliId);
+      const suma = rows.reduce((s, p) => s + p.amount_cents, 0);
+      let corre = saldoFinal + suma;
+      const esperado = new Map();
+      for (const p of rows) { esperado.set(p.id, corre); corre -= p.amount_cents; }
+      return { rows, esperado, cierra: corre };
+    };
+    try {
+      const antesGV = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_GV);
+      const cajaGV = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_GV);
+      let aplicadoGV = false;
+      let razonGV = '';
+      let marcasQuitadasGV = 0;
+      let reparadosGV = 0;
+      db.tx(() => {
+        // ---------- Guardias (estado vivo, ya en la transacción) ----------
+        const cliGV = db.prepare('SELECT * FROM clients WHERE id = ?').get(CLI_GV);
+        if (!cliGV) razonGV = `no existe el cliente ${CLI_GV}`;
+        else if (cliGV.portfolio_id !== PID_GV) razonGV = `el cliente ${CLI_GV} está en la cartera ${cliGV.portfolio_id} y no en la 8: no es el caso verificado`;
+        else if (!(normGV(cliGV.name) === normGV(NOMBRE_GV) || distGV(normGV(cliGV.name), normGV(NOMBRE_GV)) <= 2)) razonGV = `el cliente ${CLI_GV} se llama «${cliGV.name}» y no «${NOMBRE_GV}»: no es el caso verificado`;
+        else if (cliGV.termino_day_key) razonGV = `su crédito ya terminó (el ${cliGV.termino_day_key}) y no se toca`;
+        else if (cliGV.cuota_cents !== CUOTA_GV) razonGV = `su cuota es ${dineroGV(cliGV.cuota_cents)} y no ${dineroGV(CUOTA_GV)} (la verificada): no es el caso verificado`;
+        else if (cliGV.saldo_cents !== SALDO_ACTUAL_GV) razonGV = `su saldo vivo es ${dineroGV(cliGV.saldo_cents)} y no ${dineroGV(SALDO_ACTUAL_GV)} (el verificado): algo cambió después de la verificación`;
+        else {
+          const sumaGV = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(CLI_GV);
+          if (sumaGV.s !== PAGADO_ACTUAL_GV || sumaGV.n !== NUM_PAGOS_GV) razonGV = `sus pagos aplicados suman ${dineroGV(sumaGV.s)} en ${sumaGV.n} pago(s) y el caso verificado es ${dineroGV(PAGADO_ACTUAL_GV)} en ${NUM_PAGOS_GV}: algo cambió después de la verificación`;
+          else {
+            const nInsGV = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(CLI_GV, DIA_INSERTAR_GV).n;
+            if (nInsGV > 0) razonGV = `ya trae ${nInsGV} pago(s) con dinero aplicado(s) el ${DIA_INSERTAR_GV} y el caso verificado es que ese día no trae ninguno: no se duplica`;
+            else {
+              for (const ancGV of ANCLAS_GV) {
+                const nAncGV = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ?').get(CLI_GV, ancGV.day_key, ancGV.monto).n;
+                if (nAncGV !== 1) { razonGV = `sus pagos aplicados de ${dineroGV(ancGV.monto)} del ${ancGV.day_key} son ${nAncGV} y el caso verificado es exactamente uno (ese pago NO se toca): no se toca`; break; }
+              }
+              if (!razonGV) {
+                // Su cadena actual debe ser continua: si trae una
+                // discontinuidad, recalcularla no es seguro.
+                const { rows, esperado } = cadenaGV(CLI_GV, cliGV.saldo_cents);
+                const roto = rows.find((p) => p.saldo_antes_cents != null && p.saldo_antes_cents !== esperado.get(p.id));
+                if (roto) razonGV = `su cadena de «saldo de antes» no es continua (el pago #${roto.id} del ${roto.day_key} trae ${dineroGV(roto.saldo_antes_cents)} y por sus pagos correspondería ${dineroGV(esperado.get(roto.id))}): su historial no es solo de pagos y el ajuste seguro no aplica directo; no se toca`;
+              }
+            }
+          }
+        }
+        if (!razonGV) {
+          // ---------- Aplicación (punto de guardado propio) ----------
+          const spGV = 'sp_gabriela_20261228';
+          db.exec(`SAVEPOINT ${spGV}`);
+          try {
+            db.prepare("INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, metodo) VALUES (?, ?, ?, ?, 1, 'efectivo')")
+              .run(CLI_GV, PID_GV, DIA_INSERTAR_GV, MONTO_GV);
+            marcasQuitadasGV = db.prepare("DELETE FROM no_payments WHERE client_id = ? AND day_key = ? AND reason = 'sin_pago'").run(CLI_GV, DIA_INSERTAR_GV).changes;
+            // Recálculo de la cadena en orden cronológico (day_key,
+            // id), solo en los renglones que ya traen cadena.
+            const cuotaGV = cliGV.cuota_cents;
+            const recGV = cadenaGV(CLI_GV, SALDO_FINAL_GV);
+            const updCadenaGV = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+            for (const p of recGV.rows) {
+              if (p.saldo_antes_cents != null) {
+                const nuevoAntesGV = recGV.esperado.get(p.id);
+                updCadenaGV.run(nuevoAntesGV, Math.round((nuevoAntesGV / cuotaGV) * 100) / 100, p.id);
+                reparadosGV += 1;
+              }
+            }
+            const cuotasFinalGV = SALDO_FINAL_GV === 0 ? 0 : Math.round((SALDO_FINAL_GV / cuotaGV) * 100) / 100;
+            db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(SALDO_FINAL_GV, cuotasFinalGV, CLI_GV);
+            // ---------- Reverificación (si algo no cuadra, se
+            // revierte TODO este fix) ----------
+            const cliNGV = db.prepare('SELECT * FROM clients WHERE id = ?').get(CLI_GV);
+            if (cliNGV.saldo_cents !== SALDO_FINAL_GV) throw new Error(`su saldo quedó en ${dineroGV(cliNGV.saldo_cents)} y no en ${dineroGV(SALDO_FINAL_GV)}`);
+            const insGV = db.prepare("SELECT id FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ? AND metodo = 'efectivo'").get(CLI_GV, DIA_INSERTAR_GV, MONTO_GV);
+            if (!insGV) throw new Error(`el pago insertado de ${dineroGV(MONTO_GV)} del ${DIA_INSERTAR_GV} no quedó registrado`);
+            const sumaNGV = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND applied = 1').get(CLI_GV);
+            if (sumaNGV.s !== PAGADO_ACTUAL_GV + MONTO_GV || sumaNGV.n !== NUM_PAGOS_GV + 1) throw new Error(`sus pagos aplicados quedaron sumando ${dineroGV(sumaNGV.s)} en ${sumaNGV.n} pago(s) y debían quedar en ${dineroGV(PAGADO_ACTUAL_GV + MONTO_GV)} en ${NUM_PAGOS_GV + 1}`);
+            for (const ancGV of ANCLAS_GV) {
+              const nAncNGV = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ?').get(CLI_GV, ancGV.day_key, ancGV.monto).n;
+              if (nAncNGV !== 1) throw new Error(`su pago de ${dineroGV(ancGV.monto)} del ${ancGV.day_key} ya no está intacto (hay ${nAncNGV})`);
+            }
+            const verGV = cadenaGV(CLI_GV, SALDO_FINAL_GV);
+            const rotoNGV = verGV.rows.find((p) => p.saldo_antes_cents != null && p.saldo_antes_cents !== verGV.esperado.get(p.id));
+            if (rotoNGV) throw new Error(`su cadena recalculada no cierra (el pago #${rotoNGV.id} del ${rotoNGV.day_key} trae ${dineroGV(rotoNGV.saldo_antes_cents)} y correspondería ${dineroGV(verGV.esperado.get(rotoNGV.id))})`);
+            if (verGV.cierra !== SALDO_FINAL_GV) throw new Error(`su cadena cierra en ${dineroGV(verGV.cierra)} y no en su saldo final ${dineroGV(SALDO_FINAL_GV)}`);
+            const detalleCliGV = `Registro del pago faltante contra el grid del empleador «Gestión de cobranza» (orden de Víctor, 2026-12-28): se registró su pago de ${dineroGV(MONTO_GV)} con fecha ${DIA_INSERTAR_GV}, como lo trae el grid, en efectivo y con la convención de inserto de los fixes anteriores (sin saldo de antes). Su pago de hoy 2026-12-28 (${dineroGV(MONTO_GV)}, transferencia) es un abono nuevo confirmado por Víctor y NO se tocó, igual que su pago del 2026-12-22. Saldo: de ${dineroGV(SALDO_ACTUAL_GV)} a ${dineroGV(SALDO_FINAL_GV)}; pagado: de ${dineroGV(PAGADO_ACTUAL_GV)} a ${dineroGV(PAGADO_ACTUAL_GV + MONTO_GV)}.${marcasQuitadasGV ? ` Se quitó ${marcasQuitadasGV} marca «No dio pago» del ${DIA_INSERTAR_GV}.` : ''}${reparadosGV ? ` Se recalculó el «saldo de antes» de ${reparadosGV} pago(s) para que su cadena quede continua.` : ''} No se tocó ningún otro pago suyo.`;
+            db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+              .run(uidGV, 'victor', PID_GV, CLI_GV, 'Registró el pago faltante de Gabriela Vargas contra el grid del empleador', detalleCliGV);
+            db.exec(`RELEASE ${spGV}`);
+            aplicadoGV = true;
+          } catch (eAplGV) {
+            db.exec(`ROLLBACK TO ${spGV}`);
+            db.exec(`RELEASE ${spGV}`);
+            razonGV = `la verificación final no cuadró y se revirtió todo: ${eAplGV && eAplGV.message}`;
+          }
+        }
+        // ---------- Veredicto (siempre, en la misma transacción
+        // que la marca) ----------
+        const despuesGV = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_GV);
+        if (aplicadoGV) {
+          asentarGV('Aplicó el registro del pago faltante de Gabriela Vargas contra el grid del empleador',
+            [
+              'Orden de Víctor (2026-12-28): a Gabriela Estefania Vargas Ramirez (cartera 8, Rafaela Ficachi) le falta en la app el pago de $200.00 que el grid del empleador «Gestión de cobranza» trae con fecha 2026-12-14; su pago de hoy 2026-12-28 ($200.00, transferencia) es un abono nuevo confirmado por Víctor y se deja intacto.',
+              `Aplicado: se registró su pago faltante de ${dineroGV(MONTO_GV)} con fecha ${DIA_INSERTAR_GV}, en efectivo, con la convención de inserto de los fixes anteriores (sin saldo de antes). Sus pagos del 2026-12-22 y del 2026-12-28 quedaron intactos (solo se les reparó la cadena de «saldo de antes» si la traían).`,
+              `Su saldo bajó de ${dineroGV(SALDO_ACTUAL_GV)} a ${dineroGV(SALDO_FINAL_GV)} y su pagado subió de ${dineroGV(PAGADO_ACTUAL_GV)} a ${dineroGV(PAGADO_ACTUAL_GV + MONTO_GV)}. El recaudado del Corte del ${DIA_INSERTAR_GV} de la cartera 8 sube ${dineroGV(MONTO_GV)}.`,
+              `Cartera 8 antes: ${antesGV.n} créditos activos, ${dineroGV(antesGV.s)} de saldo. Después: ${despuesGV.n} créditos activos, ${dineroGV(despuesGV.s)} de saldo.`,
+              `Caja de la cartera 8 al aplicar: ${cajaGV ? `abierta con día ${cajaGV.day_key}` : 'sin caja abierta'} (no se abrió ni se cerró ninguna caja).`,
+              'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni movimientos, ni desembolsos, ni condonaciones.',
+            ].join(' '),
+            `aplicado 2026-12-28: se registró el pago faltante de ${dineroGV(MONTO_GV)} de Gabriela Estefania Vargas Ramirez (cartera 8) con fecha ${DIA_INSERTAR_GV} como trae el grid del empleador; su saldo bajó de ${dineroGV(SALDO_ACTUAL_GV)} a ${dineroGV(SALDO_FINAL_GV)} y su pagado subió a ${dineroGV(PAGADO_ACTUAL_GV + MONTO_GV)}; el abono de hoy 2026-12-28 quedó intacto`);
+        } else {
+          asentarGV('No aplicó el registro del pago faltante de Gabriela Vargas contra el grid del empleador',
+            [
+              'Orden de Víctor (2026-12-28): a Gabriela Estefania Vargas Ramirez (cartera 8, Rafaela Ficachi) le falta en la app el pago de $200.00 que el grid del empleador «Gestión de cobranza» trae con fecha 2026-12-14; su pago de hoy 2026-12-28 ($200.00, transferencia) es un abono nuevo confirmado por Víctor.',
+              `No aplicado: ${razonGV}. No se registró ningún pago suyo y su saldo sigue en ${dineroGV(SALDO_ACTUAL_GV)}.`,
+              `Cartera 8 antes: ${antesGV.n} créditos activos, ${dineroGV(antesGV.s)} de saldo. Después: ${despuesGV.n} créditos activos, ${dineroGV(despuesGV.s)} de saldo.`,
+              'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni movimientos, ni desembolsos, ni condonaciones.',
+            ].join(' '),
+            `no aplicado 2026-12-28: ${razonGV}`);
+        }
+        console.log(`[fix-pago-gabriela] ${aplicadoGV ? 'Aplicado' : 'No aplicado'}: ${aplicadoGV ? `pago de ${dineroGV(MONTO_GV)} registrado con fecha ${DIA_INSERTAR_GV}; saldo de ${dineroGV(SALDO_ACTUAL_GV)} a ${dineroGV(SALDO_FINAL_GV)}` : razonGV}.`);
+      });
+    } catch (e) {
+      console.error('[fix-pago-gabriela] Error al verificar/aplicar el registro:', e && e.message);
+      try {
+        if (!db.prepare('SELECT value FROM config WHERE key = ?').get(MARCA_FIX_GV)) {
+          db.tx(() => {
+            asentarGV('No aplicó el registro del pago faltante de Gabriela Vargas contra el grid del empleador',
+              `Motivo: error interno al verificar/aplicar el registro del pago faltante de Gabriela Estefania Vargas Ramirez (${e && e.message}). La transacción se revirtió completa: no se registró ningún pago y la cartera 8 sigue como estaba.`,
+              `no aplicado 2026-12-28: error interno (${e && e.message}); transacción revertida`);
+          });
+        }
+      } catch (e2) {
+        console.error('[fix-pago-gabriela] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
