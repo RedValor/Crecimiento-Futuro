@@ -4539,7 +4539,10 @@ app.get('/cliente/:id/mapa-pagos', auth.requireLogin, (req, res) => {
 // ================= Recibo de pago =================
 function reciboDatos(payment) {
   const c = db.prepare('SELECT * FROM clients WHERE id = ?').get(payment.client_id);
-  const lleva = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND id <= ?').get(c.id, payment.id).n;
+  // «Hasta este pago» en orden CRONOLÓGICO (day_key, y el id solo como
+  // desempate del mismo día): un pago insertado después por ajuste puede
+  // tener id mayor pero fecha anterior, y debe contar como ya pagado.
+  const lleva = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND (day_key < ? OR (day_key = ? AND id <= ?))').get(c.id, payment.day_key, payment.day_key, payment.id).n;
   const saldoDespues = Math.max(0, c.saldo_cents - (payment.applied ? 0 : payment.amount_cents));
   let restan = c.cuotas_restantes;
   if (!payment.applied && payment.amount_cents >= c.cuota_cents) restan = Math.max(0, restan - 1);
@@ -4548,7 +4551,7 @@ function reciboDatos(payment) {
   // hasta este pago y el total del crédito para la banda de avance, y
   // quién atendió el cobro (el usuario que lo registró; si no quedó
   // guardado, la asesora de la cartera).
-  const totalPagado = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND id <= ?').get(c.id, payment.id).s;
+  const totalPagado = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND (day_key < ? OR (day_key = ? AND id <= ?))').get(c.id, payment.day_key, payment.day_key, payment.id).s;
   const totalCondonado = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM condonaciones WHERE client_id = ?').get(c.id).s;
   const totalCredito = c.monto_otorgado_cents != null
     ? Math.round(c.monto_otorgado_cents * factorDe(c))
