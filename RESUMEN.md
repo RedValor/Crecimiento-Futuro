@@ -2849,3 +2849,27 @@ nueva; la v1 ya gastó la suya):
   aparece como pagado hoy (0 sellos «✓ Pago»). La caja del 21/12
   sigue abierta, lista para la cobranza de hoy. (Esta confirmación
   quedó asentada en el RESUMEN local y viaja en el próximo commit.)
+
+## Estado de cuenta PDF: diseño «minimalista con toques vino» (2026-12-28)
+
+Víctor aprobó la plantilla y se aplicó a `estadoPDF` en `src/pdf.js`
+(SW v76, commit 26600d6). Carta → A4, fondo blanco, sin banda vino ni
+pastilla del logo: logo oficial a color sin fondo, título y folio en
+azul marino (folio «EC-{id}/{año}»), nombre del cliente en vino
+(#6E1423), banda principal «Saldo pendiente por pagar» en azul marino
+(#16294d) con barra de avance, resumen de 4 cifras entre líneas finas
+(monto otorgado, interés %/$, total, cuota), aviso de atraso en vino
+solo si hay atraso (al corriente: «Estás al corriente» + próximo pago;
+terminado/condonado: línea de cierre del crédito), historial en tabla
+limpia (N°/Fecha/Concepto/Cantidad/Situación, con condonaciones,
+adelantos y redesembolsos como renglones), «Total pagado en el periodo»
+en vino, cierre «Tu siguiente paso» y nota legal de la maqueta. SIN
+«Sucursal Minatitlán» y sin mencionar la cartera. OJO: el estado
+anterior NO tenía QR; el cierre deja el espacio del QR de la maqueta
+VACÍO (sin imagen ni «Escanea el código QR») hasta que Víctor decida
+el destino — no se inventó ninguno. La página HTML del estado (vista
+del asesor, con botones y datos de contacto) no cambió: el diseño
+aprobado es el documento PDF que se descarga y se manda por WhatsApp.
+Probado local con 4 casos (Semanal con mora idéntico a la maqueta,
+Diario al corriente, 2x15 con condonación/adelanto/nota, y Diario
+terminado con 27 movimientos en 2 páginas).

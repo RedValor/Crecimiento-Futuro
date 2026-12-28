@@ -4544,7 +4544,25 @@ function reciboDatos(payment) {
   let restan = c.cuotas_restantes;
   if (!payment.applied && payment.amount_cents >= c.cuota_cents) restan = Math.max(0, restan - 1);
   if (saldoDespues === 0) restan = 0;
-  return { c, lleva, restan, saldoDespues };
+  // Datos extra del recibo nuevo (diseño aprobado 2026-12-28): lo pagado
+  // hasta este pago y el total del crédito para la banda de avance, y
+  // quién atendió el cobro (el usuario que lo registró; si no quedó
+  // guardado, la asesora de la cartera).
+  const totalPagado = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payments WHERE client_id = ? AND id <= ?').get(c.id, payment.id).s;
+  const totalCondonado = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM condonaciones WHERE client_id = ?').get(c.id).s;
+  const totalCredito = c.monto_otorgado_cents != null
+    ? Math.round(c.monto_otorgado_cents * factorDe(c))
+    : totalPagado + totalCondonado + saldoDespues;
+  let atendio = null;
+  if (payment.user_id) {
+    const u = db.prepare('SELECT display_name FROM users WHERE id = ?').get(payment.user_id);
+    if (u) atendio = u.display_name;
+  }
+  if (!atendio) {
+    const pf = db.prepare('SELECT name FROM portfolios WHERE id = ?').get(payment.portfolio_id);
+    if (pf) atendio = pf.name;
+  }
+  return { c, lleva, restan, saldoDespues, totalPagado, totalCredito, atendio };
 }
 function reciboTexto(payment) {
   const { c, saldoDespues } = reciboDatos(payment);
@@ -4588,8 +4606,16 @@ app.get('/pago/:id/recibo.pdf', auth.requireLogin, async (req, res) => {
   const p = db.prepare('SELECT * FROM payments WHERE id = ?').get(Number(req.params.id));
   if (!p) return res.status(404).send('Pago no encontrado');
   if (!auth.canAccessPortfolio(req.user, p.portfolio_id)) return res.status(403).send(auth.forbiddenPage());
-  const { c, lleva, restan } = reciboDatos(p);
-  const buf = await pdfs.reciboPDF({ clientName: c.name, fechaPago: p.day_key, montoCents: p.amount_cents, pagosLleva: lleva, pagosRestan: restan, metodo: metodoPagoTexto(p) });
+  const { c, lleva, restan, saldoDespues, totalPagado, totalCredito, atendio } = reciboDatos(p);
+  const tipoR = tipoDe(c);
+  const cuotaLabelR = tipoR.key === 'diario' ? 'Cuota diaria' : tipoR.key === 'semanal' ? 'Cuota semanal' : 'Cuota';
+  const buf = await pdfs.reciboPDF({
+    clientName: c.name, clientId: c.id,
+    tipoLinea: `Crédito ${tipoR.label.toLowerCase()} · ${cuotaLabelR}: ${fmtMoney(c.cuota_cents)}`,
+    fechaPago: p.day_key, folioPago: p.id, montoCents: p.amount_cents,
+    saldoDespuesCents: saldoDespues, totalPagadoCents: totalPagado, totalCreditoCents: totalCredito,
+    pagosLleva: lleva, pagosRestan: restan, metodo: metodoPagoTexto(p), atendio,
+  });
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="recibo-${p.id}.pdf"`);
   res.send(buf);

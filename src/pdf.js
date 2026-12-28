@@ -66,38 +66,130 @@ function nota(doc, texto) {
   doc.font('Helvetica').fontSize(10.5).fillColor(GRAY).text(texto, 48, doc.y, { width: doc.page.width - 96 });
   doc.fillColor('#111');
 }
-// Lema de la empresa al pie del documento (recibo y estado de cuenta).
-function pie(doc) {
-  doc.font('Helvetica-Bold').fontSize(12.5).fillColor(NAVY)
-    .text('Trabajando juntos', 48, doc.page.height - 64, { width: doc.page.width - 96, align: 'center' });
-  doc.fillColor('#111');
-}
-
 // ---------------- Recibo de pago (sin cartera) ----------------
-function reciboPDF({ clientName, fechaPago, montoCents, pagosLleva, pagosRestan, metodo }) {
-  const doc = makeDoc();
-  header(doc, 'Recibo de pago');
-  doc.font('Helvetica').fontSize(12).fillColor(GRAY).text('Nombre');
-  doc.font('Helvetica-Bold').fontSize(16).fillColor('#111').text(clientName);
-  doc.moveDown(0.8);
-  doc.font('Helvetica').fontSize(12).fillColor(GRAY).text('Fecha del pago');
-  doc.font('Helvetica-Bold').fontSize(14).fillColor('#111').text(fmtFechaLarga(fechaPago));
-  doc.moveDown(0.8);
-  doc.font('Helvetica').fontSize(12).fillColor(GRAY).text('Monto del pago');
-  doc.font('Helvetica-Bold').fontSize(26).fillColor(NAVY).text(fmtMoney(montoCents));
-  doc.fillColor('#111');
-  doc.moveDown(0.8);
-  fila(doc, 'Pagos que lleva', String(pagosLleva));
-  fila(doc, 'Pagos que le restan', fmtCuotas(pagosRestan));
+// Diseño aprobado por Víctor (2026-12-28): el mismo lenguaje del estado
+// de cuenta «minimalista con toques vino». Fondo blanco y mucho aire; el
+// monto del pago es la cifra protagonista en la banda AZUL MARINO, junto
+// al saldo restante y la barra de avance; el nombre de la clienta y los
+// títulos («Detalle del pago», «¡Muchas gracias por su pago!») van en
+// VINO. Logo oficial a color, sin fondo ni tarjeta. SIN el lema de la
+// empresa al pie (Víctor lo quitó expresamente el 2026-12-28), sin
+// «Sucursal Minatitlán» y sin mencionar la cartera; la asesora SÍ aparece
+// («Te atendió: …») porque es quien entrega el comprobante.
+function reciboPDF({ clientName, clientId, tipoLinea, fechaPago, folioPago, montoCents, saldoDespuesCents, totalPagadoCents, totalCreditoCents, pagosLleva, pagosRestan, metodo, atendio }) {
+  const doc = new PDFDocument({ size: [595, 584], margin: 0, bufferPages: true });
+  const W = doc.page.width;
+  const H = doc.page.height;
+  const X0 = 54, X1 = W - 54, ANCHO = W - 108;
+  const hairline = (yy, color = EC_LINEA, w = 0.8) => {
+    doc.save().moveTo(X0, yy).lineTo(X1, yy).strokeColor(color).lineWidth(w).stroke().restore();
+  };
+  const pctPagado = totalCreditoCents > 0 ? Math.round((totalPagadoCents / totalCreditoCents) * 100) : 0;
   // «metodo» llega ya como texto desde la ruta del recibo (incluye
   // «Efectivo y transferencia» si el registro del día fusionó capturas
   // de ambos métodos); las claves crudas se traducen por compatibilidad.
-  fila(doc, 'Forma de pago', metodo === 'transferencia' ? 'Transferencia' : metodo === 'efectivo' ? 'Efectivo' : (metodo || 'Efectivo'));
-  doc.moveDown(1.2);
-  doc.font('Helvetica-Bold').fontSize(14).fillColor(NAVY).text('¡Muchas gracias por su pago!', 48, doc.y);
-  doc.moveDown(0.3);
-  nota(doc, 'Este recibo confirma el pago registrado en Crecimiento Futuro.');
-  pie(doc);
+  const metodoTxt = metodo === 'transferencia' ? 'Transferencia' : metodo === 'efectivo' ? 'Efectivo' : (metodo || 'Efectivo');
+
+  // ============ 1. ENCABEZADO: logo a color sin fondo =====================
+  let y = 40;
+  try { doc.image(LOGO, X0, y, { fit: [96, 70], align: 'center', valign: 'center' }); } catch { /* sin logo */ }
+  const tx = X0 + 114;
+  doc.fillColor(EC_MARINO).font('Helvetica-Bold').fontSize(19)
+    .text('Recibo de pago', tx, y + 8, { lineBreak: false });
+  doc.font('Helvetica').fontSize(9.5).fillColor(EC_GRIS)
+    .text('Crecimiento Futuro · Créditos financieros', tx, y + 34, { lineBreak: false });
+  doc.fontSize(9).fillColor(EC_GRIS)
+    .text('Comprobante de tu pago', tx, y + 48, { lineBreak: false });
+  doc.fillColor(EC_GRIS).font('Helvetica-Bold').fontSize(7.5)
+    .text('FOLIO DEL PAGO', 0, y + 10, { width: X1, align: 'right', lineBreak: false });
+  doc.fillColor(EC_MARINO).font('Helvetica-Bold').fontSize(13)
+    .text(`#${folioPago}`, 0, y + 20, { width: X1, align: 'right', lineBreak: false });
+  doc.fillColor(EC_GRIS).font('Helvetica-Bold').fontSize(7.5)
+    .text('FECHA DEL PAGO', 0, y + 42, { width: X1, align: 'right', lineBreak: false });
+  doc.fillColor(EC_TEXTO).font('Helvetica').fontSize(9.5)
+    .text(fmtFechaCorta(fechaPago), 0, y + 52, { width: X1, align: 'right', lineBreak: false });
+  y += 84;
+  hairline(y, EC_MARINO, 1.4);
+
+  // ============ 2. CLIENTA =================================================
+  y += 16;
+  doc.fillColor(EC_GRIS).font('Helvetica-Bold').fontSize(8)
+    .text('CLIENTA', X0, y, { lineBreak: false });
+  y += 13;
+  // Nombre en vino; si es muy largo se reduce la letra hasta que quepa
+  // en un solo renglón, como en el estado de cuenta.
+  let fsNombre = 15.5;
+  doc.font('Helvetica-Bold').fontSize(fsNombre);
+  while (fsNombre > 10 && doc.widthOfString(clientName) > ANCHO) { fsNombre -= 0.5; doc.fontSize(fsNombre); }
+  doc.fillColor(EC_VINO)
+    .text(clientName, X0, y, { width: ANCHO, lineBreak: false });
+  y += 20;
+  doc.font('Helvetica').fontSize(10).fillColor(EC_GRIS)
+    .text(`No. de cliente ${clientId} · ${tipoLinea}`, X0, y, { width: ANCHO, lineBreak: false, ellipsis: true });
+  y += 24;
+
+  // ============ 3. MONTO DEL PAGO — AZUL MARINO (cifra protagonista) =======
+  const hBanda = 84;
+  doc.roundedRect(X0, y, ANCHO, hBanda, 8).fill(EC_MARINO);
+  doc.fillColor(EC_MARINO_CLARO).font('Helvetica-Bold').fontSize(8.5)
+    .text('MONTO DEL PAGO', X0 + 22, y + 15, { lineBreak: false });
+  doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(34)
+    .text(fmtMoney(montoCents), X0 + 22, y + 28, { lineBreak: false });
+  const avX = 322, avW = X1 - avX - 22;
+  doc.fillColor(EC_MARINO_TEXTO).font('Helvetica').fontSize(9.5)
+    .text('Saldo restante después de este pago', avX, y + 13, { width: avW, lineBreak: false });
+  doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(15)
+    .text(fmtMoney(saldoDespuesCents), avX, y + 25, { width: avW, lineBreak: false });
+  doc.save();
+  doc.roundedRect(avX, y + 50, avW, 5, 2.5).fill('#3d5578');
+  doc.roundedRect(avX, y + 50, avW, 5, 2.5).clip();
+  doc.rect(avX, y + 50, avW * pctPagado / 100, 5).fill('#ffffff');
+  doc.restore();
+  doc.fillColor(EC_MARINO_TEXTO).font('Helvetica').fontSize(8.8)
+    .text(`Has pagado ${fmtMoney(totalPagadoCents)} de ${fmtMoney(totalCreditoCents)} · ${pctPagado}% de tu crédito`, avX, y + 61, { width: avW, lineBreak: false });
+  y += hBanda + 20;
+
+  // ============ 4. DETALLE DEL PAGO (líneas finas) ==========================
+  doc.fillColor(EC_VINO).font('Helvetica-Bold').fontSize(12.5)
+    .text('Detalle del pago', X0, y, { lineBreak: false });
+  y += 20;
+  const filas = [
+    ['Fecha del pago', fmtFechaLarga(fechaPago)],
+    ['Forma de pago', metodoTxt],
+    ['Pagos que lleva', String(pagosLleva)],
+    ['Pagos que le restan', fmtCuotas(pagosRestan)],
+  ];
+  if (atendio) filas.push(['Te atendió', atendio]);
+  hairline(y, '#c3cad3', 0.9);
+  filas.forEach((f) => {
+    y += 7;
+    doc.font('Helvetica').fontSize(10.5).fillColor(EC_GRIS)
+      .text(f[0], X0, y, { lineBreak: false });
+    doc.font('Helvetica-Bold').fontSize(10.5).fillColor(EC_TEXTO)
+      .text(f[1], 0, y, { width: X1, align: 'right', lineBreak: false });
+    y += 14;
+    hairline(y, EC_LINEA_SUAVE, 0.6);
+  });
+  y += 18;
+
+  // ============ 5. CIERRE (sin lema) ========================================
+  hairline(y);
+  y += 14;
+  doc.fillColor(EC_VINO).font('Helvetica-Bold').fontSize(13)
+    .text('¡Muchas gracias por su pago!', X0, y, { lineBreak: false });
+  y += 18;
+  doc.font('Helvetica').fontSize(9.8).fillColor(EC_TEXTO)
+    .text('Este recibo confirma el pago registrado en Crecimiento Futuro. Guárdalo como tu comprobante.',
+      X0, y, { width: ANCHO, lineGap: 2.5 });
+
+  // ============ 6. PIE SIMPLE ===============================================
+  doc.save();
+  doc.moveTo(X0, H - 44).lineTo(X1, H - 44).strokeColor(EC_LINEA).lineWidth(0.8).stroke();
+  doc.fillColor(EC_MARINO).font('Helvetica-Bold').fontSize(8.5)
+    .text('CRECIMIENTO FUTURO', X0, H - 34, { width: 300, lineBreak: false });
+  doc.fillColor(EC_GRIS).font('Helvetica').fontSize(8.5)
+    .text(`Recibo de pago · Folio #${folioPago}`, 0, H - 34, { width: X1, align: 'right', lineBreak: false });
+  doc.restore();
   return toBuffer(doc);
 }
 
