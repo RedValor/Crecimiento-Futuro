@@ -345,7 +345,7 @@ details.card summary { cursor: pointer; }
    blanco enorme, «Pagos hoy: X de Y» y el desglose Efectivo /
    Transferencia en dos pastillas blancas semitransparentes. Los valores
    se refrescan en vivo con los ganchos data-forma de siempre. */
-.ventas-hero { position: relative; overflow: hidden; border-radius: 18px; margin: 12px 0; padding: 18px 22px 16px; color: #fff; background: linear-gradient(180deg, #4a0a16 0%, #7d1a2b 100%); }
+.ventas-hero { position: relative; border-radius: 18px; margin: 12px 0; padding: 18px 22px 16px; color: #fff; background: linear-gradient(180deg, #4a0a16 0%, #7d1a2b 100%); }
 .ventas-hero-logo { position: absolute; top: 12px; right: 12px; height: 100px; width: auto; opacity: .16; pointer-events: none; }
 .ventas-hero-cont { position: relative; }
 .ventas-hero-label { font-size: .68rem; font-weight: 700; letter-spacing: .34em; color: #eecdd2; }
@@ -357,6 +357,29 @@ details.card summary { cursor: pointer; }
 .ventas-hero-pastilla:last-child { flex: 168 1 0; }
 .ventas-hero-pastilla span { display: block; font-size: .62rem; font-weight: 700; letter-spacing: .09em; color: #eecdd2; white-space: nowrap; }
 .ventas-hero-pastilla b { display: block; font-size: 1.05rem; font-weight: 700; color: #fff; margin-top: 1px; }
+/* Fusión del encabezado de Ventas en el recuadro vino (Víctor,
+   2026-12-29): la tarjeta blanca .cartera-estado desaparece y su
+   contenido (selector de cartera, día y estado de la caja) vive arriba
+   del RECAUDADO HOY, dentro del mismo recuadro vino y en texto blanco,
+   como el recuadro único de Red Valor. El logo pasa a una capa de
+   fondo (.ventas-hero-fondo) que sí recorta por las esquinas, para que
+   el recuadro ya no necesite overflow oculto: la lista flotante del
+   selector debe poder salirse del recuadro sin que la corten. Las
+   reglas van acotadas a .ventas-hero-cabecera: el selector también se
+   usa en Resumen y Movimientos, y ahí queda como estaba. */
+.ventas-hero-fondo { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.ventas-hero-cabecera { border-bottom: 1px solid rgba(255, 255, 255, .18); padding-bottom: 12px; margin-bottom: 14px; }
+.ventas-hero-cabecera .cartera-switch { margin: 0 0 2px; }
+.ventas-hero-cabecera .cartera-switch-nombre { color: #fff; }
+.ventas-hero-cabecera .cartera-switch-flecha { color: rgba(255, 255, 255, .72); }
+.ventas-hero-cabecera .drow { border-bottom: 0; padding-left: 0; padding-right: 0; }
+.ventas-hero-cabecera .drow span { color: #eecdd2; }
+.ventas-hero-cabecera .drow b { color: #fff; text-align: right; }
+.ventas-hero-cabecera .cartera-estado-pie { margin-top: 10px; }
+.ventas-hero-cabecera .rc-chip { background: rgba(255, 255, 255, .16); color: #fff; }
+.ventas-hero-cabecera .rc-chip.abierta { background: rgba(34, 140, 80, .45); color: #eafff3; }
+.ventas-hero-cabecera .rc-chip.cerrada { background: rgba(255, 255, 255, .13); color: #f3dfe2; }
+.ventas-hero-cabecera .rc-chip.info { background: rgba(255, 255, 255, .16); color: #fff; }
 /* Estado de cuenta estilo «Lista de Pagos»: tarjeta resumen. */
 .venta-card { padding: 20px; }
 .venta-top { display: flex; justify-content: space-between; align-items: center; }

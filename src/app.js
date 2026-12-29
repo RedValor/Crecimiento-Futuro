@@ -1560,7 +1560,10 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
 
   res.send(layout(req, portfolio.name, `
     <p><a href="/carteras">← Carteras</a></p>
-    <div class="card cartera-estado">
+    <div class="ventas-hero">
+      <div class="ventas-hero-fondo"><img class="ventas-hero-logo" src="/logo-blanco.png" alt="" aria-hidden="true"></div>
+      <div class="ventas-hero-cont">
+      <div class="ventas-hero-cabecera">
     <div class="cartera-switch" id="cartera-switch">
       <button type="button" class="cartera-switch-btn" id="cartera-switch-btn" aria-haspopup="true" aria-expanded="false" aria-label="Cambiar de cartera"><span class="cartera-switch-nombre">${esc(portfolio.name)}</span><span class="cartera-switch-flecha">▾</span></button>
       <div class="cartera-switch-lista" id="cartera-switch-lista" hidden>
@@ -1601,11 +1604,7 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
     </script>
       <div class="drow"><span>Día</span><b>${esc(fmtFechaLarga(day))}</b></div>
       <div class="cartera-estado-pie">${caja ? `<span class="rc-chip abierta">🟢 Caja abierta desde ${esc(fmtFechaHora(caja.opened_at))}</span>` : s.cerrado ? '<span class="rc-chip info">Día cerrado ✔</span>' : '<span class="rc-chip cerrada">🔒 Caja cerrada</span>'}</div>
-    </div>
-    ${soloLectura ? `<div class="card caja-cerrada-aviso"><b>🔒 Caja cerrada.</b> <span>Esta cartera está en modo de consulta: no se pueden registrar pagos, marcas ni movimientos hasta que se abra la caja. ${req.user.role === 'admin' ? 'Ábrela desde <b>Resumen de carteras</b>.' : 'Víctor la abre desde su panel de carteras.'}</span></div>` : ''}
-    <div class="ventas-hero">
-      <img class="ventas-hero-logo" src="/logo-blanco.png" alt="" aria-hidden="true">
-      <div class="ventas-hero-cont">
+      </div>
         <div class="ventas-hero-label">RECAUDADO HOY</div>
         <div class="ventas-hero-cifra"><b data-forma="recaudado">${fmtMoney(s.recaudado)}</b></div>
         <div class="ventas-hero-pagos">Pagos hoy: <b data-forma="pagaron">${s.conteos.pagaronClientes}</b> de <b data-forma="esperados">${s.conteos.esperados}</b></div>
@@ -1615,6 +1614,7 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
         </div>
       </div>
     </div>
+    ${soloLectura ? `<div class="card caja-cerrada-aviso"><b>🔒 Caja cerrada.</b> <span>Esta cartera está en modo de consulta: no se pueden registrar pagos, marcas ni movimientos hasta que se abra la caja. ${req.user.role === 'admin' ? 'Ábrela desde <b>Resumen de carteras</b>.' : 'Víctor la abre desde su panel de carteras.'}</span></div>` : ''}
     <div class="forma-panel" id="forma-panel" hidden>${formaPanelHtml(s, stats.pagosDelDia(portfolio.id, day))}</div>
     ${req.user.role === 'asesor' ? bonoQuincenaHtml(portfolio) : ''}
     <div class="actions-row">
