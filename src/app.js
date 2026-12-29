@@ -1245,6 +1245,24 @@ app.get('/carteras', auth.requireLogin, (req, res) => {
 // calendario. Estos datos los comparten la página de la cartera y el
 // endpoint de actualización en vivo (/cartera/:id/estado), para que el
 // refresco sin recargar pinte EXACTAMENTE lo mismo que una recarga.
+
+// Panel de pagos por forma (Víctor, 2026-12-28): al tocar «Efectivo» o
+// «Transferencia» en el recuadro de Ventas se despliega la lista de los
+// pagos del día que entraron por esa forma, con su hora y monto. Un
+// pago mixto aparece en las dos listas, cada una con su parte.
+function formaPanelHtml(s) {
+  const partes = (s.pagosDelDia || []).map(p => ({ p, d: desglosePago(p) }));
+  const bloque = (esTransf) => {
+    const ps = partes.filter(x => esTransf ? x.d.transferencia > 0 : x.d.efectivo > 0);
+    const monto = (x) => esTransf ? x.d.transferencia : x.d.efectivo;
+    const tot = ps.reduce((a, x) => a + monto(x), 0);
+    const filas = ps.length
+      ? ps.map(x => '<div class="fp-row"><span class="fp-nom">' + esc(x.p.client_name) + '</span><span class="fp-hora">' + esc(String(x.p.created_at || '').slice(11, 16)) + '</span><b>' + fmtMoney(monto(x)) + '</b></div>').join('')
+      : '<p class="fp-vacio">Sin pagos ' + (esTransf ? 'por transferencia' : 'en efectivo') + ' hoy.</p>';
+    return '<div class="fp-lista" data-lista-forma="' + (esTransf ? 'transferencia' : 'efectivo') + '" hidden><div class="fp-head">' + (esTransf ? 'Pagos por transferencia' : 'Pagos en efectivo') + ' · ' + ps.length + ' · ' + fmtMoney(tot) + '</div>' + filas + '</div>';
+  };
+  return bloque(false) + bloque(true);
+}
 function vistaCartera(portfolio) {
   const caja = stats.cajaAbierta(portfolio.id);
   const day = caja ? caja.day_key : todayKey();
@@ -1592,11 +1610,12 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
         <div class="ventas-hero-cifra"><b data-forma="recaudado">${fmtMoney(s.recaudado)}</b></div>
         <div class="ventas-hero-pagos">Pagos hoy: <b data-forma="pagaron">${s.conteos.pagaronClientes}</b> de <b data-forma="esperados">${s.conteos.esperados}</b></div>
         <div class="ventas-hero-pastillas">
-          <div class="ventas-hero-pastilla"><span>EFECTIVO</span><b data-forma="efectivo">${fmtMoney(s.recaudadoEfectivo)}</b></div>
-          <div class="ventas-hero-pastilla"><span>TRANSFERENCIA</span><b data-forma="transferencia">${fmtMoney(s.recaudadoTransferencia)}</b></div>
+          <div class="ventas-hero-pastilla" data-ver-forma="efectivo"><span>EFECTIVO</span><b data-forma="efectivo">${fmtMoney(s.recaudadoEfectivo)}</b></div>
+          <div class="ventas-hero-pastilla" data-ver-forma="transferencia"><span>TRANSFERENCIA</span><b data-forma="transferencia">${fmtMoney(s.recaudadoTransferencia)}</b></div>
         </div>
       </div>
     </div>
+    <div class="forma-panel" id="forma-panel" hidden>${formaPanelHtml(s)}</div>
     ${req.user.role === 'asesor' ? bonoQuincenaHtml(portfolio) : ''}
     <div class="actions-row">
       <a class="btn" href="/cartera/${portfolio.id}/corte">Corte del día</a>
@@ -1677,6 +1696,7 @@ app.get('/cartera/:id/estado', auth.requireLogin, (req, res) => {
     cajaAbierta: !!v.caja,
     totalClientes: v.listaClientes.length,
     cardsHtml: v.listaClientes.map(c => clienteCardHtml(req, c, s, v.soloLectura)).join('') || '<p class="muted">Sin clientes.</p>',
+    formasHtml: formaPanelHtml(s),
     // Mismos totales que la respuesta en vivo del registro de pago: la
     // tira de efectivo/transferencia, las bandas «DINERO DEL DÍA» del
     // menú lateral y la barra de avance se repintan con actualizarTotales.

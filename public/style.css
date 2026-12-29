@@ -1211,3 +1211,14 @@ a.tdato:active { transform: scale(.97); }
 .orden-label { font-size: .88rem; font-weight: 700; color: var(--muted); }
 .ochip { flex: 0 0 auto; border: 1.5px solid var(--border); background: #eef3fa; color: var(--navy2); border-radius: 999px; padding: 6px 12px; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background .2s ease, color .2s ease; }
 .ochip.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+/* Panel de pagos por forma de pago (Ventas, 2026-12-28) */
+.ventas-hero-pastilla[data-ver-forma] { cursor: pointer; }
+.ventas-hero-pastilla[data-ver-forma] span::after { content: ' ▾'; opacity: .65; }
+.ventas-hero-pastilla.activa { outline: 2px solid rgba(255, 255, 255, .6); }
+.forma-panel { background: #fff; border: 1px solid #e3d9de; border-radius: 16px; padding: 12px 14px; margin: 0 0 14px; box-shadow: 0 4px 14px rgba(60, 10, 30, .07); }
+.fp-head { font-weight: 800; color: #4a1030; margin-bottom: 4px; }
+.fp-row { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-top: 1px solid #f3ecef; }
+.fp-nom { flex: 1; min-width: 0; }
+.fp-hora { color: #8d7a84; font-size: .85rem; }
+.fp-vacio { color: #8d7a84; margin: 4px 0; }
