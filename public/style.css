@@ -370,10 +370,14 @@ details.card summary { cursor: pointer; }
 .ventas-hero-fondo { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .ventas-hero-cabecera { border-bottom: 1px solid rgba(255, 255, 255, .18); padding-bottom: 12px; margin-bottom: 14px; }
 .ventas-hero-cabecera .cartera-switch { margin: 0 0 2px; }
-.ventas-hero-cabecera .cartera-switch-nombre { color: #fff; }
-.ventas-hero-cabecera .cartera-switch-flecha { color: rgba(255, 255, 255, .72); }
+/* El nombre y la flecha van en blanco pleno sobre el vino (Víctor,
+   2026-12-29: en su teléfono se veían oscuros y no se apreciaban).
+   La cadena larga de selectores le gana sin duda a la regla base
+   .cartera-switch-nombre / -flecha (color var(--text) / var(--muted)). */
+.ventas-hero .ventas-hero-cabecera .cartera-switch-btn .cartera-switch-nombre { color: #fff; }
+.ventas-hero .ventas-hero-cabecera .cartera-switch-btn .cartera-switch-flecha { color: #fff; }
 .ventas-hero-cabecera .drow { border-bottom: 0; padding-left: 0; padding-right: 0; }
-.ventas-hero-cabecera .drow span { color: #eecdd2; }
+.ventas-hero .ventas-hero-cabecera .drow span { color: #eecdd2; }
 .ventas-hero-cabecera .drow b { color: #fff; text-align: right; }
 .ventas-hero-cabecera .cartera-estado-pie { margin-top: 10px; }
 .ventas-hero-cabecera .rc-chip { background: rgba(255, 255, 255, .16); color: #fff; }
