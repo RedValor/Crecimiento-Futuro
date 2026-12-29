@@ -1250,8 +1250,8 @@ app.get('/carteras', auth.requireLogin, (req, res) => {
 // «Transferencia» en el recuadro de Ventas se despliega la lista de los
 // pagos del día que entraron por esa forma, con su hora y monto. Un
 // pago mixto aparece en las dos listas, cada una con su parte.
-function formaPanelHtml(s) {
-  const partes = (s.pagosDelDia || []).map(p => ({ p, d: desglosePago(p) }));
+function formaPanelHtml(s, pagosDia) {
+  const partes = (pagosDia || []).map(p => ({ p, d: desglosePago(p) }));
   const bloque = (esTransf) => {
     const ps = partes.filter(x => esTransf ? x.d.transferencia > 0 : x.d.efectivo > 0);
     const monto = (x) => esTransf ? x.d.transferencia : x.d.efectivo;
@@ -1615,7 +1615,7 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
         </div>
       </div>
     </div>
-    <div class="forma-panel" id="forma-panel" hidden>${formaPanelHtml(s)}</div>
+    <div class="forma-panel" id="forma-panel" hidden>${formaPanelHtml(s, stats.pagosDelDia(portfolio.id, day))}</div>
     ${req.user.role === 'asesor' ? bonoQuincenaHtml(portfolio) : ''}
     <div class="actions-row">
       <a class="btn" href="/cartera/${portfolio.id}/corte">Corte del día</a>
@@ -1696,7 +1696,7 @@ app.get('/cartera/:id/estado', auth.requireLogin, (req, res) => {
     cajaAbierta: !!v.caja,
     totalClientes: v.listaClientes.length,
     cardsHtml: v.listaClientes.map(c => clienteCardHtml(req, c, s, v.soloLectura)).join('') || '<p class="muted">Sin clientes.</p>',
-    formasHtml: formaPanelHtml(s),
+    formasHtml: formaPanelHtml(s, stats.pagosDelDia(portfolio.id, v.day)),
     // Mismos totales que la respuesta en vivo del registro de pago: la
     // tira de efectivo/transferencia, las bandas «DINERO DEL DÍA» del
     // menú lateral y la barra de avance se repintan con actualizarTotales.
