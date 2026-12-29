@@ -1455,6 +1455,13 @@
     if (fEf && typeof st.recaudadoEfectivo === 'number') fEf.textContent = fmtCents(st.recaudadoEfectivo);
     var fTr = document.querySelector('[data-forma="transferencia"]');
     if (fTr && typeof st.recaudadoTransferencia === 'number') fTr.textContent = fmtCents(st.recaudadoTransferencia);
+    // «Pagos hoy: X de Y» del recuadro de Ventas (vino degradado, opción 5
+    // elegida por Víctor el 2026-12-28): los mismos conteos vivos del
+    // Corte (clientes que ya pagaron de los que hoy les toca).
+    var fPg = document.querySelector('[data-forma="pagaron"]');
+    if (fPg && typeof st.pagaronClientes === 'number') fPg.textContent = String(st.pagaronClientes);
+    var fEs = document.querySelector('[data-forma="esperados"]');
+    if (fEs && typeof st.esperadosHoy === 'number') fEs.textContent = String(st.esperadosHoy);
     // Bloque «DINERO DEL DÍA» del menú lateral: las bandas de colores se
     // refrescan en vivo con el pago (recaudado, efectivo, transferencia,
     // desembolsado, movimientos manuales y saldo de caja).

@@ -1585,7 +1585,18 @@ app.get('/cartera/:id', auth.requireLogin, (req, res) => {
       <div class="cartera-estado-pie">${caja ? `<span class="rc-chip abierta">🟢 Caja abierta desde ${esc(fmtFechaHora(caja.opened_at))}</span>` : s.cerrado ? '<span class="rc-chip info">Día cerrado ✔</span>' : '<span class="rc-chip cerrada">🔒 Caja cerrada</span>'}</div>
     </div>
     ${soloLectura ? `<div class="card caja-cerrada-aviso"><b>🔒 Caja cerrada.</b> <span>Esta cartera está en modo de consulta: no se pueden registrar pagos, marcas ni movimientos hasta que se abra la caja. ${req.user.role === 'admin' ? 'Ábrela desde <b>Resumen de carteras</b>.' : 'Víctor la abre desde su panel de carteras.'}</span></div>` : ''}
-    <div class="formas-strip">💰 Recaudado hoy: <b data-forma="recaudado">${fmtMoney(s.recaudado)}</b> <span class="formas-sep">·</span> Efectivo <b data-forma="efectivo">${fmtMoney(s.recaudadoEfectivo)}</b> <span class="formas-sep">·</span> Transferencia <b data-forma="transferencia">${fmtMoney(s.recaudadoTransferencia)}</b></div>
+    <div class="ventas-hero">
+      <img class="ventas-hero-logo" src="/logo-blanco.png" alt="" aria-hidden="true">
+      <div class="ventas-hero-cont">
+        <div class="ventas-hero-label">RECAUDADO HOY</div>
+        <div class="ventas-hero-cifra"><b data-forma="recaudado">${fmtMoney(s.recaudado)}</b></div>
+        <div class="ventas-hero-pagos">Pagos hoy: <b data-forma="pagaron">${s.conteos.pagaronClientes}</b> de <b data-forma="esperados">${s.conteos.esperados}</b></div>
+        <div class="ventas-hero-pastillas">
+          <div class="ventas-hero-pastilla"><span>EFECTIVO</span><b data-forma="efectivo">${fmtMoney(s.recaudadoEfectivo)}</b></div>
+          <div class="ventas-hero-pastilla"><span>TRANSFERENCIA</span><b data-forma="transferencia">${fmtMoney(s.recaudadoTransferencia)}</b></div>
+        </div>
+      </div>
+    </div>
     ${req.user.role === 'asesor' ? bonoQuincenaHtml(portfolio) : ''}
     <div class="actions-row">
       <a class="btn" href="/cartera/${portfolio.id}/corte">Corte del día</a>
@@ -1679,6 +1690,7 @@ app.get('/cartera/:id/estado', auth.requireLogin, (req, res) => {
       ...(auth.esSupervision(req.user) ? { saldoPorRecaudar: s.saldoPorRecaudar } : {}),
       pctCobrado: s.pctCobrado, cerrado: s.cerrado,
       moraSaldoCents: s.moraSaldoCents, pctMoraSaldo: s.pctMoraSaldo, moraClientes: s.moraClientes,
+      pagaronClientes: s.conteos.pagaronClientes, esperadosHoy: s.conteos.esperados,
     },
     // Conteos del menú lateral (renglones con data-drow) y su mora.
     drawer: {
@@ -2416,6 +2428,7 @@ function respuestaTarjeta(req, res, clientId, portfolioId, day, msg) {
       ...(req.user.role === 'admin' ? { saldoPorRecaudar: s.saldoPorRecaudar } : {}),
       pctCobrado: s.pctCobrado, cerrado: s.cerrado,
       moraSaldoCents: s.moraSaldoCents, pctMoraSaldo: s.pctMoraSaldo, moraClientes: s.moraClientes,
+      pagaronClientes: s.conteos.pagaronClientes, esperadosHoy: s.conteos.esperados,
     },
   });
 }
@@ -2511,6 +2524,7 @@ app.post('/cliente/:id/adelanto', auth.requireLogin, (req, res) => {
         ...(req.user.role === 'admin' ? { saldoPorRecaudar: s.saldoPorRecaudar } : {}),
         pctCobrado: s.pctCobrado, cerrado: s.cerrado,
         moraSaldoCents: s.moraSaldoCents, pctMoraSaldo: s.pctMoraSaldo, moraClientes: s.moraClientes,
+      pagaronClientes: s.conteos.pagaronClientes, esperadosHoy: s.conteos.esperados,
       },
     });
   }
@@ -2555,6 +2569,7 @@ app.post('/cliente/:id/pago', auth.requireLogin, (req, res) => {
         ...(req.user.role === 'admin' ? { saldoPorRecaudar: s.saldoPorRecaudar } : {}),
         pctCobrado: s.pctCobrado, cerrado: s.cerrado,
         moraSaldoCents: s.moraSaldoCents, pctMoraSaldo: s.pctMoraSaldo, moraClientes: s.moraClientes,
+      pagaronClientes: s.conteos.pagaronClientes, esperadosHoy: s.conteos.esperados,
       },
     });
   };

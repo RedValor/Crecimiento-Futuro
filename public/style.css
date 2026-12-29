@@ -332,9 +332,31 @@ details.card summary { cursor: pointer; }
 .sheet-desc input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border, #ccd4dd); border-radius: 10px; font-size: 16px; background: var(--card, #fff); color: var(--text, #111); }
 /* Nota con la descripción del pago en las listas del Corte y el Resumen. */
 .pago-desc { font-size: .88rem; color: var(--muted, #5a6572); margin-top: 2px; }
-/* Tira de desglose por forma de pago en el tablero de la cartera. */
+/* Tira de desglose por forma de pago en el tablero de la cartera.
+   (Sustituida en Ventas por el recuadro .ventas-hero, 2026-12-28; la
+   regla queda por si alguna vista guardada en caché la sigue pidiendo.) */
 .formas-strip { background: var(--card, #fff); border: 1px solid var(--border, #e0e5ec); border-radius: 12px; padding: 10px 14px; margin: 12px 0; font-size: .98rem; }
 .formas-sep { color: var(--muted, #5a6572); margin: 0 4px; }
+/* Recuadro de encabezado de Ventas — «Vino degradado» (opción 5 de las
+   maquetas, elegida por Víctor el 2026-12-28): degradado de vino oscuro
+   (#4a0a16) a vino medio (#7d1a2b), logo CF en blanco como marca de agua
+   chica a la derecha (opacidad .16, recortado por las esquinas
+   redondeadas), «RECAUDADO HOY» con letras espaciadas, la cifra en
+   blanco enorme, «Pagos hoy: X de Y» y el desglose Efectivo /
+   Transferencia en dos pastillas blancas semitransparentes. Los valores
+   se refrescan en vivo con los ganchos data-forma de siempre. */
+.ventas-hero { position: relative; overflow: hidden; border-radius: 18px; margin: 12px 0; padding: 18px 22px 16px; color: #fff; background: linear-gradient(180deg, #4a0a16 0%, #7d1a2b 100%); }
+.ventas-hero-logo { position: absolute; top: 12px; right: 12px; height: 100px; width: auto; opacity: .16; pointer-events: none; }
+.ventas-hero-cont { position: relative; }
+.ventas-hero-label { font-size: .68rem; font-weight: 700; letter-spacing: .34em; color: #eecdd2; }
+.ventas-hero-cifra { font-size: 2.75rem; font-weight: 800; line-height: 1.08; margin-top: 2px; }
+.ventas-hero-pagos { font-size: .95rem; color: #f3dfe2; margin-top: 6px; }
+.ventas-hero-pastillas { display: flex; gap: 12px; margin-top: 14px; }
+.ventas-hero-pastilla { background: rgba(255, 255, 255, .16); border-radius: 9px; padding: 7px 14px 9px; min-width: 0; }
+.ventas-hero-pastilla:first-child { flex: 150 1 0; }
+.ventas-hero-pastilla:last-child { flex: 168 1 0; }
+.ventas-hero-pastilla span { display: block; font-size: .62rem; font-weight: 700; letter-spacing: .09em; color: #eecdd2; white-space: nowrap; }
+.ventas-hero-pastilla b { display: block; font-size: 1.05rem; font-weight: 700; color: #fff; margin-top: 1px; }
 /* Estado de cuenta estilo «Lista de Pagos»: tarjeta resumen. */
 .venta-card { padding: 20px; }
 .venta-top { display: flex; justify-content: space-between; align-items: center; }

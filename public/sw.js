@@ -16,8 +16,8 @@
 //   «sin conexión» de la app, nunca la página gris del navegador.
 // - Notificaciones push: muestra los avisos que manda el servidor (cierre
 //   del día y recordatorio de cobranza) y al tocarlos abre la página.
-const CACHE = 'crecimientofuturo-estaticos-v84';
-const PAGINAS = 'crecimientofuturo-paginas-v84';
+const CACHE = 'crecimientofuturo-estaticos-v85';
+const PAGINAS = 'crecimientofuturo-paginas-v85';
 // Último recurso cuando no hay red ni ninguna página guardada: una
 // pantalla propia y breve de la app (con su logo y el aviso de que los
 // registros del celular se envían solos al volver el internet), en vez
@@ -46,6 +46,7 @@ const ESTATICOS = [
   '/style.css',
   '/app.js',
   '/logo.png',
+  '/logo-blanco.png',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
