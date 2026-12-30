@@ -635,10 +635,14 @@
     // marca hoy (data-status «sin-registrar»), sin condonación de hoy
     // (data-cond) y sin cobertura de adelanto (data-adelanto). El conteo
     // del chip «Todos» usa el mismo predicado, igual que el servidor.
+    // Desde 2026-12-30 (Víctor): los NUEVOS (data-nuevo «1»: alta de hoy
+    // o desembolso de hoy) quedan FUERA de «Todos» siempre, aunque estén
+    // sin registrar; se consultan solo en su apartado «Nuevos».
     function esPendiente(card) {
       return card.getAttribute('data-status') === 'sin-registrar'
         && card.getAttribute('data-cond') !== '1'
-        && card.getAttribute('data-adelanto') !== '1';
+        && card.getAttribute('data-adelanto') !== '1'
+        && card.getAttribute('data-nuevo') !== '1';
     }
     function aplicarFiltro() {
       // Halo difuminado del apartado activo (pedido de Víctor, 2026-12-03):

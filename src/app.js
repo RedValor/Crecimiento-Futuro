@@ -776,11 +776,12 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
   // de hoy (un redesembolso es de un cliente ya registrado: su created_at no
   // es de hoy, pero su desembolso sí, y ahí se consulta ahora que la tarjeta
   // de «Desembolsos de hoy» salió de la página).
+  const esNuevo = c.created_at === day || !!desembolsoHoy;
   // Bajo el nombre de la tarjeta solo va la ubicación (Víctor, 2026-12-04):
   // el teléfono ya tiene su botón de WhatsApp en la tarjeta, y el renglón
   // de desembolso y el de «Crédito: … · N pagos · día» sobran porque abajo
   // ya vienen las cuotas («Le faltan X pagos», «Progreso: n/N»).
-  return `<div class="card client-card cc" data-client-id="${c.id}" data-name="${esc(c.name.toLowerCase())}" data-status="${status}" data-faltas="${nivelSem}" data-nuevo="${c.created_at === day || desembolsoHoy ? '1' : '0'}" data-cond="${condonadoHoyCents > 0 ? '1' : '0'}" data-adelanto="${pagadoConAdelanto ? '1' : '0'}" data-restan="${Number(c.cuotas_restantes) || 0}" data-pagohora="${pagosHoy.length ? (pagosHoy[0].created_at || '') : ''}" data-hoy="${tocaHoy ? '1' : '0'}" data-resumen="Cuota ${fmtMoney(c.cuota_cents)} · Saldo ${fmtMoney(c.saldo_cents)}">
+  return `<div class="card client-card cc" data-client-id="${c.id}" data-name="${esc(c.name.toLowerCase())}" data-status="${status}" data-faltas="${nivelSem}" data-nuevo="${esNuevo ? '1' : '0'}" data-cond="${condonadoHoyCents > 0 ? '1' : '0'}" data-adelanto="${pagadoConAdelanto ? '1' : '0'}" data-restan="${Number(c.cuotas_restantes) || 0}" data-pagohora="${pagosHoy.length ? (pagosHoy[0].created_at || '') : ''}" data-hoy="${tocaHoy ? '1' : '0'}" data-resumen="Cuota ${fmtMoney(c.cuota_cents)} · Saldo ${fmtMoney(c.saldo_cents)}">
       <div class="cc-head">
         <div class="cc-toprow">
           <div class="cc-name">${esc(c.name)}</div>
@@ -789,6 +790,7 @@ function clienteCardHtml(req, c, s, soloLectura = false) {
         </div>
         <div class="cc-addr">${PIN_SVG}<span>${c.direccion ? esc(c.direccion) : 'Sin registrar'}</span></div>
         ${tocaHoy ? '<span class="cc-badge hoy">● Hoy</span>' : ''} <span class="cc-badge dias">${esc(marcaDiasPago(c))}</span>
+        ${esNuevo ? '<span class="cc-badge nuevo">nuevo</span>' : ''}
         ${marca && marca.reason === 'nuevo_desembolso' ? '<span class="cc-badge">Desembolsó de nuevo</span>' : ''}
         ${semaforo}
       </div>
@@ -1368,7 +1370,11 @@ function vistaCartera(portfolio) {
   // 0), para que el conteo del servidor y el reconteo coincidan. Con la
   // lista completa de activos (2026-12-03), «Todos» muestra a todos los
   // pendientes de registrar, les toque pagar hoy o no.
-  const nPendientes = listaClientes.filter(c => !idsPagaron.has(c.id) && !idsPagaronAdelanto.has(c.id) && !idsMarcasHoy.has(c.id) && !idsCondonacionesHoy.has(c.id) && !idsCondonadosHoy.has(c.id)).length;
+  // Desde 2026-12-30 (Víctor): los clientes NUEVOS (el mismo criterio
+  // del chip «Nuevos»: alta de hoy o desembolso de hoy) NO cuentan en
+  // «Todos» ni aparecen en ese apartado, para que no se confundan con
+  // la ruta de cobro; se consultan solo en «Nuevos».
+  const nPendientes = listaClientes.filter(c => !idsPagaron.has(c.id) && !idsPagaronAdelanto.has(c.id) && !idsMarcasHoy.has(c.id) && !idsCondonacionesHoy.has(c.id) && !idsCondonadosHoy.has(c.id) && !(c.created_at === day || idsDesembolsoHoy.has(c.id))).length;
   return {
     caja, day, s, soloLectura, activos, porVisitarHoy, condonadosHoy, idsCondonadosHoy, saldadosHoy, idsSaldadosHoy, idsOcultarTerminados, listaClientes,
     conteos: { nPagaron, nNoPagaron, nSinRegistrar, nCriticos, nNuevos, nCondonaciones, nAdelantos, nPendientes },

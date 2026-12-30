@@ -640,6 +640,10 @@ a.drow-link:active { background: #f6f9fc; }
    ruta del día y la de su(s) día(s) de pago para todos los activos. */
 .cc-badge.hoy { background: var(--ok-tint); color: var(--ok-dark); }
 .cc-badge.dias { background: var(--gray-tint); color: var(--slate); }
+/* Leyenda «nuevo» (Víctor, 2026-12-30): pastilla pequeña y discreta junto
+   a las demás insignias de la tarjeta, en el verde del apartado
+   «Nuevos», para distinguir a los clientes nuevos sin confundirlos. */
+.cc-badge.nuevo { background: var(--ok-tint); color: var(--ok-dark); text-transform: lowercase; }
 .fchip.crit.active { background: var(--bad-tint); border-color: #efc3c0; color: var(--bad-dark); }
 
 /* ---------- Tarjeta limpia y hoja de opciones al tocar el cliente ---------- */
