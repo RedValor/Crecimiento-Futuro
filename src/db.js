@@ -10252,3 +10252,368 @@ db.tx = function (fn) {
     }
   }
 }
+
+// ============================================================
+// FIX ÚNICO 2026-12-31 (fix_nathanael_30dic_v2_20261231):
+// COMPLEMENTO DEL AJUSTE DEL 2026-12-30 DE LA CARTERA 4
+// (Nathanael Candelario Martinez) CONTRA SU HOJA DE EXCEL.
+//
+// CONTEXTO: el ajuste anterior de hoy (fix_nathanael_30dic_
+// 20261231) aplicó 17 de sus 20 partidas y el Corte del
+// 2026-12-30 de la cartera 4 quedó verificado en $17,471.00
+// recaudados, 40 pagos, 7 «No dio pago», «Entrega de lo
+// recolectado» $17,471.00 y saldo de caja $0. Quedaron dos
+// cabos de ese ajuste, que este complemento cierra por la
+// misma orden de Víctor de ajustar ese día a su hoja:
+//   1) ALICIA DEL CARMEN HERNANDEZ DE LA CRUZ — corrección de
+//      monto: su pago aplicado del 2026-12-30 en la app es de
+//      $165.00 y la hoja dice $193.00. El ajuste anterior la
+//      omitió porque localizó el pago SOLO en su crédito nuevo
+//      del 2026-12-30 ($3,500.00) y el pago no está asentado en
+//      ese registro. Esta vez el pago se localiza por el NOMBRE
+//      de la persona + cartera 4 + day_key 2026-12-30 + monto
+//      actual EXACTAMENTE $165.00, sea cual sea el crédito de
+//      esa persona al que esté asentado; si hay más de un pago
+//      suyo ese día por ese monto, o más de una persona con ese
+//      nombre en la cartera con ese pago, la partida se OMITE y
+//      se dice. La corrección ($165.00 → $193.00, +$28.00)
+//      repara la cadena de «saldo de antes» / «cuotas de antes»
+//      de ese crédito (y de sus pagos posteriores, si los hay)
+//      como en los arreglos anteriores; si la cadena no se
+//      puede garantizar, se omite.
+//   2) PETRONA LAZARO MATEO — quitar su marca «No dio pago»
+//      (sin_pago) del 2026-12-30: su pago de $193.00 de ese día
+//      YA quedó registrado por el ajuste anterior (folio
+//      #8250), pero la marca sigue visible en el corte. Guardas:
+//      existe su pago aplicado del 2026-12-30 por $193.00 y
+//      existe la marca; se elimina SOLO la marca, sin tocar el
+//      pago ni su saldo. Esta partida NO mueve dinero.
+//   PARTIDA FINAL — ENTREGA: SOLO si la partida 1 aplicó, la
+//   «Entrega de lo recolectado» del 2026-12-30 de la cartera 4
+//   se ajusta de $17,471.00 a $17,499.00 (+$28.00), solo si
+//   existe exactamente una y su monto actual es $17,471.00;
+//   si no, se omite y se dice. Con todo aplicado, el Corte del
+//   2026-12-30 de la cartera 4 queda en $17,499.00 recaudados,
+//   40 pagos (la partida 1 es corrección, no pago nuevo), 6
+//   «No dio pago», entrega $17,499.00 y saldo $0.
+//
+// GUARDIAS: cada partida corre con su propio SAVEPOINT: la que
+// no cumpla se OMITE sola, con su causa exacta en la bitácora
+// de la cartera 4, y las demás aplican. El veredicto completo
+// queda en la bitácora de la cartera 4 en la misma transacción
+// que el texto final de la marca, porque los logs de Render no
+// son accesibles.
+//
+// EJECUCIÓN ÚNICA: este fix RECLAMA su marca en config con un
+// INSERT OR IGNORE atómico y confirmado ANTES de hacer
+// cualquier otra cosa: si la marca ya existe, el bloque no hace
+// nada (ni la operación ni el veredicto se repiten). NO se abre
+// ni se cierra ninguna caja, no se toca a ningún otro cliente
+// ni cartera, ni otros movimientos o desembolsos, ni
+// condonaciones, ni marcas de adelanto. Corre UNA sola vez
+// (marca en config). SW a v95.
+{
+  const MARCA_FIX_NV = 'fix_nathanael_30dic_v2_20261231';
+  const reclamoNV = db.prepare('INSERT OR IGNORE INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_NV,
+    'reclamado 2026-12-31: un arranque tomó este fix; el veredicto queda asentado en la bitácora de la cartera 4 y este fix no se reintenta solo');
+  if (reclamoNV.changes === 1) {
+    const PID_NV = 4;
+    const DIA_NV = '2026-12-30';
+    const DIA31_NV = '2026-12-31';
+    const ALICIA_NV = { nombre: 'Alicia del Carmen Hernandez de la Cruz', antes: 16500, despues: 19300 };
+    const PETRONA_NV = { nombre: 'Petrona Lazaro Mateo', pago: 19300 };
+    const ENTREGA_NV = { antes: 1747100, despues: 1749900 };
+    const TOTAL_PARTIDAS_NV = 3;
+    const victorNV = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidNV = victorNV ? victorNV.id : null;
+    const dineroNV = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normNV = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const distNV = (a, b) => {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+        prev = cur;
+      }
+      return prev[n];
+    };
+    // Localiza los registros de la cartera 4 con ese nombre: primero
+    // coincidencia exacta normalizada; si no hay, tolerancia corta.
+    const localizarNV = (nombre) => {
+      const todos = db.prepare('SELECT * FROM clients WHERE portfolio_id = ?').all(PID_NV);
+      const exactos = todos.filter((c) => normNV(c.name) === normNV(nombre));
+      if (exactos.length) return exactos;
+      return todos.filter((c) => distNV(normNV(c.name), normNV(nombre)) <= 2);
+    };
+    const asentarNV = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidNV, 'victor', PID_NV, null, accion, detalle);
+      db.prepare('UPDATE config SET value = ? WHERE key = ?').run(marcaValor, MARCA_FIX_NV);
+    };
+    const asentarCliNV = (cliId, accion, detalle) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidNV, 'victor', PID_NV, cliId, accion, detalle);
+    };
+    // Pagos aplicados POSTERIORES al día del ajuste, en orden de cadena.
+    const posterioresNV = (cliId) => db.prepare('SELECT id, day_key, amount_cents, saldo_antes_cents, cuotas_antes FROM payments WHERE client_id = ? AND applied = 1 AND day_key > ? ORDER BY day_key, id').all(cliId, DIA_NV);
+    // Simula el tramo de cadena que baja «delta» a partir de un ancla
+    // (saldoAntesAncla, montoAncla): devuelve '' si el tramo es
+    // continuo y cierra en saldoFinal, o la causa si no se puede
+    // garantizar.
+    const tramoNV = (saldoAntesAncla, montoAncla, posts, deltaSim, saldoFinal) => {
+      let corre = saldoAntesAncla - montoAncla;
+      for (const p of posts) {
+        if (p.saldo_antes_cents == null) return `su pago posterior #${p.id} del ${p.day_key} no trae «saldo de antes» asentado: no se puede garantizar su cadena`;
+        if (p.saldo_antes_cents - deltaSim !== corre) return `su pago posterior #${p.id} del ${p.day_key} trae «saldo de antes» ${dineroNV(p.saldo_antes_cents)} y, con este asiento, correspondería ${dineroNV(corre + deltaSim)} antes de repararlo (su cadena no baja pareja): no se puede garantizar su cadena`;
+        corre -= p.amount_cents;
+      }
+      if (corre !== saldoFinal) return `su cadena no cierra contra su saldo (cerraría en ${dineroNV(corre)} y su saldo es ${dineroNV(saldoFinal)}): no se puede garantizar y no se toca`;
+      return '';
+    };
+    try {
+      const antesNV = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_NV);
+      const cajaNV = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_NV);
+      const aplicadasNV = [], saltadasNV = [];
+      let aliciaAplicoNV = false;
+      db.tx(() => {
+        // ============ Partida 1: corrección del pago de Alicia del Carmen ($165.00 → $193.00) ============
+        {
+          const caso = ALICIA_NV;
+          const delta = caso.despues - caso.antes;
+          let razon = '';
+          let cli = null;
+          let pago = null;
+          let posts = [];
+          let nuevoEf = null, nuevoTr = null;
+          const pool = localizarNV(caso.nombre);
+          if (pool.length === 0) razon = `no se encontró ningún cliente con su nombre en la cartera 4: no es el caso verificado`;
+          else {
+            const hallados = [];
+            for (const c of pool) {
+              const ps = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ?').all(c.id, DIA_NV, caso.antes);
+              for (const p of ps) hallados.push({ cli: c, pago: p });
+            }
+            if (hallados.length === 0) razon = `no se encontró ningún pago suyo aplicado del ${DIA_NV} por ${dineroNV(caso.antes)} (el monto verificado en la app) en ninguno de sus ${pool.length} registro(s) de la cartera 4: algo cambió después de la verificación`;
+            else if (hallados.length > 1) razon = `hay ${hallados.length} pagos suyos aplicados del ${DIA_NV} por ${dineroNV(caso.antes)} en la cartera 4 (folios ${hallados.map((h) => '#' + h.pago.id).join(', ')}): puede haber más de un pago suyo ese día o más de una persona con su nombre y no se puede saber cuál es el verificado; no se toca`;
+            else { cli = hallados[0].cli; pago = hallados[0].pago; }
+          }
+          if (cli && !razon) {
+            if (pago.saldo_antes_cents == null) razon = `su pago del ${DIA_NV} por ${dineroNV(caso.antes)} no trae «saldo de antes» asentado (es del historial): no se puede garantizar su cadena y no se toca`;
+            else {
+              const nCondPost = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ? AND day_key > ?').get(cli.id, DIA_NV).n;
+              if (nCondPost > 0) razon = `trae ${nCondPost} condonación(es) posterior(es) al ${DIA_NV} en el crédito de este pago y su cadena ya no se puede reconstruir solo con pagos: no se toca`;
+              else {
+                const condMismoDia = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ? AND day_key = ? AND created_at >= ?').get(cli.id, DIA_NV, pago.created_at).n;
+                if (condMismoDia > 0) razon = `trae una condonación del ${DIA_NV} registrada después de este pago: como en la app, primero se resuelve esa condonación y no se toca el pago`;
+                else {
+                  posts = posterioresNV(cli.id);
+                  const sumaPosts = posts.reduce((s, p) => s + p.amount_cents, 0);
+                  if (pago.saldo_antes_cents - caso.antes - sumaPosts !== cli.saldo_cents) razon = `su saldo vivo es ${dineroNV(cli.saldo_cents)} y por su pago del ${DIA_NV} (saldo de antes ${dineroNV(pago.saldo_antes_cents)}, monto ${dineroNV(caso.antes)}) y sus ${posts.length} pago(s) posteriores correspondería ${dineroNV(pago.saldo_antes_cents - caso.antes - sumaPosts)}: algo cambió después de la verificación`;
+                  else if (cli.saldo_cents < delta) razon = `su saldo vivo es ${dineroNV(cli.saldo_cents)} y la corrección es de +${dineroNV(delta)}: aplicarla lo dejaría en negativo y no se toca`;
+                  else {
+                    const ef = pago.efectivo_cents, tr = pago.transferencia_cents;
+                    if (ef == null && tr == null) {
+                      if (pago.metodo === 'transferencia') { nuevoEf = 0; nuevoTr = caso.despues; }
+                      else { nuevoEf = caso.despues; nuevoTr = 0; }
+                    } else if (Number(ef) === caso.antes && Number(tr) === 0) { nuevoEf = caso.despues; nuevoTr = 0; }
+                    else if (Number(tr) === caso.antes && Number(ef) === 0) { nuevoEf = 0; nuevoTr = caso.despues; }
+                    else razon = `su pago del ${DIA_NV} es mixto (efectivo ${dineroNV(ef || 0)}, transferencia ${dineroNV(tr || 0)}) y la hoja no dice el reparto de la corrección: no se toca`;
+                    if (!razon) {
+                      const mal = tramoNV(pago.saldo_antes_cents, caso.despues, posts, delta, cli.saldo_cents - delta);
+                      if (mal) razon = mal;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (razon) {
+            saltadasNV.push(`${caso.nombre} (corrección de monto) — ${razon}`);
+            asentarCliNV(cli ? cli.id : null, 'No aplicó una partida del ajuste complementario de la cartera de Nathanael del 2026-12-30',
+              `Orden de Víctor (2026-12-31): corregir el pago del ${DIA_NV} de ${caso.nombre} de ${dineroNV(caso.antes)} (lo que trae la app) a ${dineroNV(caso.despues)} (lo que trae la hoja de Nathanael), buscándolo por su nombre en cualquiera de sus créditos de la cartera 4. No aplicado: ${razon}. Su pago sigue en ${dineroNV(caso.antes)} y su saldo como estaba.`);
+          } else {
+            const spA = `sp_nv_alicia_${pago.id}`;
+            db.exec(`SAVEPOINT ${spA}`);
+            try {
+              const nuevoMetodo = nuevoEf > 0 && nuevoTr > 0 ? pago.metodo : (nuevoTr > 0 ? 'transferencia' : 'efectivo');
+              db.prepare('UPDATE payments SET amount_cents = ?, efectivo_cents = ?, transferencia_cents = ?, metodo = ? WHERE id = ?')
+                .run(caso.despues, nuevoEf, nuevoTr, nuevoMetodo, pago.id);
+              let reparados = 0;
+              if (posts.length) {
+                const updCad = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+                for (const p of posts) {
+                  const nuevoAntes = p.saldo_antes_cents - delta;
+                  updCad.run(nuevoAntes, Math.round((nuevoAntes / cli.cuota_cents) * 100) / 100, p.id);
+                  reparados++;
+                }
+              }
+              const saldoNuevo = cli.saldo_cents - delta;
+              const cuotasFinal = saldoNuevo === 0 ? 0 : Math.round((saldoNuevo / cli.cuota_cents) * 100) / 100;
+              if (saldoNuevo === 0) {
+                const diaTermino = posts.length ? posts[posts.length - 1].day_key : DIA_NV;
+                db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ?, termino_day_key = ? WHERE id = ?').run(saldoNuevo, cuotasFinal, diaTermino, cli.id);
+              } else {
+                db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(saldoNuevo, cuotasFinal, cli.id);
+              }
+              // ---------- Reverificación ----------
+              const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+              if (!cliN || cliN.saldo_cents !== saldoNuevo) throw new Error(`su saldo quedó en ${cliN ? dineroNV(cliN.saldo_cents) : '—'} y no en ${dineroNV(saldoNuevo)}`);
+              const reg = db.prepare('SELECT * FROM payments WHERE id = ?').get(pago.id);
+              if (!reg || reg.amount_cents !== caso.despues || reg.day_key !== DIA_NV || reg.applied !== 1) throw new Error(`su pago del ${DIA_NV} no quedó en ${dineroNV(caso.despues)}`);
+              if (reg.saldo_antes_cents !== pago.saldo_antes_cents) throw new Error(`su pago del ${DIA_NV} cambió su «saldo de antes» a ${dineroNV(reg.saldo_antes_cents)} y debía quedarse en ${dineroNV(pago.saldo_antes_cents)}`);
+              if (Number(reg.efectivo_cents) !== nuevoEf || Number(reg.transferencia_cents) !== nuevoTr) throw new Error(`el desglose de su pago del ${DIA_NV} no quedó como debía (efectivo ${dineroNV(reg.efectivo_cents)}, transferencia ${dineroNV(reg.transferencia_cents)})`);
+              const postsN = posterioresNV(cli.id);
+              const malN = tramoNV(reg.saldo_antes_cents, reg.amount_cents, postsN, 0, saldoNuevo);
+              if (malN) throw new Error(`su cadena recalculada no cierra: ${malN}`);
+              const nAdel31 = db.prepare('SELECT COUNT(*) AS n FROM adelantos WHERE client_id = ? AND day_key = ?').get(cli.id, DIA31_NV).n;
+              asentarCliNV(cli.id, 'Corrigió el monto de su pago del 2026-12-30 contra la hoja',
+                `Ajuste complementario contra la hoja de Nathanael del 2026-12-30 (orden de Víctor, 2026-12-31): su pago de ese día era de ${dineroNV(caso.antes)} en la app y la hoja trae ${dineroNV(caso.despues)}; quedó corregido a ${dineroNV(caso.despues)} (folio #${pago.id}, asentado en su crédito cliente ${cli.id}). Saldo: de ${dineroNV(cli.saldo_cents)} a ${dineroNV(saldoNuevo)}.${reparados ? ` Se reparó el «saldo de antes» de ${reparados} pago(s) posteriores suyos para que su cadena siga continua.` : ''}${nAdel31 ? ` Su marca de adelanto del ${DIA31_NV} NO se tocó (no es pago con dinero).` : ''} No se tocó ningún otro pago suyo.`);
+              db.exec(`RELEASE ${spA}`);
+              aliciaAplicoNV = true;
+              aplicadasNV.push(`${caso.nombre}: pago del ${DIA_NV} corregido de ${dineroNV(caso.antes)} a ${dineroNV(caso.despues)} (folio #${pago.id}) → saldo ${dineroNV(saldoNuevo)}${reparados ? ` (cadena reparada en ${reparados} pago(s) posteriores)` : ''}`);
+            } catch (eA) {
+              db.exec(`ROLLBACK TO ${spA}`);
+              db.exec(`RELEASE ${spA}`);
+              const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eA && eA.message}`;
+              saltadasNV.push(`${caso.nombre} (corrección de monto) — ${causa}`);
+              asentarCliNV(cli.id, 'No aplicó una partida del ajuste complementario de la cartera de Nathanael del 2026-12-30',
+                `Orden de Víctor (2026-12-31): corregir el pago del ${DIA_NV} de ${caso.nombre} de ${dineroNV(caso.antes)} a ${dineroNV(caso.despues)} según la hoja de Nathanael. No aplicado: ${causa}. Su pago sigue en ${dineroNV(caso.antes)} y su saldo como estaba.`);
+            }
+          }
+        }
+        // ============ Partida 2: quitar la marca «No dio pago» de Petrona Lazaro Mateo del 2026-12-30 ============
+        {
+          const caso = PETRONA_NV;
+          let razon = '';
+          let cliPago = null;
+          let pagoPet = null;
+          let marcasSP = [];
+          const pool = localizarNV(caso.nombre);
+          if (pool.length === 0) razon = `no se encontró ningún cliente con su nombre en la cartera 4: no es el caso verificado`;
+          else {
+            const hallados = [];
+            for (const c of pool) {
+              const ps = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ?').all(c.id, DIA_NV, caso.pago);
+              for (const p of ps) hallados.push({ cli: c, pago: p });
+            }
+            if (hallados.length === 0) razon = `no se encontró su pago aplicado del ${DIA_NV} por ${dineroNV(caso.pago)} (el que asentó el ajuste anterior) en ninguno de sus ${pool.length} registro(s) de la cartera 4: sin ese pago NO se quita la marca`;
+            else if (hallados.length > 1) razon = `hay ${hallados.length} pagos suyos aplicados del ${DIA_NV} por ${dineroNV(caso.pago)} en la cartera 4 (folios ${hallados.map((h) => '#' + h.pago.id).join(', ')}): no se puede garantizar cuál es el del ajuste anterior y no se toca`;
+            else {
+              cliPago = hallados[0].cli;
+              pagoPet = hallados[0].pago;
+              const otrasRazones = [];
+              for (const c of pool) {
+                const ms = db.prepare('SELECT * FROM no_payments WHERE client_id = ? AND day_key = ?').all(c.id, DIA_NV);
+                for (const m of ms) {
+                  if (m.reason === 'sin_pago') marcasSP.push({ cli: c, marca: m });
+                  else otrasRazones.push(m.reason);
+                }
+              }
+              if (marcasSP.length === 0) razon = otrasRazones.length
+                ? `trae ${otrasRazones.length} marca(s) de ese día pero ninguna es «sin_pago» (son: ${otrasRazones.join(', ')}): no es la marca verificada y no se toca`
+                : `ya no trae ninguna marca de «No dio pago» del ${DIA_NV} en la cartera 4: no hay nada que quitar`;
+            }
+          }
+          if (razon) {
+            saltadasNV.push(`${caso.nombre} (quitar marca de no pago) — ${razon}`);
+            asentarCliNV(cliPago ? cliPago.id : null, 'No aplicó una partida del ajuste complementario de la cartera de Nathanael del 2026-12-30',
+              `Orden de Víctor (2026-12-31): quitar la marca de «No dio pago» del ${DIA_NV} de ${caso.nombre}, porque su pago de ${dineroNV(caso.pago)} de ese día ya está registrado (folio #8250) y la marca sigue visible en el corte. No aplicado: ${razon}. No se quitó ninguna marca suya y su pago no se tocó.`);
+          } else {
+            const spP = `sp_nv_petrona_${pagoPet.id}`;
+            db.exec(`SAVEPOINT ${spP}`);
+            try {
+              const saldoAntesPet = cliPago.saldo_cents;
+              const delMarca = db.prepare('DELETE FROM no_payments WHERE id = ?');
+              for (const m of marcasSP) delMarca.run(m.marca.id);
+              // ---------- Reverificación ----------
+              let quedan = 0;
+              for (const c of pool) quedan += db.prepare("SELECT COUNT(*) AS n FROM no_payments WHERE client_id = ? AND day_key = ? AND reason = 'sin_pago'").get(c.id, DIA_NV).n;
+              if (quedan !== 0) throw new Error(`aún quedan ${quedan} marca(s) de «No dio pago» suyas del ${DIA_NV}`);
+              const regP = db.prepare('SELECT * FROM payments WHERE id = ?').get(pagoPet.id);
+              if (!regP || regP.amount_cents !== caso.pago || regP.day_key !== DIA_NV || regP.applied !== 1) throw new Error(`su pago del ${DIA_NV} (folio #${pagoPet.id}) ya no está como debía: esta partida no debía tocarlo y se revierte`);
+              const cliPN = db.prepare('SELECT * FROM clients WHERE id = ?').get(cliPago.id);
+              if (!cliPN || cliPN.saldo_cents !== saldoAntesPet) throw new Error(`su saldo cambió de ${dineroNV(saldoAntesPet)} a ${cliPN ? dineroNV(cliPN.saldo_cents) : '—'}: esta partida no mueve dinero y se revierte`);
+              asentarCliNV(cliPago.id, 'Quitó la marca de «No dio pago» del 2026-12-30 contra la hoja',
+                `Ajuste complementario contra la hoja de Nathanael del 2026-12-30 (orden de Víctor, 2026-12-31): se le quitó la marca de «No dio pago» de ese día (${marcasSP.length} marca(s) eliminada(s)), porque su pago de ${dineroNV(caso.pago)} de ese día ya está registrado (folio #${pagoPet.id}) y la marca seguía visible en el corte. SOLO se quitó la marca: su pago NO se tocó y su saldo sigue en ${dineroNV(saldoAntesPet)}.`);
+              db.exec(`RELEASE ${spP}`);
+              aplicadasNV.push(`${caso.nombre}: marca «No dio pago» del ${DIA_NV} eliminada (${marcasSP.length} marca(s)); su pago de ${dineroNV(caso.pago)} (folio #${pagoPet.id}) y su saldo ${dineroNV(saldoAntesPet)} no se tocaron`);
+            } catch (eP) {
+              db.exec(`ROLLBACK TO ${spP}`);
+              db.exec(`RELEASE ${spP}`);
+              const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eP && eP.message}`;
+              saltadasNV.push(`${caso.nombre} (quitar marca de no pago) — ${causa}`);
+              asentarCliNV(cliPago.id, 'No aplicó una partida del ajuste complementario de la cartera de Nathanael del 2026-12-30',
+                `Orden de Víctor (2026-12-31): quitar la marca de «No dio pago» del ${DIA_NV} de ${caso.nombre}. No aplicado: ${causa}. No se quitó ninguna marca suya y su pago no se tocó.`);
+            }
+          }
+        }
+        // ============ Partida final: cuadre del 30/12 (entrega de lo recolectado) ============
+        {
+          let razon = '';
+          let movE = null;
+          if (!aliciaAplicoNV) razon = 'la corrección de monto de Alicia del Carmen no aplicó: sin ese dinero nuevo, mover la entrega descuadraría el corte y no se toca (la marca de Petrona no mueve dinero)';
+          else {
+            const filas = db.prepare("SELECT * FROM movimientos WHERE portfolio_id = ? AND day_key = ? AND tipo = 'egreso' AND descripcion = 'Entrega de lo recolectado'").all(PID_NV, DIA_NV);
+            if (filas.length !== 1) razon = `los egresos «Entrega de lo recolectado» del ${DIA_NV} en la cartera 4 son ${filas.length} y el caso verificado es exactamente uno: no se toca`;
+            else if (filas[0].monto_cents !== ENTREGA_NV.antes) razon = `la entrega del ${DIA_NV} trae ${dineroNV(filas[0].monto_cents)} y no ${dineroNV(ENTREGA_NV.antes)} (la verificada tras el ajuste anterior): algo cambió después de la verificación`;
+            else movE = filas[0];
+          }
+          if (razon) {
+            saltadasNV.push(`Entrega de lo recolectado del ${DIA_NV} — ${razon}`);
+            asentarCliNV(null, 'No aplicó una partida del ajuste complementario de la cartera de Nathanael del 2026-12-30',
+              `Orden de Víctor (2026-12-31): si la corrección del pago de Alicia del Carmen Hernandez de la Cruz aplica (+${dineroNV(ALICIA_NV.despues - ALICIA_NV.antes)} al ${DIA_NV}), la «Entrega de lo recolectado» de ese día de la cartera 4 pasa de ${dineroNV(ENTREGA_NV.antes)} a ${dineroNV(ENTREGA_NV.despues)} para que el corte siga en $0. No aplicado: ${razon}. La entrega sigue en ${dineroNV(ENTREGA_NV.antes)}.`);
+          } else {
+            const spE = 'sp_nv_entrega30';
+            db.exec(`SAVEPOINT ${spE}`);
+            try {
+              db.prepare('UPDATE movimientos SET monto_cents = ? WHERE id = ?').run(ENTREGA_NV.despues, movE.id);
+              const movN = db.prepare('SELECT * FROM movimientos WHERE id = ?').get(movE.id);
+              if (!movN || movN.monto_cents !== ENTREGA_NV.despues) throw new Error('la entrega no quedó con el monto nuevo');
+              asentarCliNV(null, 'Ajustó la entrega de lo recolectado del 2026-12-30',
+                `Ajuste complementario contra la hoja de Nathanael del 2026-12-30 (orden de Víctor, 2026-12-31): la «Entrega de lo recolectado» de ese día de la cartera 4 pasó de ${dineroNV(ENTREGA_NV.antes)} a ${dineroNV(ENTREGA_NV.despues)}, para que el corte del ${DIA_NV} siga cuadrando en $0 con la corrección del pago de Alicia del Carmen Hernandez de la Cruz (+${dineroNV(ALICIA_NV.despues - ALICIA_NV.antes)}). La marca quitada a Petrona Lazaro Mateo no mueve dinero.`);
+              db.exec(`RELEASE ${spE}`);
+              aplicadasNV.push(`Entrega de lo recolectado del ${DIA_NV}: de ${dineroNV(ENTREGA_NV.antes)} a ${dineroNV(ENTREGA_NV.despues)} (+${dineroNV(ENTREGA_NV.despues - ENTREGA_NV.antes)}, por la corrección de Alicia del Carmen) (el corte sigue en $0)`);
+            } catch (eE) {
+              db.exec(`ROLLBACK TO ${spE}`);
+              db.exec(`RELEASE ${spE}`);
+              const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eE && eE.message}`;
+              saltadasNV.push(`Entrega de lo recolectado del ${DIA_NV} — ${causa}`);
+              asentarCliNV(null, 'No aplicó una partida del ajuste complementario de la cartera de Nathanael del 2026-12-30',
+                `Orden de Víctor (2026-12-31): la «Entrega de lo recolectado» del ${DIA_NV} de la cartera 4 pasa a ${dineroNV(ENTREGA_NV.despues)} para que el corte siga en $0. No aplicado: ${causa}. La entrega sigue en ${dineroNV(ENTREGA_NV.antes)}.`);
+            }
+          }
+        }
+        // ---------- Veredicto general ----------
+        const despuesNV = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_NV);
+        const detalleNV = [
+          `Orden de Víctor (2026-12-31) sobre la cartera 4 (Nathanael Candelario Martinez): complemento del ajuste de hoy contra su hoja del 2026-12-30, que aplicó 17 de 20 partidas y dejó el corte verificado en $17,471.00 recaudados, 40 pagos, 7 «No dio pago», entrega de $17,471.00 y saldo $0. Este complemento cierra los dos cabos que quedaron: (1) la corrección del pago del 2026-12-30 de Alicia del Carmen Hernandez de la Cruz, de $165.00 (app) a $193.00 (hoja), que el ajuste anterior omitió por buscar el pago solo en su crédito nuevo de ese día; aquí se localiza por su nombre, el día y el monto exacto, en cualquiera de sus créditos de la cartera 4; y (2) la marca de «No dio pago» del 2026-12-30 de Petrona Lazaro Mateo, que sigue visible en el corte aunque su pago de $193.00 de ese día sí quedó registrado (folio #8250): se quita SOLO la marca, sin tocar su pago ni su saldo. Si la corrección de Alicia aplica, la «Entrega de lo recolectado» de ese día se ajusta de $17,471.00 a $17,499.00 (+$28.00) para que el corte siga en $0. Con todo aplicado, el Corte del 2026-12-30 de la cartera 4 queda en $17,499.00 recaudados, 40 pagos (la corrección no es pago nuevo) y 6 «No dio pago».`,
+          `Aplicadas (${aplicadasNV.length} de ${TOTAL_PARTIDAS_NV}): ${aplicadasNV.length ? aplicadasNV.join(' · ') : 'ninguna'}.`,
+          saltadasNV.length ? `Omitidas (${saltadasNV.length}): ${saltadasNV.join(' · ')}.` : 'Sin partidas omitidas.',
+          `Dinero que cambia en el Corte del ${DIA_NV} de la cartera 4: ${aliciaAplicoNV ? `+${dineroNV(ALICIA_NV.despues - ALICIA_NV.antes)} (la corrección del pago de Alicia del Carmen)` : '$0.00 (la corrección de Alicia del Carmen no aplicó; la marca de Petrona no mueve dinero)'}.`,
+          `Cartera 4 antes: ${antesNV.n} créditos activos, ${dineroNV(antesNV.s)} de saldo. Después: ${despuesNV.n} créditos activos, ${dineroNV(despuesNV.s)} de saldo.`,
+          `Caja de la cartera 4 al aplicar: ${cajaNV ? `abierta con día ${cajaNV.day_key}` : 'sin caja abierta'} (la del ${DIA_NV} ya estaba cerrada; no se abrió ni se cerró ninguna caja).`,
+          'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni otros movimientos o desembolsos, ni condonaciones, ni marcas de adelanto, ni el pago de Petrona Lazaro Mateo.',
+        ].join(' ');
+        asentarNV(aplicadasNV.length ? 'Aplicó el ajuste complementario de la cartera de Nathanael del 2026-12-30' : 'No aplicó el ajuste complementario de la cartera de Nathanael del 2026-12-30',
+          detalleNV,
+          aplicadasNV.length
+            ? `aplicado 2026-12-31: ${aplicadasNV.length} de ${TOTAL_PARTIDAS_NV} partidas del ajuste complementario de la cartera 4 del 2026-12-30 (corrección de Alicia del Carmen ${aliciaAplicoNV ? 'aplicada (+$28.00)' : 'omitida'}, marca de Petrona Lazaro Mateo según haya aplicado, y la entrega de ese día según haya aplicado); omitidas: ${saltadasNV.length}; cartera 4 queda con ${despuesNV.n} activos y ${dineroNV(despuesNV.s)} de saldo`
+            : `no aplicado 2026-12-31: ninguna partida del ajuste complementario de la cartera 4 cumplió sus guardias (${saltadasNV.map((s) => s.split(' — ')[0]).join(', ')}); cartera 4 queda con ${despuesNV.n} activos y ${dineroNV(despuesNV.s)} de saldo`);
+        console.log(`[fix-nathanael-30dic-v2] Aplicadas ${aplicadasNV.length} de ${TOTAL_PARTIDAS_NV}; omitidas ${saltadasNV.length}. Cartera 4: ${despuesNV.n} activos, ${dineroNV(despuesNV.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-nathanael-30dic-v2] Error al verificar/aplicar el ajuste:', e && e.message);
+      try {
+        db.tx(() => {
+          asentarNV('No aplicó el ajuste complementario de la cartera de Nathanael del 2026-12-30',
+            `Motivo: error interno al verificar/aplicar el ajuste (${e && e.message}). La transacción se revirtió completa: no se corrigió ningún pago, no se quitó ninguna marca ni se ajustó ningún movimiento y la cartera 4 sigue como estaba.`,
+            `no aplicado 2026-12-31: error interno (${e && e.message}); transacción revertida`);
+        });
+      } catch (e2) {
+        console.error('[fix-nathanael-30dic-v2] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
