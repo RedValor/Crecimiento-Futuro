@@ -11073,3 +11073,310 @@ db.tx = function (fn) {
     }
   }
 }
+// =====================================================================
+// FIX ÚNICO 2026-12-31 (fix_pago_judith_20261231): PAGO FALTANTE
+// DEL 2026-12-24 DE JUDITH DEL CARMEN DOMINGUEZ POSADA
+// (cliente 316, cartera 8 «Semanal Minatitlán»).
+//
+// Orden de Víctor (2026-12-31): agregar el pago de $950.00 del
+// 2026-12-24 de Judith Del Carmen Dominguez Posada, que la app
+// no trae.
+//
+// ESTADO VERIFICADO EN VIVO de su crédito (Semanal): monto
+// otorgado $5,000.00, desembolso 2026-11-27, total $7,600.00,
+// cuota $950.00, día de pago viernes, pagado $4,750.00, saldo
+// EXACTO $2,850.00, activo. Sus pagos existentes, TODOS por
+// transferencia: 2026-12-04 $1,900.00 · 2026-12-11 $950.00 ·
+// 2026-12-18 $950.00 · 2026-12-31 $950.00 (folio #8174). NO
+// tiene pago el 2026-12-24.
+//
+// PARTIDA 1 — EL PAGO: se inserta el pago de $950.00 con
+// day_key 2026-12-24, método TRANSFERENCIA, como captura real
+// (applied=1, desglose todo en transferencia, con su «saldo
+// de antes» y «cuotas de antes»). Cronológicamente su «saldo
+// de antes» es $3,800.00 (tras los pagos del 04, 11 y 18/12),
+// y la cadena del pago POSTERIOR del 2026-12-31 (#8174) se
+// repara: su «saldo de antes» baja de $2,850.00 a $1,900.00.
+// Resultado: pagado $5,700.00, saldo $1,900.00, le restan 2
+// pagos. Si ese día trajera marca de «sin pago», se quita
+// como hace la app al registrar un pago.
+//
+// PARTIDA 2 — ENTREGA DEL 2026-12-24: el corte de ese día de
+// la cartera 8 está cerrado con recaudado $8,520.00 (9
+// pagos), «Entrega de lo recolectado» de $8,520.00 y saldo
+// $0. Si la partida 1 aplicó, esa entrega se ajusta de
+// $8,520.00 a $9,470.00, solo si existe exactamente una y su
+// monto actual es $8,520.00; si no, se omite y se dice.
+// Resultado esperado: Corte del 2026-12-24 de la cartera 8
+// en $9,470.00 recaudados, 10 pagos, entrega $9,470.00 y
+// saldo $0.
+//
+// GUARDIAS: el crédito se localiza por su registro verificado
+// (cliente 316) en la cartera 8 y se exige que coincida
+// EXACTAMENTE con el estado verificado: nombre, tipo Semanal
+// (los registros sin tipo se tratan como semanales), factor
+// 1.52 si lo trae guardado, desembolso 2026-11-27, monto
+// otorgado $5,000.00, cuota $950.00, saldo $2,850.00, activo
+// (sin terminar), su historia de pagos aplicados EXACTA (los
+// 4 pagos de arriba, todos por transferencia, sin registros
+// sin aplicar, sin condonaciones y sin marca de adelanto el
+// 2026-12-24) y su cadena de «saldo de antes» continua desde
+// su total de $7,600.00 hasta su saldo; y que NO exista ya un
+// pago aplicado el 2026-12-24. Cada partida corre con su
+// propio SAVEPOINT: la que no cumpla se OMITE sola, con su
+// causa exacta en la bitácora de la cartera 8, y la otra
+// aplica. El veredicto completo (con el folio del pago
+// creado y el saldo resultante) queda en la bitácora de la
+// cartera 8 (general y de la clienta) en la misma
+// transacción que el texto final de la marca, porque los
+// logs de Render no son accesibles.
+//
+// EJECUCIÓN ÚNICA: este fix RECLAMA su marca en config con
+// un INSERT OR IGNORE atómico y confirmado ANTES de hacer
+// cualquier otra cosa: si la marca ya existe, el bloque no
+// hace nada (ni la operación ni el veredicto se repiten). NO
+// se abre ni se cierra ninguna caja, no se toca a ningún
+// otro cliente ni cartera, ni otros movimientos o
+// desembolsos, ni condonaciones, ni marcas de adelanto.
+// Corre UNA sola vez (marca en config). SW a v100.
+{
+  const MARCA_FIX_J = 'fix_pago_judith_20261231';
+  const reclamoJ = db.prepare('INSERT OR IGNORE INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_J,
+    'reclamado 2026-12-31: un arranque tomó este fix; el veredicto queda asentado en la bitácora de la cartera 8 y este fix no se reintenta solo');
+  if (reclamoJ.changes === 1) {
+    const PID_J = 8;
+    const DIA_J = '2026-12-24';
+    const CLI_J = 316;
+    const NOMBRE_J = 'Judith Del Carmen Dominguez Posada';
+    const PAGO_J = 95000;
+    // Datos EXACTOS verificados de su crédito Semanal.
+    const CREDITO_J = { fechaDesembolso: '2026-11-27', monto: 500000, total: 760000, cuota: 95000, saldo: 285000 };
+    // Su historia EXACTA de pagos aplicados, en orden cronológico,
+    // todos por transferencia.
+    const HISTORIA_J = [
+      { dia: '2026-12-04', monto: 190000 },
+      { dia: '2026-12-11', monto: 95000 },
+      { dia: '2026-12-18', monto: 95000 },
+      { dia: '2026-12-31', monto: 95000 },
+    ];
+    const SALDO_ANTES_NUEVO_J = 380000;
+    const SALDO_NUEVO_J = 190000;
+    const ENTREGA_J = { antes: 852000, despues: 947000 };
+    const TOTAL_PARTIDAS_J = 2;
+    const victorJ = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidJ = victorJ ? victorJ.id : null;
+    const dineroJ = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normJ = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const distJ = (a, b) => {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+        prev = cur;
+      }
+      return prev[n];
+    };
+    const asentarGralJ = (accion, detalle) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidJ, 'victor', PID_J, null, accion, detalle);
+    };
+    const asentarCliJ = (accion, detalle) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidJ, 'victor', PID_J, CLI_J, accion, detalle);
+    };
+    const asentarFinalJ = (accion, detalle, marcaValor) => {
+      asentarGralJ(accion, detalle);
+      db.prepare('UPDATE config SET value = ? WHERE key = ?').run(marcaValor, MARCA_FIX_J);
+    };
+    // Cadena completa de pagos aplicados de la clienta, en orden
+    // cronológico de cadena.
+    const cadenaJ = () => db.prepare('SELECT id, day_key, amount_cents, metodo, saldo_antes_cents, cuotas_antes FROM payments WHERE client_id = ? AND applied = 1 ORDER BY day_key, id').all(CLI_J);
+    // Recorre la cadena desde el total del crédito: cada pago debe
+    // traer su «saldo de antes» igual al saldo corrido y el recorrido
+    // debe cerrar en saldoEsperado. Devuelve '' si la cadena es
+    // continua, o la causa si no se puede garantizar.
+    const tramoJ = (pagos, saldoEsperado) => {
+      let corre = CREDITO_J.total;
+      for (const p of pagos) {
+        if (p.saldo_antes_cents == null) return `su pago #${p.id} del ${p.day_key} no trae «saldo de antes» asentado: no se puede garantizar su cadena`;
+        if (p.saldo_antes_cents !== corre) return `su pago #${p.id} del ${p.day_key} trae «saldo de antes» ${dineroJ(p.saldo_antes_cents)} y correspondería ${dineroJ(corre)} (su cadena no baja pareja): no se puede garantizar su cadena`;
+        corre -= p.amount_cents;
+      }
+      if (corre !== saldoEsperado) return `su cadena no cierra contra su saldo (cerraría en ${dineroJ(corre)} y su saldo es ${dineroJ(saldoEsperado)}): no se puede garantizar y no se toca`;
+      return '';
+    };
+    try {
+      const antesJ = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_J);
+      const cajaJ = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_J);
+      const aplicadasJ = [], saltadasJ = [];
+      let folioJ = null;
+      db.tx(() => {
+        // ============ Guardias de la partida 1 (el pago) ============
+        let razon = '';
+        const cli = db.prepare('SELECT * FROM clients WHERE id = ?').get(CLI_J);
+        if (!cli) razon = `no existe el cliente ${CLI_J} en la base: no es el caso verificado`;
+        else if (cli.portfolio_id !== PID_J) razon = `el cliente ${CLI_J} está en la cartera ${cli.portfolio_id} y no en la 8: no es el caso verificado`;
+        else if (!(normJ(cli.name) === normJ(NOMBRE_J) || distJ(normJ(cli.name), normJ(NOMBRE_J)) <= 2)) razon = `el cliente ${CLI_J} se llama «${cli.name}» y no «${NOMBRE_J}»: no es el caso verificado`;
+        else if (cli.tipo_credito && cli.tipo_credito !== 'semanal') razon = `su crédito es de tipo «${cli.tipo_credito}» y el verificado es Semanal: no se toca`;
+        else if (cli.factor != null && Number.isFinite(Number(cli.factor)) && Math.abs(Number(cli.factor) - 1.52) > 0.001) razon = `su crédito trae factor ${cli.factor} y el verificado es 1.52 (52%): no se toca`;
+        else if (cli.fecha_desembolso !== CREDITO_J.fechaDesembolso) razon = `su desembolso es ${cli.fecha_desembolso} y no ${CREDITO_J.fechaDesembolso} (el verificado): algo cambió después de la verificación`;
+        else if (cli.monto_otorgado_cents !== CREDITO_J.monto) razon = `su monto otorgado es ${dineroJ(cli.monto_otorgado_cents)} y no ${dineroJ(CREDITO_J.monto)} (el verificado): algo cambió después de la verificación`;
+        else if (cli.cuota_cents !== CREDITO_J.cuota) razon = `su cuota es ${dineroJ(cli.cuota_cents)} y no ${dineroJ(CREDITO_J.cuota)} (la verificada): algo cambió después de la verificación`;
+        else if (cli.termino_day_key) razon = `ese crédito ya terminó (el ${cli.termino_day_key}) y no se toca`;
+        else if (cli.saldo_cents !== CREDITO_J.saldo) razon = `su saldo vivo es ${dineroJ(cli.saldo_cents)} y no ${dineroJ(CREDITO_J.saldo)} (el verificado): algo cambió después de la verificación`;
+        if (!razon) {
+          const sinAplicar = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied != 1').get(CLI_J).n;
+          if (sinAplicar > 0) razon = `ese crédito trae ${sinAplicar} registro(s) de pago sin aplicar y el caso verificado trae solo sus 4 pagos aplicados: no se puede garantizar su cadena y no se toca`;
+        }
+        if (!razon) {
+          const pagos = cadenaJ();
+          if (pagos.length !== HISTORIA_J.length) razon = `ese crédito trae ${pagos.length} pago(s) aplicado(s) y el caso verificado trae exactamente 4: no se toca`;
+          else {
+            for (let i = 0; i < HISTORIA_J.length; i++) {
+              const p = pagos[i], h = HISTORIA_J[i];
+              if (p.day_key !== h.dia || p.amount_cents !== h.monto) { razon = `su pago aplicado #${p.id} es del ${p.day_key} por ${dineroJ(p.amount_cents)} y el verificado en ese lugar de su historia es del ${h.dia} por ${dineroJ(h.monto)}: algo cambió después de la verificación`; break; }
+              if (p.metodo !== 'transferencia') { razon = `su pago #${p.id} del ${p.day_key} trae método «${p.metodo || '—'}» y el verificado es transferencia: algo cambió después de la verificación`; break; }
+            }
+            if (!razon && pagos.some((p) => p.day_key === DIA_J)) razon = `ese crédito YA trae un pago aplicado el ${DIA_J}: no se duplica`;
+            if (!razon) {
+              const mal = tramoJ(pagos, CREDITO_J.saldo);
+              if (mal) razon = mal;
+            }
+            if (!razon) {
+              const previos = pagos.filter((p) => p.day_key < DIA_J).reduce((s, p) => s + p.amount_cents, 0);
+              if (CREDITO_J.total - previos !== SALDO_ANTES_NUEVO_J) razon = `su «saldo de antes» para el pago del ${DIA_J} sería ${dineroJ(CREDITO_J.total - previos)} y no ${dineroJ(SALDO_ANTES_NUEVO_J)} (el verificado): algo cambió después de la verificación`;
+            }
+            if (!razon) {
+              const nCond = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ?').get(CLI_J).n;
+              if (nCond > 0) razon = `ese crédito trae ${nCond} condonación(es) asentada(s) y el caso verificado es que no trae ninguna: no se toca`;
+              else {
+                const adelDia = db.prepare('SELECT COUNT(*) AS n FROM adelantos WHERE client_id = ? AND day_key = ?').get(CLI_J, DIA_J).n;
+                if (adelDia > 0) razon = `ese crédito trae marca de adelanto el ${DIA_J} y el caso verificado es un pago con dinero de ese día: no se toca`;
+              }
+            }
+          }
+        }
+        // ============ Partida 1: el pago del 2026-12-24 ============
+        let pagoAplicado = false;
+        if (razon) {
+          saltadasJ.push(`${NOMBRE_J} (pago del ${DIA_J}) — ${razon}`);
+          asentarCliJ('No aplicó el pago faltante del 2026-12-24',
+            `Orden de Víctor (2026-12-31): registrar el pago de ${dineroJ(PAGO_J)} del ${DIA_J} de ${NOMBRE_J} (cliente ${CLI_J}, cartera 8), por transferencia, que la app no trae. No aplicado: ${razon}. No se registró ningún pago suyo y su saldo sigue como estaba.`);
+        } else {
+          const spJ = 'sp_j_pago';
+          db.exec(`SAVEPOINT ${spJ}`);
+          try {
+            const cuotasAntesNuevo = Math.round((SALDO_ANTES_NUEVO_J / CREDITO_J.cuota) * 100) / 100;
+            const infoPago = db.prepare("INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, lat, lng, metodo, saldo_antes_cents, cuotas_antes, descripcion, efectivo_cents, transferencia_cents, user_id) VALUES (?, ?, ?, ?, 1, NULL, NULL, 'transferencia', ?, ?, NULL, 0, ?, ?)")
+              .run(CLI_J, PID_J, DIA_J, PAGO_J, SALDO_ANTES_NUEVO_J, cuotasAntesNuevo, PAGO_J, uidJ);
+            folioJ = Number(infoPago.lastInsertRowid);
+            // Reparar la cadena de los pagos POSTERIORES al insertado
+            // (el del 2026-12-31): su «saldo de antes» baja el monto
+            // del pago insertado.
+            const posts = db.prepare('SELECT id, day_key, amount_cents, saldo_antes_cents FROM payments WHERE client_id = ? AND applied = 1 AND day_key > ? ORDER BY day_key, id').all(CLI_J, DIA_J);
+            const updCad = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+            let reparados = 0;
+            for (const p of posts) {
+              const nuevoAntes = p.saldo_antes_cents - PAGO_J;
+              updCad.run(nuevoAntes, Math.round((nuevoAntes / CREDITO_J.cuota) * 100) / 100, p.id);
+              reparados++;
+            }
+            const marcasQuitadas = db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(CLI_J, DIA_J).changes;
+            const cuotasFinal = Math.round((SALDO_NUEVO_J / CREDITO_J.cuota) * 100) / 100;
+            db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(SALDO_NUEVO_J, cuotasFinal, CLI_J);
+            // ---------- Reverificación ----------
+            const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(CLI_J);
+            if (!cliN || cliN.saldo_cents !== SALDO_NUEVO_J) throw new Error(`su saldo quedó en ${cliN ? dineroJ(cliN.saldo_cents) : '—'} y no en ${dineroJ(SALDO_NUEVO_J)}`);
+            const reg = db.prepare('SELECT * FROM payments WHERE id = ?').get(folioJ);
+            if (!reg || reg.client_id !== CLI_J || reg.portfolio_id !== PID_J || reg.day_key !== DIA_J || reg.amount_cents !== PAGO_J || reg.applied !== 1 || reg.metodo !== 'transferencia') throw new Error(`el pago insertado (folio #${folioJ}) no quedó registrado como debía`);
+            if (reg.saldo_antes_cents !== SALDO_ANTES_NUEVO_J) throw new Error(`el pago insertado trae «saldo de antes» ${dineroJ(reg.saldo_antes_cents)} y no ${dineroJ(SALDO_ANTES_NUEVO_J)}`);
+            if ((reg.transferencia_cents || 0) !== PAGO_J || (reg.efectivo_cents || 0) !== 0) throw new Error('el pago insertado no trae su desglose todo en transferencia');
+            const malN = tramoJ(cadenaJ(), SALDO_NUEVO_J);
+            if (malN) throw new Error(`su cadena recalculada no cierra: ${malN}`);
+            const quedanMarcas = db.prepare('SELECT COUNT(*) AS n FROM no_payments WHERE client_id = ? AND day_key = ?').get(CLI_J, DIA_J).n;
+            if (quedanMarcas !== 0) throw new Error(`aún quedan ${quedanMarcas} marca(s) de no pago suyas del ${DIA_J}`);
+            asentarCliJ('Registró el pago faltante del 2026-12-24',
+              `Ajuste contra lo verificado en vivo (orden de Víctor, 2026-12-31): se registró su pago de ${dineroJ(PAGO_J)} del ${DIA_J}, por transferencia (folio #${folioJ}), sobre su crédito Semanal (cliente ${CLI_J}: monto otorgado ${dineroJ(CREDITO_J.monto)}, desembolso ${CREDITO_J.fechaDesembolso}, total ${dineroJ(CREDITO_J.total)}, cuota ${dineroJ(CREDITO_J.cuota)}), que la app no traía. Saldo: de ${dineroJ(CREDITO_J.saldo)} a ${dineroJ(SALDO_NUEVO_J)}; le restan 2 pagos.${reparados ? ` Se reparó el «saldo de antes» de ${reparados} pago(s) posteriores suyos (el del 2026-12-31 bajó de ${dineroJ(CREDITO_J.saldo)} a ${dineroJ(SALDO_NUEVO_J)}) para que su cadena siga continua.` : ''}${marcasQuitadas ? ` Se quitaron ${marcasQuitadas} marca(s) de no pago de ese día, como hace la app al registrar un pago.` : ''} No se tocó ningún otro pago suyo ni ningún otro crédito suyo.`);
+            db.exec(`RELEASE ${spJ}`);
+            pagoAplicado = true;
+            aplicadasJ.push(`${NOMBRE_J}: pago de ${dineroJ(PAGO_J)} del ${DIA_J} registrado por transferencia (folio #${folioJ}) → saldo ${dineroJ(SALDO_NUEVO_J)}${reparados ? ` (cadena reparada en ${reparados} pago(s) posteriores)` : ''}`);
+          } catch (eJ) {
+            db.exec(`ROLLBACK TO ${spJ}`);
+            db.exec(`RELEASE ${spJ}`);
+            folioJ = null;
+            const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eJ && eJ.message}`;
+            saltadasJ.push(`${NOMBRE_J} (pago del ${DIA_J}) — ${causa}`);
+            asentarCliJ('No aplicó el pago faltante del 2026-12-24',
+              `Orden de Víctor (2026-12-31): registrar el pago de ${dineroJ(PAGO_J)} del ${DIA_J} de ${NOMBRE_J} (cliente ${CLI_J}, cartera 8), por transferencia, que la app no trae. No aplicado: ${causa}. No se registró ningún pago suyo y su saldo sigue como estaba.`);
+          }
+        }
+        // ============ Partida 2: cuadre del 24/12 (entrega de lo recolectado) ============
+        {
+          let razonE = '';
+          let movE = null;
+          if (!pagoAplicado) razonE = 'el pago de Judith no aplicó en este ajuste: ajustar la entrega descuadraría el corte y no se toca';
+          else {
+            const filas = db.prepare("SELECT * FROM movimientos WHERE portfolio_id = ? AND day_key = ? AND tipo = 'egreso' AND descripcion = 'Entrega de lo recolectado'").all(PID_J, DIA_J);
+            if (filas.length !== 1) razonE = `los egresos «Entrega de lo recolectado» del ${DIA_J} en la cartera 8 son ${filas.length} y el caso verificado es exactamente uno: no se toca`;
+            else if (filas[0].monto_cents !== ENTREGA_J.antes) razonE = `la entrega del ${DIA_J} trae ${dineroJ(filas[0].monto_cents)} y no ${dineroJ(ENTREGA_J.antes)} (la verificada): algo cambió después de la verificación`;
+            else movE = filas[0];
+          }
+          if (razonE) {
+            saltadasJ.push(`Entrega de lo recolectado del ${DIA_J} — ${razonE}`);
+            asentarGralJ('No aplicó una partida del ajuste del pago de Judith Del Carmen Dominguez Posada del 2026-12-24',
+              `Orden de Víctor (2026-12-31): con los ${dineroJ(PAGO_J)} que entran al ${DIA_J} en este ajuste (el pago de ${NOMBRE_J}), la «Entrega de lo recolectado» de ese día de la cartera 8 pasa de ${dineroJ(ENTREGA_J.antes)} a ${dineroJ(ENTREGA_J.despues)} para que el corte siga en $0. No aplicado: ${razonE}. La entrega sigue en ${dineroJ(ENTREGA_J.antes)}.`);
+          } else {
+            const spE = 'sp_j_entrega24';
+            db.exec(`SAVEPOINT ${spE}`);
+            try {
+              db.prepare('UPDATE movimientos SET monto_cents = ? WHERE id = ?').run(ENTREGA_J.despues, movE.id);
+              const movN = db.prepare('SELECT * FROM movimientos WHERE id = ?').get(movE.id);
+              if (!movN || movN.monto_cents !== ENTREGA_J.despues) throw new Error('la entrega no quedó con el monto nuevo');
+              asentarGralJ('Ajustó la entrega de lo recolectado del 2026-12-24',
+                `Ajuste del pago faltante de ${NOMBRE_J} (orden de Víctor, 2026-12-31): la «Entrega de lo recolectado» del ${DIA_J} de la cartera 8 pasó de ${dineroJ(ENTREGA_J.antes)} a ${dineroJ(ENTREGA_J.despues)}, para que el corte del ${DIA_J} siga cuadrando en $0 con el pago de ${dineroJ(PAGO_J)} asentado en este ajuste.`);
+              db.exec(`RELEASE ${spE}`);
+              aplicadasJ.push(`Entrega de lo recolectado del ${DIA_J}: de ${dineroJ(ENTREGA_J.antes)} a ${dineroJ(ENTREGA_J.despues)} (+${dineroJ(PAGO_J)}, el pago asentado) (el corte sigue en $0)`);
+            } catch (eE) {
+              db.exec(`ROLLBACK TO ${spE}`);
+              db.exec(`RELEASE ${spE}`);
+              const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eE && eE.message}`;
+              saltadasJ.push(`Entrega de lo recolectado del ${DIA_J} — ${causa}`);
+              asentarGralJ('No aplicó una partida del ajuste del pago de Judith Del Carmen Dominguez Posada del 2026-12-24',
+                `Orden de Víctor (2026-12-31): la «Entrega de lo recolectado» del ${DIA_J} de la cartera 8 pasa a ${dineroJ(ENTREGA_J.despues)} para que el corte siga en $0. No aplicado: ${causa}. La entrega sigue en ${dineroJ(ENTREGA_J.antes)}.`);
+            }
+          }
+        }
+        // ---------- Veredicto general ----------
+        const despuesJ = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_J);
+        const detalleJ = [
+          `Orden de Víctor (2026-12-31) sobre la cartera 8 (Semanal Minatitlán): registrar el pago de $950.00 del 2026-12-24 de Judith Del Carmen Dominguez Posada (cliente 316), por transferencia, que la app no trae. Su crédito Semanal verificado en vivo: monto otorgado $5,000.00, desembolso 2026-11-27, total $7,600.00, cuota $950.00, pagado $4,750.00 (2026-12-04 $1,900.00 · 2026-12-11 $950.00 · 2026-12-18 $950.00 · 2026-12-31 $950.00, todos por transferencia) y saldo $2,850.00, sin pago el 2026-12-24. El pago entra con «saldo de antes» $3,800.00 y la cadena de su pago posterior del 2026-12-31 se repara (su «saldo de antes» baja de $2,850.00 a $1,900.00): su saldo queda en $1,900.00 y le restan 2 pagos. La «Entrega de lo recolectado» del 2026-12-24 de la cartera 8 se ajusta por el pago para que el corte siga en $0 (con todo aplicado: de $8,520.00 a $9,470.00, y el corte queda en $9,470.00 recaudados y 10 pagos).`,
+          `Aplicadas (${aplicadasJ.length} de ${TOTAL_PARTIDAS_J}): ${aplicadasJ.length ? aplicadasJ.join(' · ') : 'ninguna'}.`,
+          saltadasJ.length ? `Omitidas (${saltadasJ.length}): ${saltadasJ.join(' · ')}.` : 'Sin partidas omitidas.',
+          `Recaudado que cambia en el Corte del ${DIA_J} de la cartera 8: ${pagoAplicado ? `+${dineroJ(PAGO_J)} (un pago nuevo por transferencia)` : '$0.00'}.`,
+          `Cartera 8 antes: ${antesJ.n} créditos activos, ${dineroJ(antesJ.s)} de saldo. Después: ${despuesJ.n} créditos activos, ${dineroJ(despuesJ.s)} de saldo${pagoAplicado ? ' (el saldo de la cartera baja exactamente el pago aplicado; el conteo de activos no cambia)' : ''}.`,
+          `Caja de la cartera 8 al aplicar: ${cajaJ ? `abierta con día ${cajaJ.day_key}` : 'sin caja abierta'} (la del ${DIA_J} ya estaba cerrada; no se abrió ni se cerró ninguna caja).`,
+          'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni otros movimientos o desembolsos, ni condonaciones, ni marcas de adelanto.',
+        ].join(' ');
+        asentarFinalJ(aplicadasJ.length ? 'Aplicó el pago faltante de Judith Del Carmen Dominguez Posada del 2026-12-24' : 'No aplicó el pago faltante de Judith Del Carmen Dominguez Posada del 2026-12-24',
+          detalleJ,
+          aplicadasJ.length
+            ? `aplicado 2026-12-31: ${aplicadasJ.length} de ${TOTAL_PARTIDAS_J} partidas del ajuste del pago de Judith Del Carmen Dominguez Posada (cliente 316) del 2026-12-24 por $950.00 en transferencia${folioJ ? ` (folio #${folioJ})` : ''}, según hayan aplicado, y la entrega de ese día según haya aplicado; omitidas: ${saltadasJ.length}; cartera 8 queda con ${despuesJ.n} activos y ${dineroJ(despuesJ.s)} de saldo`
+            : `no aplicado 2026-12-31: ninguna partida del ajuste del pago de Judith Del Carmen Dominguez Posada cumplió sus guardias (${saltadasJ.map((s) => s.split(' — ')[0]).join(', ')}); cartera 8 queda con ${despuesJ.n} activos y ${dineroJ(despuesJ.s)} de saldo`);
+        console.log(`[fix-pago-judith] Aplicadas ${aplicadasJ.length} de ${TOTAL_PARTIDAS_J}; omitidas ${saltadasJ.length}. Cartera 8: ${despuesJ.n} activos, ${dineroJ(despuesJ.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-pago-judith] Error al verificar/aplicar el ajuste:', e && e.message);
+      try {
+        db.tx(() => {
+          asentarFinalJ('No aplicó el pago faltante de Judith Del Carmen Dominguez Posada del 2026-12-24',
+            `Motivo: error interno al verificar/aplicar el ajuste (${e && e.message}). La transacción se revirtió completa: no se registró ningún pago ni se ajustó ningún movimiento y la cartera 8 sigue como estaba.`,
+            `no aplicado 2026-12-31: error interno (${e && e.message}); transacción revertida`);
+        });
+      } catch (e2) {
+        console.error('[fix-pago-judith] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
