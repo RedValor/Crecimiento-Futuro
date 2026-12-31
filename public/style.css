@@ -534,6 +534,15 @@ details.card summary { cursor: pointer; }
    lo alcanzan. */
 #lista-clientes.glow-pagado .client-card[data-adelanto="1"][data-pagohora=""] { border-color: rgba(243, 128, 20, .58); box-shadow: 0 0 18px rgba(243, 128, 20, .44), 0 0 50px rgba(243, 128, 20, .22), 0 1px 3px rgba(13, 43, 82, .06); }
 .client-card.cc[data-adelanto="1"][data-pagohora=""] { border-left-color: #f38014; }
+/* La franja inferior de la tarjeta solo-adelanto también va en
+   NARANJA (Víctor, 2026-12-31): la barra de estado del pie
+   (.cc-status) es el acento inferior de la tarjeta y en las pagadas
+   va en verde (.cc-status.pagado / .cc-status.saldada); si una
+   tarjeta cubierta solo por adelanto la trajera pintada, se repinta
+   con el mismo naranja de su sello de adelanto (.cc-status.adelanto)
+   para que NADA verde quede en ella. */
+.client-card.cc[data-adelanto="1"][data-pagohora=""] .cc-status.pagado,
+.client-card.cc[data-adelanto="1"][data-pagohora=""] .cc-status.saldada { background: var(--warn-tint); color: var(--warn-dark); box-shadow: 0 0 14px rgba(243, 128, 20, .45), 0 0 36px rgba(243, 128, 20, .22); }
 /* Movimientos de caja: renglones de ingresos (+) y egresos (−) con el
    saldo acumulado a la derecha. */
 .mov-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border, #dde4ec); }
