@@ -10964,3 +10964,112 @@ db.tx = function (fn) {
     }
   }
 }
+
+// =====================================================================
+// FIX ÚNICO 2026-12-31 (fix_renombre_carteras_20261231): renombre de
+// DOS carteras por orden de Víctor: la cartera 7 pasa de «Antonio
+// Eslava» a «Semanal Foráneo» y la cartera 8 pasa de «Rafaela
+// Ficachi» a «Semanal Minatitlán». SOLO cambia el nombre guardado en
+// `portfolios` de cada una: NO se toca la cuenta de usuario de
+// Antonio ni la de Rafaela, ni asesores, clientes, créditos, pagos,
+// cajas ni ninguna otra cartera, y las reglas por ID de cartera
+// (tipos de venta de la 7 y la 8 en util.js) NO cambian — solo el
+// nombre visible.
+//
+// Guardas por cartera (cada una con su propio SAVEPOINT, para que
+// una pueda aplicar aunque la otra se omita):
+// - La cartera debe existir y llamarse EXACTAMENTE como se espera
+//   (7: «Antonio Eslava», el nombre que dejó el renombre del
+//   2026-12-21; 8: «Rafaela Ficachi», su nombre de siembra).
+// - Si ya trae el nombre nuevo, se reporta como verificado y no se
+//   mueve nada.
+// - Si trae cualquier otro nombre, esa cartera se omite y el
+//   veredicto lo dice.
+// - Tras renombrar se relee el nombre y se verifica que quedó el
+//   nuevo; si no cuadra, esa cartera se revierte sola.
+//
+// El marcador en config se reclama atómicamente (INSERT OR IGNORE)
+// ANTES de operar: si la marca ya existe, el bloque no hace nada (ni
+// la operación ni el veredicto se repiten). El veredicto de cada
+// cartera (aplicado, verificado u omitido, con el motivo) queda en
+// SU bitácora, asentado junto con su propio cambio, porque los logs
+// de Render no son accesibles. Corre UNA sola vez. SW a v97.
+{
+  const MARCA_FIX_RC = 'fix_renombre_carteras_20261231';
+  const reclamoRC = db.prepare('INSERT OR IGNORE INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_RC,
+    'reclamado 2026-12-31: un arranque tomó este fix; el veredicto queda asentado en la bitácora de las carteras 7 y 8 y este fix no se reintenta solo');
+  if (reclamoRC.changes === 1) {
+    const CASOS_RC = [
+      { pid: 7, antes: 'Antonio Eslava', nuevo: 'Semanal Foráneo' },
+      { pid: 8, antes: 'Rafaela Ficachi', nuevo: 'Semanal Minatitlán' },
+    ];
+    const ORDEN_RC = 'Orden de Víctor (2026-12-31): renombrar dos carteras — la cartera 7, de «Antonio Eslava» a «Semanal Foráneo», y la cartera 8, de «Rafaela Ficachi» a «Semanal Minatitlán». Solo cambia el nombre guardado de cada cartera: no se tocan cuentas de usuario, asesores, clientes, créditos, pagos ni cajas, y las reglas por id de cartera (tipos de venta) no cambian.';
+    const victorRC = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidRC = victorRC ? victorRC.id : null;
+    const asentarRC = (pid, accion, detalle) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidRC, 'victor', pid, null, accion, detalle);
+    };
+    const resultadosRC = [];
+    try {
+      for (const casoRC of CASOS_RC) {
+        const spRC = `sp_fix_rc_${casoRC.pid}`;
+        db.exec(`SAVEPOINT ${spRC}`);
+        try {
+          const carteraRC = db.prepare('SELECT * FROM portfolios WHERE id = ?').get(casoRC.pid);
+          if (!carteraRC) {
+            resultadosRC.push(`cartera ${casoRC.pid}: omitida (no existe una cartera con id ${casoRC.pid})`);
+            asentarRC(casoRC.pid, 'No aplicó el renombre de la cartera',
+              `${ORDEN_RC} En esta cartera (${casoRC.pid}): no existe una cartera con ese id. No se tocó nada.`);
+          } else if (carteraRC.name === casoRC.nuevo) {
+            resultadosRC.push(`cartera ${casoRC.pid}: verificada (ya se llamaba «${casoRC.nuevo}», sin cambios)`);
+            asentarRC(casoRC.pid, 'Verificó el renombre de la cartera',
+              `${ORDEN_RC} En esta cartera (${casoRC.pid}): ya se llamaba «${casoRC.nuevo}»; este ajuste solo lo verificó y no movió nada.`);
+          } else if (carteraRC.name === casoRC.antes) {
+            const updRC = db.prepare('UPDATE portfolios SET name = ? WHERE id = ? AND name = ?')
+              .run(casoRC.nuevo, casoRC.pid, casoRC.antes);
+            if (updRC.changes !== 1) throw new Error(`el renombre no afectó exactamente un renglón (afectó ${updRC.changes})`);
+            const despuesRC = db.prepare('SELECT name FROM portfolios WHERE id = ?').get(casoRC.pid);
+            if (!despuesRC || despuesRC.name !== casoRC.nuevo) throw new Error('la verificación posterior al renombre no cuadró');
+            resultadosRC.push(`cartera ${casoRC.pid}: renombrada de «${casoRC.antes}» a «${casoRC.nuevo}»`);
+            asentarRC(casoRC.pid, 'Renombró la cartera',
+              `${ORDEN_RC} En esta cartera (${casoRC.pid}): se llamaba exactamente «${casoRC.antes}» y quedó renombrada a «${casoRC.nuevo}», verificado tras el cambio. Solo cambió el nombre de la cartera.`);
+          } else {
+            resultadosRC.push(`cartera ${casoRC.pid}: omitida (se llama «${carteraRC.name}» y no «${casoRC.antes}»)`);
+            asentarRC(casoRC.pid, 'No aplicó el renombre de la cartera',
+              `${ORDEN_RC} En esta cartera (${casoRC.pid}): se llama «${carteraRC.name}» y este ajuste solo aplica si se llama exactamente «${casoRC.antes}». No se tocó nada: la cartera sigue con su nombre actual.`);
+          }
+          db.exec(`RELEASE ${spRC}`);
+        } catch (eP) {
+          try { db.exec(`ROLLBACK TO ${spRC}`); db.exec(`RELEASE ${spRC}`); } catch (eRb) { /* la causa original manda */ }
+          resultadosRC.push(`cartera ${casoRC.pid}: omitida (error al procesarla: ${eP && eP.message})`);
+          try {
+            asentarRC(casoRC.pid, 'No aplicó el renombre de la cartera',
+              `${ORDEN_RC} En esta cartera (${casoRC.pid}): error al procesarla (${eP && eP.message}); se revirtió solo esta cartera y sigue con su nombre actual.`);
+          } catch (eA) {
+            console.error(`[fix-renombre-carteras] Tampoco se pudo asentar el error de la cartera ${casoRC.pid}:`, eA && eA.message);
+          }
+        }
+      }
+      db.tx(() => {
+        db.prepare('UPDATE config SET value = ? WHERE key = ?')
+          .run(`aplicado 2026-12-31: ${resultadosRC.join('; ')}`, MARCA_FIX_RC);
+      });
+      console.log(`[fix-renombre-carteras] ${resultadosRC.join(' · ')}`);
+    } catch (e) {
+      console.error('[fix-renombre-carteras] Error al verificar los renombres:', e && e.message);
+      try {
+        db.tx(() => {
+          for (const casoRC of CASOS_RC) {
+            asentarRC(casoRC.pid, 'No aplicó el renombre de la cartera',
+              `${ORDEN_RC} Motivo: error interno al verificar los renombres (${e && e.message}). Las carteras quedan como sigue: ${resultadosRC.length ? resultadosRC.join('; ') : 'no se alcanzó a procesar ninguna'}.`);
+          }
+          db.prepare('UPDATE config SET value = ? WHERE key = ?')
+            .run(`no aplicado 2026-12-31: error interno al verificar (${e && e.message}); procesadas antes del error: ${resultadosRC.length ? resultadosRC.join('; ') : 'ninguna'}`, MARCA_FIX_RC);
+        });
+      } catch (e2) {
+        console.error('[fix-renombre-carteras] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
