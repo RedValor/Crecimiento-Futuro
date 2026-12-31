@@ -9708,3 +9708,547 @@ db.tx = function (fn) {
     }
   }
 }
+
+// ============================================================
+// FIX ÚNICO 2026-12-31 (fix_nathanael_30dic_20261231):
+// AJUSTE DEL 2026-12-30 DE LA CARTERA 4 (Nathanael Candelario
+// Martinez) A SU HOJA DE EXCEL.
+//
+// CONTEXTO: el cruce pago por pago de la hoja de Nathanael del
+// 2026-12-30 contra la app (hoja $16,894.00 en 40 pagos y 6
+// «No dio pago»; app $15,786.00 en 35 pagos y 1 «No dio pago»;
+// diferencia $1,108.00 explicada peso a peso) dejó 19 partidas
+// por asentar y 2 pagos de la app que NO vienen en la hoja.
+// Orden de Víctor (2026-12-31): «Ajústalo a la hoja: agrega los
+// 7 pagos, corrige los 6 montos y marca los 6 "No dio pago" (los
+// 2 de más en la app se quedan)». Este ajuste hace EXACTAMENTE
+// eso y nada más:
+//   A) 7 PAGOS NUEVOS del 2026-12-30, en efectivo, que la hoja
+//      trae y la app no trae (suman $1,788.00): Gabriel Antonio
+//      Antonio $660.00 · Miguel Angel Gonzalez Rodriguez $220.00
+//      (su crédito NUEVO, desembolsado el 2026-12-30 por
+//      $4,000.00; la condonación de $220.00 de ese día es de su
+//      crédito ANTERIOR, otro registro, y NO se toca) · Maria
+//      Isabel Cinta Santiago $220.00 (crédito nuevo del
+//      2026-12-30, $4,000.00) · Victoria Jimenez Cruz $220.00 ·
+//      Petrona Lazaro Mateo $193.00 (crédito nuevo del
+//      2026-12-30, $3,500.00; en la app trae marca de «No dio
+//      pago» ese día: se quita y entra su pago, como hace la app
+//      al registrar) · Francisca Hernandez Fernandez $165.00 ·
+//      Mayra Torres Ramirez $110.00 (crédito nuevo del
+//      2026-12-30, $2,000.00).
+//   B) 6 PAGOS del 2026-12-30 cuyo MONTO se corrige al de la
+//      hoja (la app trae $310.00 menos en ellos): Maria del
+//      Carmen Avelino Florentino $165.00 → $330.00 · Angel
+//      Espinoza Lopez $110.00 → $220.00 · Alicia del Carmen
+//      Hernandez de la Cruz $165.00 → $193.00 (su crédito nuevo
+//      del 2026-12-30, $3,500.00) · Himelda Antonio Martinez
+//      $495.00 → $500.00 · Cynthia Paola Sanchez Cruz $495.00 →
+//      $496.00 · Jorge Alberto Pacheco Bautista $385.00 →
+//      $386.00.
+//   C) 6 MARCAS «No dio pago» del 2026-12-30 que la hoja trae y
+//      en la app están solo como «sin registrar»: Maria de
+//      Rosario Jimenez Gomez · Eufemia Molina Cadena · Maria
+//      Martinez Hernandez · Maria Veronica Antonio · Rigoberto
+//      Bautista Lara · Cristina Antonio Hernandez.
+//   NO SE TOCAN, por orden expresa de Víctor: los pagos de
+//   Alejandra Juarez Hernandez ($550.00) y Maria Elena
+//   Velazquez Ramirez ($440.00) del 2026-12-30, que están en la
+//   app y no vienen en la hoja; se quedan exactamente como
+//   están.
+// La caja del 2026-12-30 de la cartera 4 ya está CERRADA y
+// «Editar pago» solo trabaja sobre el día de la caja abierta,
+// así que los asientos entran por este ajuste guardado,
+// idénticos a capturas reales de ese día (applied=1, metodo
+// 'efectivo', desglose todo en efectivo en los pagos nuevos, con
+// su «saldo de antes» y «cuotas de antes», y el saldo del
+// cliente ya actualizado). Si un cliente trae pago(s) con dinero
+// POSTERIORES al 2026-12-30, la cadena de «saldo de antes» de
+// esos pagos se repara bajando EXACTAMENTE el monto asentado (y
+// recalculando su «cuotas de antes» como en los arreglos
+// anteriores); si la cadena no se puede garantizar, la partida
+// se OMITE y se dice en el veredicto. Como los asientos mueven
+// el recaudado de un corte ya cerrado y ya entregado, la
+// «Entrega de lo recolectado» de ese día se ajusta en el mismo
+// ajuste por la suma de lo que SÍ aplique (si aplica todo: de
+// $15,786.00 a $17,884.00, +$2,098.00), para que el corte siga
+// en $0. Si todo aplica, el Corte del 2026-12-30 de la cartera 4
+// queda en $17,884.00 recaudados, 42 pagos y 6 «No dio pago»
+// (la marca de Petrona sale porque entra su pago, y entran las
+// 6 marcas del inciso C).
+//
+// GUARDIAS: cada cliente se localiza por nombre (normalizado,
+// con tolerancia ortográfica corta) en la cartera 4; los
+// créditos nuevos se localizan además por su fecha de
+// desembolso 2026-12-30 y su monto otorgado exactos, exigiendo
+// EXACTAMENTE UNO, activo, Diario, con su cuota y su total
+// exactos (total = monto × 1.375, 25 pagos). En A se exige que
+// el cliente NO traiga pago aplicado el 2026-12-30 (no se
+// duplica), ni marca de adelanto ese día, ni condonaciones
+// posteriores a ese día (en los créditos nuevos, ninguna
+// condonación sobre ese registro), que su saldo alcance para el
+// pago y que la cadena del tramo afectado sea continua y
+// reparable. En B se exige exactamente UN pago aplicado del
+// 2026-12-30 por el monto actual exacto, con «saldo de antes»
+// asentado, desglose en un solo método (si es mixto no se puede
+// saber el reparto de la hoja y se omite), cadena continua y
+// saldo consistente con ese pago. En C se exige sin pago
+// aplicado ese día, sin marca de no pago ya puesta y sin marca
+// de adelanto ese día (la app no permite marcar «No dio pago» a
+// quien está cubierto por adelanto). La partida de la entrega
+// solo corre si aplicó al menos una partida de dinero, exige
+// exactamente UN egreso «Entrega de lo recolectado» del
+// 2026-12-30 en la cartera 4 por exactamente $15,786.00 y lo
+// deja en $15,786.00 más la suma aplicada. Cada partida corre
+// con su propio SAVEPOINT: la que no cumpla se OMITE sola, con
+// su causa exacta en la bitácora de la cartera 4, y las demás
+// aplican. El veredicto completo (con los folios de los pagos
+// creados y los saldos resultantes) queda en la bitácora de la
+// cartera 4 en la misma transacción que el texto final de la
+// marca, porque los logs de Render no son accesibles.
+//
+// EJECUCIÓN ÚNICA: este fix RECLAMA su marca en config con un
+// INSERT OR IGNORE atómico y confirmado ANTES de hacer cualquier
+// otra cosa: si la marca ya existe, el bloque no hace nada (ni
+// la operación ni el veredicto se repiten). NO se abre ni se
+// cierra ninguna caja, no se toca a ningún otro cliente ni
+// cartera, ni otros movimientos o desembolsos, ni
+// condonaciones, ni marcas de adelanto, ni los pagos de
+// Alejandra Juarez Hernandez ni de Maria Elena Velazquez
+// Ramirez. Corre UNA sola vez (marca en config). SW a v94.
+{
+  const MARCA_FIX_NT = 'fix_nathanael_30dic_20261231';
+  const reclamoNT = db.prepare('INSERT OR IGNORE INTO config (key, value) VALUES (?, ?)').run(MARCA_FIX_NT,
+    'reclamado 2026-12-31: un arranque tomó este fix; el veredicto queda asentado en la bitácora de la cartera 4 y este fix no se reintenta solo');
+  if (reclamoNT.changes === 1) {
+    const PID_NT = 4;
+    const DIA_NT = '2026-12-30';
+    const DIA31_NT = '2026-12-31';
+    // A: pagos nuevos. nuevo = datos del crédito nuevo de ese día
+    // (monto otorgado, total y cuota exactos) cuando el pago va
+    // sobre el crédito desembolsado el 2026-12-30.
+    const CASOS_A_NT = [
+      { nombre: 'Gabriel Antonio Antonio', pago: 66000, nuevo: null },
+      { nombre: 'Miguel Angel Gonzalez Rodriguez', pago: 22000, nuevo: { monto: 400000, total: 550000, cuota: 22000 } },
+      { nombre: 'Maria Isabel Cinta Santiago', pago: 22000, nuevo: { monto: 400000, total: 550000, cuota: 22000 } },
+      { nombre: 'Victoria Jimenez Cruz', pago: 22000, nuevo: null },
+      { nombre: 'Petrona Lazaro Mateo', pago: 19300, nuevo: { monto: 350000, total: 481250, cuota: 19250 } },
+      { nombre: 'Francisca Hernandez Fernandez', pago: 16500, nuevo: null },
+      { nombre: 'Mayra Torres Ramirez', pago: 11000, nuevo: { monto: 200000, total: 275000, cuota: 11000 } },
+    ];
+    // B: correcciones de monto de pagos ya aplicados del día.
+    const CASOS_B_NT = [
+      { nombre: 'Maria del Carmen Avelino Florentino', antes: 16500, despues: 33000, nuevo: null },
+      { nombre: 'Angel Espinoza Lopez', antes: 11000, despues: 22000, nuevo: null },
+      { nombre: 'Alicia del Carmen Hernandez de la Cruz', antes: 16500, despues: 19300, nuevo: { monto: 350000 } },
+      { nombre: 'Himelda Antonio Martinez', antes: 49500, despues: 50000, nuevo: null },
+      { nombre: 'Cynthia Paola Sanchez Cruz', antes: 49500, despues: 49600, nuevo: null },
+      { nombre: 'Jorge Alberto Pacheco Bautista', antes: 38500, despues: 38600, nuevo: null },
+    ];
+    // C: marcas «No dio pago» del día.
+    const CASOS_C_NT = [
+      'Maria de Rosario Jimenez Gomez',
+      'Eufemia Molina Cadena',
+      'Maria Martinez Hernandez',
+      'Maria Veronica Antonio',
+      'Rigoberto Bautista Lara',
+      'Cristina Antonio Hernandez',
+    ];
+    const ENTREGA_NT = { antes: 1578600, deltaCompleto: 209800, despuesCompleto: 1788400 };
+    const TOTAL_PARTIDAS_NT = CASOS_A_NT.length + CASOS_B_NT.length + CASOS_C_NT.length + 1;
+    const victorNT = db.prepare("SELECT id FROM users WHERE username = 'victor'").get();
+    const uidNT = victorNT ? victorNT.id : null;
+    const dineroNT = (cents) => '$' + (Number(cents) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const normNT = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const distNT = (a, b) => {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+        prev = cur;
+      }
+      return prev[n];
+    };
+    // Localiza los registros de la cartera 4 con ese nombre: primero
+    // coincidencia exacta normalizada; si no hay, tolerancia corta.
+    const localizarNT = (nombre) => {
+      const todos = db.prepare('SELECT * FROM clients WHERE portfolio_id = ?').all(PID_NT);
+      const exactos = todos.filter((c) => normNT(c.name) === normNT(nombre));
+      if (exactos.length) return exactos;
+      return todos.filter((c) => distNT(normNT(c.name), normNT(nombre)) <= 2);
+    };
+    const asentarNT = (accion, detalle, marcaValor) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidNT, 'victor', PID_NT, null, accion, detalle);
+      db.prepare('UPDATE config SET value = ? WHERE key = ?').run(marcaValor, MARCA_FIX_NT);
+    };
+    const asentarCliNT = (cliId, accion, detalle) => {
+      db.prepare('INSERT INTO actividad (user_id, username, portfolio_id, client_id, accion, detalle) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(uidNT, 'victor', PID_NT, cliId, accion, detalle);
+    };
+    // Pagos aplicados POSTERIORES al día del ajuste, en orden de cadena.
+    const posterioresNT = (cliId) => db.prepare('SELECT id, day_key, amount_cents, saldo_antes_cents, cuotas_antes FROM payments WHERE client_id = ? AND applied = 1 AND day_key > ? ORDER BY day_key, id').all(cliId, DIA_NT);
+    // Simula el tramo de cadena que baja «delta» a partir de un ancla
+    // (saldoAntesAncla, montoAncla): devuelve '' si el tramo es
+    // continuo y cierra en saldoFinal, o la causa si no se puede
+    // garantizar. «posts» trae los saldo_antes YA ajustados o por
+    // ajustar según «deltaSim» (lo que se restará a cada uno).
+    const tramoNT = (saldoAntesAncla, montoAncla, posts, deltaSim, saldoFinal) => {
+      let corre = saldoAntesAncla - montoAncla;
+      for (const p of posts) {
+        if (p.saldo_antes_cents == null) return `su pago posterior #${p.id} del ${p.day_key} no trae «saldo de antes» asentado: no se puede garantizar su cadena`;
+        if (p.saldo_antes_cents - deltaSim !== corre) return `su pago posterior #${p.id} del ${p.day_key} trae «saldo de antes» ${dineroNT(p.saldo_antes_cents)} y, con este asiento, correspondería ${dineroNT(corre + deltaSim)} antes de repararlo (su cadena no baja pareja): no se puede garantizar su cadena`;
+        corre -= p.amount_cents;
+      }
+      if (corre !== saldoFinal) return `su cadena no cierra contra su saldo (cerraría en ${dineroNT(corre)} y su saldo es ${dineroNT(saldoFinal)}): no se puede garantizar y no se toca`;
+      return '';
+    };
+    try {
+      const antesNT = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_NT);
+      const cajaNT = db.prepare('SELECT * FROM cajas WHERE portfolio_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(PID_NT);
+      const aplicadasNT = [], saltadasNT = [];
+      let sumaANT = 0, sumaDeltaBNT = 0, nPagosNuevosNT = 0, nMontosNT = 0, nMarcasNT = 0;
+      db.tx(() => {
+        const insPagoNT = db.prepare("INSERT INTO payments (client_id, portfolio_id, day_key, amount_cents, applied, lat, lng, metodo, saldo_antes_cents, cuotas_antes, descripcion, efectivo_cents, transferencia_cents, user_id) VALUES (?, ?, ?, ?, 1, NULL, NULL, 'efectivo', ?, ?, NULL, ?, 0, ?)");
+        // ============ A: los 7 pagos nuevos del 2026-12-30 ============
+        for (const caso of CASOS_A_NT) {
+          let razon = '';
+          let cli = null;
+          let posts = [];
+          const pool = localizarNT(caso.nombre);
+          if (caso.nuevo) {
+            const cand = pool.filter((c) => c.fecha_desembolso === DIA_NT && c.monto_otorgado_cents === caso.nuevo.monto);
+            if (cand.length === 0) razon = `no se encontró ningún crédito suyo en la cartera 4 con fecha de desembolso ${DIA_NT} y monto otorgado ${dineroNT(caso.nuevo.monto)}: no es el caso verificado`;
+            else if (cand.length > 1) razon = `hay ${cand.length} créditos suyos que coinciden con su nombre, su fecha de desembolso ${DIA_NT} y su monto ${dineroNT(caso.nuevo.monto)} (clientes ${cand.map((c) => c.id).join(', ')}): no se puede saber cuál es el verificado y no se toca`;
+            else {
+              cli = cand[0];
+              if (cli.termino_day_key) razon = `su crédito nuevo del ${DIA_NT} ya terminó (el ${cli.termino_day_key}) y no se toca`;
+              else if (cli.tipo_credito && cli.tipo_credito !== 'diario') razon = `su tipo de crédito es «${cli.tipo_credito}» y no Diario (el verificado): no es el caso verificado`;
+              else if (cli.cuota_cents !== caso.nuevo.cuota) razon = `su cuota es ${dineroNT(cli.cuota_cents)} y no ${dineroNT(caso.nuevo.cuota)} (la verificada): no es el caso verificado`;
+            }
+          } else {
+            const activos = pool.filter((c) => !c.termino_day_key);
+            if (pool.length === 0) razon = `no se encontró ningún cliente con su nombre en la cartera 4: no es el caso verificado`;
+            else if (activos.length === 0) razon = `su crédito en la cartera 4 ya terminó (el ${pool[0].termino_day_key}) y no se toca`;
+            else if (activos.length > 1) razon = `hay ${activos.length} créditos activos suyos en la cartera 4 (clientes ${activos.map((c) => c.id).join(', ')}): no se puede saber cuál es el de la hoja y no se toca`;
+            else cli = activos[0];
+          }
+          if (cli && !razon) {
+            const delDia = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(cli.id, DIA_NT).n;
+            if (delDia > 0) razon = `ya trae ${delDia} pago(s) aplicado(s) el ${DIA_NT}: no se duplica`;
+            else {
+              const adelDia = db.prepare('SELECT COUNT(*) AS n FROM adelantos WHERE client_id = ? AND day_key = ?').get(cli.id, DIA_NT).n;
+              if (adelDia > 0) razon = `trae marca de adelanto el ${DIA_NT} y el caso verificado es un pago con dinero de ese día: no se toca`;
+              else {
+                const nCond = caso.nuevo
+                  ? db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ?').get(cli.id).n
+                  : db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ? AND day_key > ?').get(cli.id, DIA_NT).n;
+                if (nCond > 0) razon = caso.nuevo
+                  ? `trae ${nCond} condonación(es) asentada(s) sobre este crédito nuevo y el caso verificado es que no trae ninguna: no se toca`
+                  : `trae ${nCond} condonación(es) posterior(es) al ${DIA_NT} y su «saldo de antes» de ese día ya no se puede reconstruir solo con pagos: no se puede garantizar su cadena`;
+                else if (cli.saldo_cents < caso.pago) razon = `su saldo vivo es ${dineroNT(cli.saldo_cents)} y el pago de la hoja es ${dineroNT(caso.pago)}: asentarlo lo dejaría en negativo y no se toca`;
+                else {
+                  if (caso.nuevo) {
+                    const totFilas = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ?').get(cli.id).n;
+                    const totApl = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1').get(cli.id).n;
+                    if (totFilas !== totApl) razon = `trae ${totFilas - totApl} registro(s) de pago sin aplicar y el caso verificado es que no trae ninguno: no se puede garantizar su cadena y no se toca`;
+                  }
+                  if (!razon) {
+                    posts = posterioresNT(cli.id);
+                    const sumaPosts = posts.reduce((s, p) => s + p.amount_cents, 0);
+                    const saldoAntesNuevo = cli.saldo_cents + sumaPosts;
+                    if (caso.nuevo && saldoAntesNuevo !== caso.nuevo.total) razon = `su saldo más sus pagos posteriores suma ${dineroNT(saldoAntesNuevo)} y no ${dineroNT(caso.nuevo.total)} (su total verificado): algo cambió después de la verificación`;
+                    else {
+                      const mal = tramoNT(saldoAntesNuevo, caso.pago, posts, caso.pago, cli.saldo_cents - caso.pago);
+                      if (mal) razon = mal;
+                      else caso._saldoAntesNuevo = saldoAntesNuevo;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (razon) {
+            saltadasNT.push(`${caso.nombre} (pago nuevo) — ${razon}`);
+            asentarCliNT(cli ? cli.id : null, 'No aplicó una partida del ajuste de la cartera de Nathanael contra su hoja del 2026-12-30',
+              `Orden de Víctor (2026-12-31): registrar el pago de ${dineroNT(caso.pago)} del ${DIA_NT} de ${caso.nombre} que trae la hoja de Nathanael y la app no trae. No aplicado: ${razon}. No se registró ningún pago suyo y su saldo sigue como estaba.`);
+            continue;
+          }
+          const spA = `sp_nt_a_${cli.id}`;
+          db.exec(`SAVEPOINT ${spA}`);
+          try {
+            const saldoAntesNuevo = caso._saldoAntesNuevo;
+            const cuotasAntesNuevo = Math.round((saldoAntesNuevo / cli.cuota_cents) * 100) / 100;
+            const infoPago = insPagoNT.run(cli.id, PID_NT, DIA_NT, caso.pago, saldoAntesNuevo, cuotasAntesNuevo, caso.pago, uidNT);
+            const pagoIdNT = Number(infoPago.lastInsertRowid);
+            let reparados = 0;
+            if (posts.length) {
+              const updCad = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+              for (const p of posts) {
+                const nuevoAntes = p.saldo_antes_cents - caso.pago;
+                updCad.run(nuevoAntes, Math.round((nuevoAntes / cli.cuota_cents) * 100) / 100, p.id);
+                reparados++;
+              }
+            }
+            const marcasQuitadas = db.prepare('DELETE FROM no_payments WHERE client_id = ? AND day_key = ?').run(cli.id, DIA_NT).changes;
+            const saldoNuevo = cli.saldo_cents - caso.pago;
+            const cuotasFinal = saldoNuevo === 0 ? 0 : Math.round((saldoNuevo / cli.cuota_cents) * 100) / 100;
+            if (saldoNuevo === 0) {
+              const diaTermino = posts.length ? posts[posts.length - 1].day_key : DIA_NT;
+              db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ?, termino_day_key = ? WHERE id = ?').run(saldoNuevo, cuotasFinal, diaTermino, cli.id);
+            } else {
+              db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(saldoNuevo, cuotasFinal, cli.id);
+            }
+            // ---------- Reverificación ----------
+            const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+            if (!cliN || cliN.saldo_cents !== saldoNuevo) throw new Error(`su saldo quedó en ${cliN ? dineroNT(cliN.saldo_cents) : '—'} y no en ${dineroNT(saldoNuevo)}`);
+            const reg = db.prepare('SELECT * FROM payments WHERE id = ?').get(pagoIdNT);
+            if (!reg || reg.client_id !== cli.id || reg.day_key !== DIA_NT || reg.amount_cents !== caso.pago || reg.applied !== 1 || reg.metodo !== 'efectivo') throw new Error(`el pago insertado (folio #${pagoIdNT}) no quedó registrado como debía`);
+            if (reg.saldo_antes_cents !== saldoAntesNuevo) throw new Error(`el pago insertado trae «saldo de antes» ${dineroNT(reg.saldo_antes_cents)} y no ${dineroNT(saldoAntesNuevo)}`);
+            const postsN = posterioresNT(cli.id);
+            const malN = tramoNT(reg.saldo_antes_cents, reg.amount_cents, postsN, 0, saldoNuevo);
+            if (malN) throw new Error(`su cadena recalculada no cierra: ${malN}`);
+            const quedanMarcas = db.prepare('SELECT COUNT(*) AS n FROM no_payments WHERE client_id = ? AND day_key = ?').get(cli.id, DIA_NT).n;
+            if (quedanMarcas !== 0) throw new Error(`aún quedan ${quedanMarcas} marca(s) de no pago suyas del ${DIA_NT}`);
+            const nAdel31 = db.prepare('SELECT COUNT(*) AS n FROM adelantos WHERE client_id = ? AND day_key = ?').get(cli.id, DIA31_NT).n;
+            asentarCliNT(cli.id, 'Registró el pago faltante contra la hoja del 2026-12-30',
+              `Ajuste contra la hoja de Nathanael del 2026-12-30 (orden de Víctor, 2026-12-31): se registró su pago de ${dineroNT(caso.pago)} de ese día, en efectivo (folio #${pagoIdNT}), que la hoja trae y la app no traía. Saldo: de ${dineroNT(cli.saldo_cents)} a ${dineroNT(saldoNuevo)}.${reparados ? ` Se reparó el «saldo de antes» de ${reparados} pago(s) posteriores suyos para que su cadena siga continua.` : ''}${marcasQuitadas ? ` Se quitaron ${marcasQuitadas} marca(s) de no pago de ese día, como hace la app al registrar un pago.` : ''}${nAdel31 ? ` Su marca de adelanto del ${DIA31_NT} NO se tocó (no es pago con dinero).` : ''} No se tocó ningún otro pago suyo.`);
+            db.exec(`RELEASE ${spA}`);
+            sumaANT += caso.pago;
+            nPagosNuevosNT++;
+            aplicadasNT.push(`${caso.nombre}: pago de ${dineroNT(caso.pago)} del ${DIA_NT} registrado (folio #${pagoIdNT}) → saldo ${dineroNT(saldoNuevo)}${reparados ? ` (cadena reparada en ${reparados} pago(s) posteriores)` : ''}`);
+          } catch (eA) {
+            db.exec(`ROLLBACK TO ${spA}`);
+            db.exec(`RELEASE ${spA}`);
+            const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eA && eA.message}`;
+            saltadasNT.push(`${caso.nombre} (pago nuevo) — ${causa}`);
+            asentarCliNT(cli.id, 'No aplicó una partida del ajuste de la cartera de Nathanael contra su hoja del 2026-12-30',
+              `Orden de Víctor (2026-12-31): registrar el pago de ${dineroNT(caso.pago)} del ${DIA_NT} de ${caso.nombre} que trae la hoja de Nathanael y la app no trae. No aplicado: ${causa}. No se registró ningún pago suyo y su saldo sigue como estaba.`);
+          }
+        }
+        // ============ B: las 6 correcciones de monto del 2026-12-30 ============
+        for (const caso of CASOS_B_NT) {
+          const delta = caso.despues - caso.antes;
+          let razon = '';
+          let cli = null;
+          let pago = null;
+          let posts = [];
+          let nuevoEf = null, nuevoTr = null;
+          const pool = localizarNT(caso.nombre);
+          const poolB = caso.nuevo ? pool.filter((c) => c.fecha_desembolso === DIA_NT && c.monto_otorgado_cents === caso.nuevo.monto) : pool;
+          if (caso.nuevo && poolB.length === 0) razon = `no se encontró ningún crédito suyo en la cartera 4 con fecha de desembolso ${DIA_NT} y monto otorgado ${dineroNT(caso.nuevo.monto)}: no es el caso verificado`;
+          else {
+            const hallados = [];
+            for (const c of poolB) {
+              const ps = db.prepare('SELECT * FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ? AND amount_cents = ?').all(c.id, DIA_NT, caso.antes);
+              for (const p of ps) hallados.push({ cli: c, pago: p });
+            }
+            if (hallados.length === 0) razon = `no se encontró ningún pago suyo aplicado del ${DIA_NT} por ${dineroNT(caso.antes)} (el monto verificado en la app): algo cambió después de la verificación`;
+            else if (hallados.length > 1) razon = `hay ${hallados.length} pagos suyos aplicados del ${DIA_NT} por ${dineroNT(caso.antes)}: no se puede saber cuál es el verificado y no se toca`;
+            else { cli = hallados[0].cli; pago = hallados[0].pago; }
+          }
+          if (cli && !razon) {
+            if (pago.saldo_antes_cents == null) razon = `su pago del ${DIA_NT} por ${dineroNT(caso.antes)} no trae «saldo de antes» asentado (es del historial): no se puede garantizar su cadena y no se toca`;
+            else {
+              const nCondPost = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ? AND day_key > ?').get(cli.id, DIA_NT).n;
+              if (nCondPost > 0) razon = `trae ${nCondPost} condonación(es) posterior(es) al ${DIA_NT} y su cadena ya no se puede reconstruir solo con pagos: no se toca`;
+              else {
+                const condMismoDia = db.prepare('SELECT COUNT(*) AS n FROM condonaciones WHERE client_id = ? AND day_key = ? AND created_at >= ?').get(cli.id, DIA_NT, pago.created_at).n;
+                if (condMismoDia > 0) razon = `trae una condonación del ${DIA_NT} registrada después de este pago: como en la app, primero se resuelve esa condonación y no se toca el pago`;
+                else {
+                  posts = posterioresNT(cli.id);
+                  const sumaPosts = posts.reduce((s, p) => s + p.amount_cents, 0);
+                  if (pago.saldo_antes_cents - caso.antes - sumaPosts !== cli.saldo_cents) razon = `su saldo vivo es ${dineroNT(cli.saldo_cents)} y por su pago del ${DIA_NT} (saldo de antes ${dineroNT(pago.saldo_antes_cents)}, monto ${dineroNT(caso.antes)}) y sus ${posts.length} pago(s) posteriores correspondería ${dineroNT(pago.saldo_antes_cents - caso.antes - sumaPosts)}: algo cambió después de la verificación`;
+                  else if (cli.saldo_cents < delta) razon = `su saldo vivo es ${dineroNT(cli.saldo_cents)} y la corrección es de +${dineroNT(delta)}: aplicarla lo dejaría en negativo y no se toca`;
+                  else {
+                    const ef = pago.efectivo_cents, tr = pago.transferencia_cents;
+                    if (ef == null && tr == null) {
+                      if (pago.metodo === 'transferencia') { nuevoEf = 0; nuevoTr = caso.despues; }
+                      else { nuevoEf = caso.despues; nuevoTr = 0; }
+                    } else if (Number(ef) === caso.antes && Number(tr) === 0) { nuevoEf = caso.despues; nuevoTr = 0; }
+                    else if (Number(tr) === caso.antes && Number(ef) === 0) { nuevoEf = 0; nuevoTr = caso.despues; }
+                    else razon = `su pago del ${DIA_NT} es mixto (efectivo ${dineroNT(ef || 0)}, transferencia ${dineroNT(tr || 0)}) y la hoja no dice el reparto de la corrección: no se toca`;
+                    if (!razon) {
+                      const mal = tramoNT(pago.saldo_antes_cents, caso.despues, posts, delta, cli.saldo_cents - delta);
+                      if (mal) razon = mal;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (razon) {
+            saltadasNT.push(`${caso.nombre} (corrección de monto) — ${razon}`);
+            asentarCliNT(cli ? cli.id : null, 'No aplicó una partida del ajuste de la cartera de Nathanael contra su hoja del 2026-12-30',
+              `Orden de Víctor (2026-12-31): corregir el pago del ${DIA_NT} de ${caso.nombre} de ${dineroNT(caso.antes)} (lo que trae la app) a ${dineroNT(caso.despues)} (lo que trae la hoja de Nathanael). No aplicado: ${razon}. Su pago sigue en ${dineroNT(caso.antes)} y su saldo como estaba.`);
+            continue;
+          }
+          const spB = `sp_nt_b_${pago.id}`;
+          db.exec(`SAVEPOINT ${spB}`);
+          try {
+            const nuevoMetodo = nuevoEf > 0 && nuevoTr > 0 ? pago.metodo : (nuevoTr > 0 ? 'transferencia' : 'efectivo');
+            db.prepare('UPDATE payments SET amount_cents = ?, efectivo_cents = ?, transferencia_cents = ?, metodo = ? WHERE id = ?')
+              .run(caso.despues, nuevoEf, nuevoTr, nuevoMetodo, pago.id);
+            let reparados = 0;
+            if (posts.length) {
+              const updCad = db.prepare('UPDATE payments SET saldo_antes_cents = ?, cuotas_antes = ? WHERE id = ?');
+              for (const p of posts) {
+                const nuevoAntes = p.saldo_antes_cents - delta;
+                updCad.run(nuevoAntes, Math.round((nuevoAntes / cli.cuota_cents) * 100) / 100, p.id);
+                reparados++;
+              }
+            }
+            const saldoNuevo = cli.saldo_cents - delta;
+            const cuotasFinal = saldoNuevo === 0 ? 0 : Math.round((saldoNuevo / cli.cuota_cents) * 100) / 100;
+            if (saldoNuevo === 0) {
+              const diaTermino = posts.length ? posts[posts.length - 1].day_key : DIA_NT;
+              db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ?, termino_day_key = ? WHERE id = ?').run(saldoNuevo, cuotasFinal, diaTermino, cli.id);
+            } else {
+              db.prepare('UPDATE clients SET saldo_cents = ?, cuotas_restantes = ? WHERE id = ?').run(saldoNuevo, cuotasFinal, cli.id);
+            }
+            // ---------- Reverificación ----------
+            const cliN = db.prepare('SELECT * FROM clients WHERE id = ?').get(cli.id);
+            if (!cliN || cliN.saldo_cents !== saldoNuevo) throw new Error(`su saldo quedó en ${cliN ? dineroNT(cliN.saldo_cents) : '—'} y no en ${dineroNT(saldoNuevo)}`);
+            const reg = db.prepare('SELECT * FROM payments WHERE id = ?').get(pago.id);
+            if (!reg || reg.amount_cents !== caso.despues || reg.day_key !== DIA_NT || reg.applied !== 1) throw new Error(`su pago del ${DIA_NT} no quedó en ${dineroNT(caso.despues)}`);
+            if (reg.saldo_antes_cents !== pago.saldo_antes_cents) throw new Error(`su pago del ${DIA_NT} cambió su «saldo de antes» a ${dineroNT(reg.saldo_antes_cents)} y debía quedarse en ${dineroNT(pago.saldo_antes_cents)}`);
+            if (Number(reg.efectivo_cents) !== nuevoEf || Number(reg.transferencia_cents) !== nuevoTr) throw new Error(`el desglose de su pago del ${DIA_NT} no quedó como debía (efectivo ${dineroNT(reg.efectivo_cents)}, transferencia ${dineroNT(reg.transferencia_cents)})`);
+            const postsN = posterioresNT(cli.id);
+            const malN = tramoNT(reg.saldo_antes_cents, reg.amount_cents, postsN, 0, saldoNuevo);
+            if (malN) throw new Error(`su cadena recalculada no cierra: ${malN}`);
+            asentarCliNT(cli.id, 'Corrigió el monto de su pago del 2026-12-30 contra la hoja',
+              `Ajuste contra la hoja de Nathanael del 2026-12-30 (orden de Víctor, 2026-12-31): su pago de ese día era de ${dineroNT(caso.antes)} en la app y la hoja trae ${dineroNT(caso.despues)}; quedó corregido a ${dineroNT(caso.despues)}. Saldo: de ${dineroNT(cli.saldo_cents)} a ${dineroNT(saldoNuevo)}.${reparados ? ` Se reparó el «saldo de antes» de ${reparados} pago(s) posteriores suyos para que su cadena siga continua.` : ''} No se tocó ningún otro pago suyo.`);
+            db.exec(`RELEASE ${spB}`);
+            sumaDeltaBNT += delta;
+            nMontosNT++;
+            aplicadasNT.push(`${caso.nombre}: pago del ${DIA_NT} corregido de ${dineroNT(caso.antes)} a ${dineroNT(caso.despues)} → saldo ${dineroNT(saldoNuevo)}${reparados ? ` (cadena reparada en ${reparados} pago(s) posteriores)` : ''}`);
+          } catch (eB) {
+            db.exec(`ROLLBACK TO ${spB}`);
+            db.exec(`RELEASE ${spB}`);
+            const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eB && eB.message}`;
+            saltadasNT.push(`${caso.nombre} (corrección de monto) — ${causa}`);
+            asentarCliNT(cli.id, 'No aplicó una partida del ajuste de la cartera de Nathanael contra su hoja del 2026-12-30',
+              `Orden de Víctor (2026-12-31): corregir el pago del ${DIA_NT} de ${caso.nombre} de ${dineroNT(caso.antes)} a ${dineroNT(caso.despues)} según la hoja de Nathanael. No aplicado: ${causa}. Su pago sigue en ${dineroNT(caso.antes)} y su saldo como estaba.`);
+          }
+        }
+        // ============ C: las 6 marcas «No dio pago» del 2026-12-30 ============
+        for (const nombre of CASOS_C_NT) {
+          let razon = '';
+          let cli = null;
+          const pool = localizarNT(nombre);
+          const activos = pool.filter((c) => !c.termino_day_key);
+          if (pool.length === 0) razon = `no se encontró ningún cliente con su nombre en la cartera 4: no es el caso verificado`;
+          else if (activos.length === 0) razon = `su crédito en la cartera 4 ya terminó (el ${pool[0].termino_day_key}) y no se toca`;
+          else if (activos.length > 1) razon = `hay ${activos.length} créditos activos suyos en la cartera 4 (clientes ${activos.map((c) => c.id).join(', ')}): no se puede saber cuál es el de la hoja y no se toca`;
+          else cli = activos[0];
+          if (cli && !razon) {
+            const delDia = db.prepare('SELECT COUNT(*) AS n FROM payments WHERE client_id = ? AND applied = 1 AND day_key = ?').get(cli.id, DIA_NT).n;
+            if (delDia > 0) razon = `ya trae ${delDia} pago(s) aplicado(s) el ${DIA_NT}: no se le puede marcar «No dio pago» ese día`;
+            else {
+              const marca = db.prepare('SELECT * FROM no_payments WHERE client_id = ? AND day_key = ?').get(cli.id, DIA_NT);
+              if (marca) razon = `ya trae una marca de ese día («${marca.reason}»): no se duplica`;
+              else {
+                const adelDia = db.prepare('SELECT COUNT(*) AS n FROM adelantos WHERE client_id = ? AND day_key = ?').get(cli.id, DIA_NT).n;
+                if (adelDia > 0) razon = `trae marca de adelanto el ${DIA_NT}: como en la app, quien está cubierto por adelanto no se marca «No dio pago»`;
+              }
+            }
+          }
+          if (razon) {
+            saltadasNT.push(`${nombre} (marca de no pago) — ${razon}`);
+            asentarCliNT(cli ? cli.id : null, 'No aplicó una partida del ajuste de la cartera de Nathanael contra su hoja del 2026-12-30',
+              `Orden de Víctor (2026-12-31): marcar «No dio pago» el ${DIA_NT} a ${nombre}, como trae la hoja de Nathanael (en la app está solo como «sin registrar»). No aplicado: ${razon}. No se asentó ninguna marca suya.`);
+            continue;
+          }
+          const spC = `sp_nt_c_${cli.id}`;
+          db.exec(`SAVEPOINT ${spC}`);
+          try {
+            db.prepare("INSERT INTO no_payments (client_id, portfolio_id, day_key, reason) VALUES (?, ?, ?, 'sin_pago')").run(cli.id, PID_NT, DIA_NT);
+            const marcas = db.prepare('SELECT * FROM no_payments WHERE client_id = ? AND day_key = ?').all(cli.id, DIA_NT);
+            if (marcas.length !== 1 || marcas[0].reason !== 'sin_pago') throw new Error('la marca de «No dio pago» no quedó asentada como debía');
+            asentarCliNT(cli.id, 'Marcó «No dio pago» el 2026-12-30 contra la hoja',
+              `Ajuste contra la hoja de Nathanael del 2026-12-30 (orden de Víctor, 2026-12-31): se le marcó «No dio pago» ese día, como trae la hoja (en la app estaba solo como «sin registrar»). La marca no mueve dinero: su saldo sigue en ${dineroNT(cli.saldo_cents)}.`);
+            db.exec(`RELEASE ${spC}`);
+            nMarcasNT++;
+            aplicadasNT.push(`${nombre}: marca «No dio pago» del ${DIA_NT} asentada`);
+          } catch (eC) {
+            db.exec(`ROLLBACK TO ${spC}`);
+            db.exec(`RELEASE ${spC}`);
+            const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eC && eC.message}`;
+            saltadasNT.push(`${nombre} (marca de no pago) — ${causa}`);
+            asentarCliNT(cli.id, 'No aplicó una partida del ajuste de la cartera de Nathanael contra su hoja del 2026-12-30',
+              `Orden de Víctor (2026-12-31): marcar «No dio pago» el ${DIA_NT} a ${nombre}, como trae la hoja de Nathanael. No aplicado: ${causa}. No se asentó ninguna marca suya.`);
+          }
+        }
+        // ============ Partida final: cuadre del 30/12 (entrega de lo recolectado) ============
+        {
+          const deltaTotalNT = sumaANT + sumaDeltaBNT;
+          const despuesE = ENTREGA_NT.antes + deltaTotalNT;
+          let razon = '';
+          let movE = null;
+          if (deltaTotalNT <= 0) razon = 'ninguna partida de dinero aplicó: ajustar la entrega descuadraría el corte y no se toca';
+          else {
+            const filas = db.prepare("SELECT * FROM movimientos WHERE portfolio_id = ? AND day_key = ? AND tipo = 'egreso' AND descripcion = 'Entrega de lo recolectado'").all(PID_NT, DIA_NT);
+            if (filas.length !== 1) razon = `los egresos «Entrega de lo recolectado» del ${DIA_NT} en la cartera 4 son ${filas.length} y el caso verificado es exactamente uno: no se toca`;
+            else if (filas[0].monto_cents !== ENTREGA_NT.antes) razon = `la entrega del ${DIA_NT} trae ${dineroNT(filas[0].monto_cents)} y no ${dineroNT(ENTREGA_NT.antes)} (la verificada): algo cambió después de la verificación`;
+            else movE = filas[0];
+          }
+          if (razon) {
+            saltadasNT.push(`Entrega de lo recolectado del ${DIA_NT} — ${razon}`);
+            asentarCliNT(null, 'No aplicó una partida del ajuste de la cartera de Nathanael contra su hoja del 2026-12-30',
+              `Orden de Víctor (2026-12-31): con los ${dineroNT(deltaTotalNT)} que entran al ${DIA_NT} en este ajuste (${dineroNT(sumaANT)} de pagos nuevos y ${dineroNT(sumaDeltaBNT)} de correcciones de monto), la «Entrega de lo recolectado» de ese día de la cartera 4 pasa de ${dineroNT(ENTREGA_NT.antes)} a ${dineroNT(despuesE)} para que el corte siga en $0. No aplicado: ${razon}. La entrega sigue en ${dineroNT(ENTREGA_NT.antes)}.`);
+          } else {
+            const spE = 'sp_nt_entrega30';
+            db.exec(`SAVEPOINT ${spE}`);
+            try {
+              db.prepare('UPDATE movimientos SET monto_cents = ? WHERE id = ?').run(despuesE, movE.id);
+              const movN = db.prepare('SELECT * FROM movimientos WHERE id = ?').get(movE.id);
+              if (!movN || movN.monto_cents !== despuesE) throw new Error('la entrega no quedó con el monto nuevo');
+              asentarCliNT(null, 'Ajustó la entrega de lo recolectado del 2026-12-30',
+                `Ajuste contra la hoja de Nathanael del 2026-12-30 (orden de Víctor, 2026-12-31): la «Entrega de lo recolectado» de ese día de la cartera 4 pasó de ${dineroNT(ENTREGA_NT.antes)} a ${dineroNT(despuesE)}, para que el corte del ${DIA_NT} siga cuadrando en $0 con los ${nPagosNuevosNT} pagos nuevos (${dineroNT(sumaANT)}) y las ${nMontosNT} correcciones de monto (+${dineroNT(sumaDeltaBNT)}) asentados en este ajuste.`);
+              db.exec(`RELEASE ${spE}`);
+              aplicadasNT.push(`Entrega de lo recolectado del ${DIA_NT}: de ${dineroNT(ENTREGA_NT.antes)} a ${dineroNT(despuesE)} (+${dineroNT(deltaTotalNT)}${deltaTotalNT === ENTREGA_NT.deltaCompleto ? ', todas las partidas de dinero' : ', solo las partidas de dinero que aplicaron'}) (el corte sigue en $0)`);
+            } catch (eE) {
+              db.exec(`ROLLBACK TO ${spE}`);
+              db.exec(`RELEASE ${spE}`);
+              const causa = `la verificación final no cuadró y se revirtió solo esta partida: ${eE && eE.message}`;
+              saltadasNT.push(`Entrega de lo recolectado del ${DIA_NT} — ${causa}`);
+              asentarCliNT(null, 'No aplicó una partida del ajuste de la cartera de Nathanael contra su hoja del 2026-12-30',
+                `Orden de Víctor (2026-12-31): la «Entrega de lo recolectado» del ${DIA_NT} de la cartera 4 pasa a ${dineroNT(despuesE)} para que el corte siga en $0. No aplicado: ${causa}. La entrega sigue en ${dineroNT(ENTREGA_NT.antes)}.`);
+            }
+          }
+        }
+        // ---------- Veredicto general ----------
+        const despuesNT = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(saldo_cents), 0) AS s FROM clients WHERE portfolio_id = ? AND termino_day_key IS NULL').get(PID_NT);
+        const deltaTotalNT2 = sumaANT + sumaDeltaBNT;
+        const detalleNT = [
+          `Orden de Víctor (2026-12-31) sobre la cartera 4 (Nathanael Candelario Martinez), tras el cruce pago por pago de su hoja del 2026-12-30 contra la app (hoja $16,894.00 en 40 pagos y 6 «No dio pago»; app $15,786.00 en 35 pagos y 1 «No dio pago»; diferencia $1,108.00 explicada peso a peso): este ajuste asienta los 7 pagos de ese día que la hoja trae y la app no trae ($1,788.00), corrige el monto de 6 pagos de ese día al de la hoja (+$310.00), marca los 6 «No dio pago» de la hoja y ajusta la «Entrega de lo recolectado» de ese día por la suma aplicada para que el corte siga en $0 (con todo aplicado: a $17,884.00, y el corte queda en $17,884.00 recaudados, 42 pagos y 6 «No dio pago»). Los pagos de Alejandra Juarez Hernandez ($550.00) y Maria Elena Velazquez Ramirez ($440.00) de ese día, que están en la app y no vienen en la hoja, se quedan EXACTAMENTE como están, por orden expresa de Víctor, y NO se tocaron.`,
+          `Aplicadas (${aplicadasNT.length} de ${TOTAL_PARTIDAS_NT}): ${aplicadasNT.length ? aplicadasNT.join(' · ') : 'ninguna'}.`,
+          saltadasNT.length ? `Omitidas (${saltadasNT.length}): ${saltadasNT.join(' · ')}.` : 'Sin partidas omitidas.',
+          `Recaudado que cambia en el Corte del ${DIA_NT} de la cartera 4: +${dineroNT(deltaTotalNT2)} (${dineroNT(sumaANT)} de ${nPagosNuevosNT} pago(s) nuevo(s) en efectivo y +${dineroNT(sumaDeltaBNT)} de ${nMontosNT} corrección(es) de monto); marcas «No dio pago» nuevas: ${nMarcasNT} (y la de Petrona Lazaro Mateo sale si su pago aplicó, porque ese día ya quedó con pago real).`,
+          `Cartera 4 antes: ${antesNT.n} créditos activos, ${dineroNT(antesNT.s)} de saldo. Después: ${despuesNT.n} créditos activos, ${dineroNT(despuesNT.s)} de saldo (el saldo de la cartera baja exactamente la suma de dinero aplicada).`,
+          `Caja de la cartera 4 al aplicar: ${cajaNT ? `abierta con día ${cajaNT.day_key}` : 'sin caja abierta'} (la del ${DIA_NT} ya estaba cerrada; no se abrió ni se cerró ninguna caja).`,
+          'No se tocó a ningún otro cliente, ni otra cartera, ni cajas, ni otros movimientos o desembolsos, ni condonaciones, ni marcas de adelanto.',
+        ].join(' ');
+        asentarNT(aplicadasNT.length ? 'Aplicó el ajuste de la cartera de Nathanael contra su hoja del 2026-12-30' : 'No aplicó el ajuste de la cartera de Nathanael contra su hoja del 2026-12-30',
+          detalleNT,
+          aplicadasNT.length
+            ? `aplicado 2026-12-31: ${aplicadasNT.length} de ${TOTAL_PARTIDAS_NT} partidas del ajuste de la cartera 4 contra la hoja del 2026-12-30 (${nPagosNuevosNT} pago(s) nuevo(s) por ${dineroNT(sumaANT)}, ${nMontosNT} corrección(es) de monto por +${dineroNT(sumaDeltaBNT)}, ${nMarcasNT} marca(s) «No dio pago» y la entrega de ese día según haya aplicado); omitidas: ${saltadasNT.length}; cartera 4 queda con ${despuesNT.n} activos y ${dineroNT(despuesNT.s)} de saldo`
+            : `no aplicado 2026-12-31: ninguna partida del ajuste de la cartera 4 cumplió sus guardias (${saltadasNT.map((s) => s.split(' — ')[0]).join(', ')}); cartera 4 queda con ${despuesNT.n} activos y ${dineroNT(despuesNT.s)} de saldo`);
+        console.log(`[fix-nathanael-30dic] Aplicadas ${aplicadasNT.length} de ${TOTAL_PARTIDAS_NT}; omitidas ${saltadasNT.length}. Cartera 4: ${despuesNT.n} activos, ${dineroNT(despuesNT.s)}.`);
+      });
+    } catch (e) {
+      console.error('[fix-nathanael-30dic] Error al verificar/aplicar el ajuste:', e && e.message);
+      try {
+        db.tx(() => {
+          asentarNT('No aplicó el ajuste de la cartera de Nathanael contra su hoja del 2026-12-30',
+            `Motivo: error interno al verificar/aplicar el ajuste (${e && e.message}). La transacción se revirtió completa: no se registró ni se corrigió ningún pago, no se asentó ninguna marca ni se ajustó ningún movimiento y la cartera 4 sigue como estaba.`,
+            `no aplicado 2026-12-31: error interno (${e && e.message}); transacción revertida`);
+        });
+      } catch (e2) {
+        console.error('[fix-nathanael-30dic] Tampoco se pudo asentar el veredicto:', e2 && e2.message);
+      }
+    }
+  }
+}
