@@ -735,6 +735,23 @@
           return Number(a.getAttribute('data-idx0')) - Number(b.getAttribute('data-idx0'));
         });
       }
+      // Pagados con adelanto hasta abajo (Víctor, 2026-12-31): quien hoy
+      // está cubierto SOLO por la marca de adelanto (data-adelanto «1»
+      // y sin pago de dinero hoy, data-pagohora vacío) va DESPUÉS de
+      // todos los demás, para que en la lista de «Pagaron» quede al
+      // final y no se confunda con los que sí pagaron normal (su
+      // tarjeta y su sello ya van en naranja, ver style.css). Es un
+      // reparto estable (el sort de JS conserva el orden dentro de
+      // cada grupo): cada quien mantiene el orden que traía por el
+      // criterio activo o por la ruta. Como aplicarOrden corre al
+      // cargar, tras cada registro por AJAX y tras cada actualización
+      // en vivo, el acomodo se mantiene solo. Es solo presentación y
+      // orden: no toca dinero, saldos ni atraso.
+      cards.sort(function (a, b) {
+        var ea = (a.getAttribute('data-adelanto') === '1' && !a.getAttribute('data-pagohora')) ? 1 : 0;
+        var eb = (b.getAttribute('data-adelanto') === '1' && !b.getAttribute('data-pagohora')) ? 1 : 0;
+        return ea - eb;
+      });
       cards.forEach(function (card) { lista.appendChild(card); });
     }
     if (ordenRow) ordenRow.addEventListener('click', function (e) {

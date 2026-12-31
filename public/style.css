@@ -162,7 +162,16 @@ input[type="checkbox"] { width: auto; margin-right: 6px; }
 .caja-cerrada-aviso form { margin-left: auto; }
 @keyframes celebra-pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .flash-once { animation: flash-card 1.1s ease; }
-@keyframes flash-card { 0% { box-shadow: 0 0 0 3px #2f9e63; } 100% { box-shadow: 0 1px 3px rgba(13,43,82,.06); } }
+/* El destello de la tarjeta recién actualizada es SOLO un localizador
+   («aquí quedó tu cambio»): va en AZUL MARINO neutro, nunca en verde.
+   Antes era verde (#2f9e63) y brillaba igual tras marcar «No dio
+   pago», quitar un pago o registrar un adelanto, así que una tarjeta
+   SIN pago de hoy se veía «pagada» (confusión señalada por Víctor,
+   2026-12-31). El verde queda reservado al estado real de pago (el
+   sello .cc-status.pagado y el halo de «Pagaron»). Es solo la
+   animación: al terminar, la tarjeta vuelve a su sombra normal y no
+   queda marcada con ningún color. */
+@keyframes flash-card { 0% { box-shadow: 0 0 0 3px #17457e; } 100% { box-shadow: 0 1px 3px rgba(13,43,82,.06); } }
 
 /* Transiciones y botones más táctiles */
 .card { transition: box-shadow .25s ease, transform .25s ease; }
@@ -300,7 +309,11 @@ details.card summary { cursor: pointer; }
 .cc-leyenda { margin: 5px 0 0; text-align: center; font-size: .8rem; color: var(--muted); }
 .cc-cond-nota { margin-top: 5px; text-align: center; font-size: .82rem; font-weight: 600; color: #2a7f8f; }
 .cc-adelanto-nota { margin-top: 5px; text-align: center; font-size: .82rem; font-weight: 600; color: #c56f00; }
-.cc-status.adelanto { background: var(--warn-tint); color: var(--warn-dark); }
+/* «Pagado con adelanto» (2026-12-31): el sello lleva el MISMO halo
+   luminoso que el de «✓ Pago», pero en NARANJA — así en la lista de
+   pagados se distingue de un vistazo del pago normal (verde) y nadie
+   lo confunde con dinero cobrado hoy. */
+.cc-status.adelanto { background: var(--warn-tint); color: var(--warn-dark); box-shadow: 0 0 14px rgba(243, 128, 20, .45), 0 0 36px rgba(243, 128, 20, .22); }
 .btn.adelanto { background: #e8862e; color: #fff; border-color: #d97a00; }
 .btn.adelanto:hover { background: #d97a00; }
 .btn.nopago { background: var(--bad); color: #fff; border-color: var(--bad); }
@@ -510,6 +523,17 @@ details.card summary { cursor: pointer; }
 #lista-clientes.glow-nopago .client-card { border-color: rgba(214, 40, 32, .55); box-shadow: 0 0 18px rgba(214, 40, 32, .40), 0 0 50px rgba(214, 40, 32, .19), 0 1px 3px rgba(13, 43, 82, .06); }
 #lista-clientes.glow-cond .client-card { border-color: rgba(24, 152, 172, .55); box-shadow: 0 0 18px rgba(24, 152, 172, .42), 0 0 50px rgba(24, 152, 172, .20), 0 1px 3px rgba(13, 43, 82, .06); }
 #lista-clientes.glow-adelanto .client-card { border-color: rgba(243, 128, 20, .58); box-shadow: 0 0 18px rgba(243, 128, 20, .44), 0 0 50px rgba(243, 128, 20, .22), 0 1px 3px rgba(13, 43, 82, .06); }
+/* Tarjeta cubierta SOLO por adelanto (data-adelanto «1» y sin pago de
+   dinero hoy: data-pagohora vacío) dentro de «Pagaron» (Víctor,
+   2026-12-31): su halo y su borde van en NARANJA, no en el verde del
+   apartado, y su borde izquierdo queda naranja en cualquier vista
+   (también al buscarla), para que nunca se lea como pago normal. El
+   orden (hasta abajo de los pagados) lo pone aplicarOrden en app.js.
+   Quien sí pagó hoy —aunque además traiga marca de adelanto— conserva
+   el verde: su data-pagohora trae la hora de su pago y estas reglas no
+   lo alcanzan. */
+#lista-clientes.glow-pagado .client-card[data-adelanto="1"][data-pagohora=""] { border-color: rgba(243, 128, 20, .58); box-shadow: 0 0 18px rgba(243, 128, 20, .44), 0 0 50px rgba(243, 128, 20, .22), 0 1px 3px rgba(13, 43, 82, .06); }
+.client-card.cc[data-adelanto="1"][data-pagohora=""] { border-left-color: #f38014; }
 /* Movimientos de caja: renglones de ingresos (+) y egresos (−) con el
    saldo acumulado a la derecha. */
 .mov-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border, #dde4ec); }
